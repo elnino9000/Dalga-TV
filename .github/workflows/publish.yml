@@ -1,0 +1,27 @@
+name: Publish signed Lydia Live 3.2
+on:
+  push:
+    branches: ['distribution/v3.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "baca4a6286dead1c4c3d4fef5f50b22fff64c79878c12848beba4d6462a591ae  Lydia-Live-3.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-3.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v3.2 Lydia-Live-3.2.apk SHA256SUMS --target 7e2b852c97fde6cc664ce505cf80edf3152629b7 --title 'Lydia Live 3.2' --notes 'Android 8 ve üzeri için Lydia-Live-3.2.apk dosyasını indirin. Yenile düğmesi her seferinde canlı maçları ve yayınları yeniden tarar. 21 bölgesel rehber ve maç başlıklı M3U girişleri desteklenir. Otomatik taramalar mobil veri kullanır. Lydia Live veya Dalga TV üzerine kurulabilir. Android telefon ve Google TV için aynı APK kullanılır. Türk maçları ve dünya futbolu ayrı bölümlerdedir. Önce Türkçe, ardından kalite önceliği uygulanır. Kumandada OK oynatır, sağ ok kaynakları açar, Geri listeye döner. Her maçta yayın bulunamayabilir. Bazı yayınlar şifresiz HTTP kullanır.
+
+          [Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50405718943) mevcut Dalga TV anahtarıyla yerelde imzalandı.'
