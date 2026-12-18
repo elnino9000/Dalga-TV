@@ -34,11 +34,19 @@ public class World {
    if(!m.event.isEmpty())fetch(m.event);
    if(!m.url.isEmpty())fetch(m.url);
   }
+  // Preserve regional channel names only while the same fixture is still live.
+  List<Feeds.Match> previous=new ArrayList<>();
+  try{Feeds.world(previous,Files.readString(Paths.get("live.json")),stamp);}catch(Exception ignored){}
   JSONArray output=new JSONArray();
   int web=0;
   for(Feeds.Match m:matches){
    if(!m.url.isEmpty())Feeds.extra(m,fetch(m.url).get());
    if(!m.event.isEmpty())Feeds.players(m,fetch(m.event).get());
+   for(Feeds.Match p:previous){
+    boolean identity=!m.eventId.isEmpty()&&m.eventId.equals(p.eventId);
+    boolean kickoff=m.start>0&&p.start==m.start&&p.pair(m.home,m.away);
+    if(identity||kickoff)for(String n:p.stations.keySet())m.stations.putIfAbsent(n,"");
+   }
    JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    output.put(row);web+=m.web.size();

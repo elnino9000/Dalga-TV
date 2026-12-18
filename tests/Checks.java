@@ -26,6 +26,11 @@ class Checks {
   Directory d=Directory.build(Arrays.asList(playlist));m.stations.put("TV1 · Turkey","");
   check(d.find(m).size()==1);
   check(Arrays.equals(Directory.frame(1280,591,1920,1080,0),new int[]{1280,591}));
+  String feed="{updated:10000000,matches:[{home:'Nice',away:'Toulouse',league:'France',id:'123',stations:['Sports TV'],players:{video:'https://livetv.sx/webplayer.php?eid=123&lid=1',bad:'https://bad.example/video'}}]}";
+  List<Feeds.Match> remote=new ArrayList<>();
+  check(Feeds.world(remote,feed,10000000)==1&&remote.get(0).web.size()==1);
+  check(Feeds.world(remote,feed,10000010)==1&&remote.size()==1);
+  check(Feeds.world(remote,feed,12000000)==0);
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

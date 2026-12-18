@@ -85,10 +85,14 @@ public class Main extends Activity {
      Map<String,String> streams=direct(game);
      boolean nativeVideo=!streams.isEmpty();
      String first=nativeVideo?streams.keySet().iterator().next():"";
-     String caption=nativeVideo?(first.startsWith("▶ Lig")?"Lig ▶":"▶ "+streams.size()):"Web ↗";
+     String outside="";
+     for(String url:game.web.values())if(url.startsWith("https://")){outside=url;break;}
+     if(outside.isEmpty()&&!game.web.isEmpty())outside=game.web.values().iterator().next();
+     final String external=outside;
+     String caption=nativeVideo?(first.startsWith("▶ Lig")?"Lig ▶":"▶ "+streams.size()):(external.startsWith("acestream:")?"Ace ↗":"Web "+game.web.size()+" ↗");
      View.OnClickListener watch=v->{
       if(nativeVideo)playMatch(game,first,streams);
-      else if(!game.web.isEmpty())open(game.web.values().iterator().next());
+      else if(!external.isEmpty())open(external);
      };
      l.setOnClickListener(watch);l.setOnLongClickListener(v->{sources(game);return true;});
      LinearLayout actions=line(true);
@@ -109,8 +113,8 @@ public class Main extends Activity {
  void applyCatalog(Catalog cat,String status){
   runOnUiThread(()->{if(isDestroyed())return;
    all=cat.rows;intl=cat.international;backups=cat.backups;catalogStatus=status;
-   byChannel.clear();
-   for(String[] row:all)for(String link:backups.get(row[2]))index(row[0],link);
+   byChannel.clear();domestic.clear();
+   for(String[] row:all)for(String link:backups.get(row[2])){index(row[0],link);domestic.add(link);}
    for(String row:intl){String[] fields=row.split("\t",2);index(fields[0],fields[1]);}
    cachedStreams.clear();
    if(active>=0){active=-1;for(String[] row:all)if(row[0].equals(label))active=Integer.parseInt(row[3]);}
@@ -312,14 +316,17 @@ public class Main extends Activity {
  public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);full=c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}
  void refresh(){if(list==null)return;shown.clear();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
-   List<String[]> web=new ArrayList<>();
+   List<String[]> web=new ArrayList<>(),trOnly=new ArrayList<>();
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
-    if(!direct(m).isEmpty())shown.add(row);else if(!m.web.isEmpty())web.add(row);
+    Map<String,String> playable=direct(m);
+    if(!playable.isEmpty()&&!domestic.containsAll(playable.values()))shown.add(row);
+    else if(!m.web.isEmpty())web.add(row);
+    else if(!playable.isEmpty())trOnly.add(row);
    }
-   int count=shown.size();shown.addAll(web);
-   notice.setText(!scanning&&shown.isEmpty()?(q.isEmpty()?"Şu an eşleşen video yok · Yenile":"Aramanızla eşleşen yayın yok"):(scanning?"Taranıyor · ":"")+count+" uygulama · "+web.size()+" web · Lig ▶ olası yayın");
+   int count=shown.size();shown.addAll(web);shown.addAll(trOnly);
+   notice.setText(!scanning&&shown.isEmpty()?(q.isEmpty()?"Şu an eşleşen video yok · Yenile":"Aramanızla eşleşen yayın yok"):(scanning?"Taranıyor · ":"")+count+" akış · "+web.size()+" harici · "+trOnly.size()+" TR");
   }else{
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
    notice.setText(shown.size()+" kanal · "+(filter.isEmpty()?catalogStatus:filter));
@@ -339,6 +346,7 @@ public class Main extends Activity {
    directory=update;if(update.urls.size()>100)refreshed=System.currentTimeMillis();
   }
  }
+ final Set<String> domestic=new HashSet<>();
  final Map<String,List<String[]>> byChannel=new HashMap<>();
  final Map<Feeds.Match,LinkedHashMap<String,String>> cachedStreams=new IdentityHashMap<>();
  void index(String title,String url){byChannel.computeIfAbsent(norm(title),k->new ArrayList<>()).add(new String[]{title,url});}
@@ -355,7 +363,11 @@ public class Main extends Activity {
   int n=0;
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+e.label+" · "+e.iso.toUpperCase(Locale.ROOT)+" · "+(++n),e.url);
   for(Directory.Entry e:directory.league(m).values())if(!opts.containsValue(e.url))opts.put("▶ Lig adayı · "+e.label,e.url);
-  cachedStreams.put(m,opts);return opts;
+  LinkedHashMap<String,String> ordered=new LinkedHashMap<>();
+  for(String k:opts.keySet())if(!domestic.contains(opts.get(k))&&!k.startsWith("▶ Lig"))ordered.put(k,opts.get(k));
+  for(String k:opts.keySet())if(!k.startsWith("▶ Lig"))ordered.put(k,opts.get(k));
+  ordered.putAll(opts);
+  cachedStreams.put(m,ordered);return ordered;
  }
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();
  Feeds.Match selectedGame;
@@ -454,11 +466,13 @@ public class Main extends Activity {
  void schedule(){
   int ticket=++seq;scanning=true;notice.setText("Maç ve yayın kaynakları taranıyor…");
   new Thread(()->{
+   java.util.concurrent.Future<String> world=read(Feeds.WORLD);
    java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),index=read(Feeds.INDEX),tr=read("https://www.sporekrani.com/");
    java.util.concurrent.Future<String> sa=read(Feeds.TV+Feeds.SAUDI),il=read(Feeds.TV+Feeds.ISRAEL),global=read(Feeds.TV+"/schedules/"),ru=read(Feeds.RUSSIAN),ar=read("https://www.yallakora.com/match-center");
    new Thread(()->{loadDirectory();runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});}).start();
    List<Feeds.Match> rows=new ArrayList<>();boolean ok=false;
    try{rows=Feeds.live(result(scores),leagues);ok=true;}catch(Exception ignored){}
+   try{Feeds.world(rows,result(world),System.currentTimeMillis());}catch(Exception ignored){}
    if(!rows.isEmpty())preview(rows,ticket);
    try{Feeds.events(rows,result(index));}catch(Exception ignored){}
    if(!rows.isEmpty())preview(rows,ticket);
@@ -499,7 +513,7 @@ public class Main extends Activity {
      try{Feeds.fetchPlayers(copy,Feeds.get(copy.event));}catch(Exception ignored){}
      if(!copy.web.isEmpty())runOnUiThread(()->{
       if(ticket!=seq||isDestroyed()||!sports)return;
-      item.web.putAll(copy.web);debounce();
+      for(String key:copy.web.keySet())if(!item.web.containsValue(copy.web.get(key)))item.web.put(item.web.containsKey(key)?key+" · "+(item.web.size()+1):key,copy.web.get(key));debounce();
      });
     });}catch(java.util.concurrent.RejectedExecutionException closed){return;}
    }
@@ -510,8 +524,8 @@ public class Main extends Activity {
   List<Feeds.Match> copy=new ArrayList<>();
   for(Feeds.Match m:rows)copy.add(m.copy());
   runOnUiThread(()->{if(ticket==seq&&sports&&!isDestroyed()){
-   if(fixtures.isEmpty())showGames(copy,true);
-   notice.setText(copy.size()+" maç · Yayınlar taranıyor…");
+   if(fixtures.isEmpty()||shown.isEmpty())showGames(copy,true);
+   notice.setText(shown.size()+" yayın eşleşti · Tarama sürüyor…");
   }});
  }
  boolean available;
@@ -520,6 +534,11 @@ public class Main extends Activity {
   for(Feeds.Match m:fixtures)games.add(new String[]{m.name(),m.time+" "+m.score+" · "+m.league,m.search(),""+i++});refresh();
  }
  void open(String u){
+  if(u.startsWith("acestream://")){
+   new AlertDialog.Builder(this).setTitle("Ace Stream").setMessage("Harici P2P oynatıcısı gerekir. IP adresiniz diğer katılımcılara görünür ve veri yükleyebilirsiniz.").setNegativeButton("İptal",null).setPositiveButton("Aç",(d,i)->{
+    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception ex){Toast.makeText(this,"Uyumlu oynatıcı bulunamadı",1).show();}
+   }).show();return;
+  }
   if(u.startsWith(Feeds.LIVE+"/")&&!prefs.getBoolean("webNote",false)){
    new AlertDialog.Builder(this).setTitle("Harici yayın sitesi").setMessage("LiveTV tarayıcıda açılacak. Yayın ve reklamlar üçüncü taraflara aittir. Ek uygulama kurmayın, bildirim izni vermeyin.").setNegativeButton("Vazgeç",null).setPositiveButton("Tarayıcıda aç",(d,i)->{prefs.edit().putBoolean("webNote",true).apply();open(u);}).show();return;
   }

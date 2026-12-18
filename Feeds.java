@@ -33,6 +33,43 @@ class Feeds {
   String event=""; Map<String,String> web=new LinkedHashMap<>();
   String name(){return home+" - "+away;}
  }
+ static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
+ static int world(List<Match> games,String raw,long now)throws Exception{
+  JSONObject root=new JSONObject(raw);
+  long age=now-root.getLong("updated");
+  if(age< -120000||age>1500000)return 0;
+  JSONArray rows=root.getJSONArray("matches");
+  int accepted=0;
+  for(int i=0;i<rows.length();i++){
+   JSONObject row=rows.getJSONObject(i);
+   String home=row.getString("home"),away=row.getString("away"),id=row.optString("id");
+   long start=row.optLong("start");
+   if(start>0&&(now-start>14400000||start-now>300000))continue;
+   Match m=null;
+   for(Match old:games)if(!id.isEmpty()&&id.equals(old.eventId)){m=old;break;}
+   if(m==null)m=lookup(games,home,away,"",start);
+   if(m==null){
+    m=new Match();m.home=home;m.away=away;m.league=row.optString("league");m.country=row.optString("country");
+    m.time="CANLI";m.start=start;games.add(m);
+   }
+   if(m.competition.isEmpty())m.competition=row.optString("competition");
+   if(m.eventId.isEmpty())m.eventId=id;
+   m.alias(home,away);
+   JSONArray stations=row.getJSONArray("stations");
+   for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
+   JSONObject links=row.getJSONObject("players");
+   for(Iterator<String> it=links.keys();it.hasNext();){
+    String name=it.next(),link=links.getString(name);
+    if(m.web.containsValue(link))continue;
+    if(!link.matches("acestream://[a-fA-F0-9]{40}")&&
+      !(link.startsWith(LIVE+"/webplayer")&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")))continue;
+    if(m.web.containsKey(name))name+=" · "+(m.web.size()+1);
+    m.web.put(name,link);
+   }
+   accepted++;
+  }
+  return accepted;
+ }
  static String get(String url)throws Exception{
   URLConnection c=new URL(url).openConnection();c.setConnectTimeout(6500);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","Mozilla/5.0");
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
@@ -296,7 +333,12 @@ class Feeds {
    for(String pair:path.substring(path.indexOf('?')+1).split("&")){
     String[] parts=pair.split("=",2);if(parts.length==2)q.put(parts[0],parts[1]);
    }
-   if("acestream".equals(q.get("t"))||!id.equals(q.get("eid"))||!"1".equals(q.get("si"))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(q.get("lid")))continue;
+   if(!id.equals(q.get("eid"))||!"1".equals(q.get("si"))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(q.get("lid")))continue;
+   if("acestream".equals(q.get("t"))){
+    String hash=q.get("c");
+    if(hash!=null&&hash.matches("[A-Fa-f0-9]{40}"))m.web.put("Ace Stream · "+q.get("lid")+" ↗","acestream://"+hash);
+    continue;
+   }
    Element row=a.closest("tr");
    String lang=row==null?"":row.select("img[src*=/linkflag/]").attr("title");
    m.web.put("LiveTV · Oynatıcı "+(m.web.size()+1)+" "+lang+" ↗",LIVE+path);
