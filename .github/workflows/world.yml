@@ -20,10 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: |
-          curl -fsSL --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o /tmp/json.jar
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  tools/json-20240303.jar" | sha256sum -c -
           mkdir -p out/index
-          javac -cp jsoup.jar:/tmp/json.jar -d out/index Scout.java Directory.java Feeds.java tools/World.java
-          java -cp out/index:jsoup.jar:/tmp/json.jar app.dalgatv.izle.World
+          javac -cp jsoup.jar:tools/json-20240303.jar -d out/index Scout.java Directory.java Feeds.java tools/World.java
+          java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
           python3 tools/streams.py
       - run: |
           git config user.name 'github-actions[bot]'
