@@ -7,5 +7,19 @@
   },
   "749001556": {
     "3102753": "https://aliez.click/aliez-player.php?id=244422"
-  }
+  },
+  "sports": [
+    {
+      "name": "beIN Sports 1",
+      "url": "http://edge01.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8",
+      "event": "749001559",
+      "height": 1080
+    },
+    {
+      "name": "beIN Sports 2",
+      "url": "http://edge01.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_2/index.m3u8",
+      "event": "749001556",
+      "height": 1080
+    }
+  ]
 }

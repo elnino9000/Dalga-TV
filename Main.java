@@ -86,7 +86,7 @@ public class Main extends Activity {
      boolean nativeVideo=!streams.isEmpty();
      String first=nativeVideo?streams.keySet().iterator().next():"";
      boolean inApp=nativeVideo;
-     String caption=inApp?"▶ "+streams.size():"Adaylar";
+     String caption=inApp?(first.startsWith("▶ 1080p")?"▶ 1080p":"▶ "+streams.size()):"Adaylar";
      View.OnClickListener watch=v->{
       if(inApp)playMatch(game,first,streams);else sources(game);
      };
@@ -256,14 +256,14 @@ public class Main extends Activity {
   playId++;stopped=true;ready=false;paused=false;engine.stop();engine.clearMediaItems();pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
  }
  void qualityMenu(){
-  String[] choices={"Otomatik · Uyarlanabilir","En yüksek","En fazla 1080p","En fazla 720p","En fazla 480p"};
-  new AlertDialog.Builder(this).setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",0),(d,i)->{
+  String[] choices={"Otomatik · Uyarlanabilir","En yüksek · Daha fazla veri","En fazla 1080p","En fazla 720p","En fazla 480p"};
+  new AlertDialog.Builder(this).setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",selectedGame==null?0:1),(d,i)->{
    prefs.edit().putInt("resolution",i).apply();configure(i);d.dismiss();
   }).show();
  }
  void configure(int i){
   int h=i==2?1080:i==3?720:i==4?480:Integer.MAX_VALUE;
-  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
+  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
  void start(){
@@ -273,7 +273,7 @@ public class Main extends Activity {
   stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Auto");info.setText(label);reveal();refresh();
   int token=++playId;stopped=false;
-  configure(prefs.getInt("resolution",0));
+  configure(prefs.getInt("resolution",selectedGame==null?0:1));
   if(Feeds.supported(playing)){
    String link=playing;
    String route=selectedGame==null?"":selectedGame.routes.getOrDefault(link,"");
@@ -368,6 +368,7 @@ public class Main extends Activity {
  }
  final Set<String> domestic=new HashSet<>();
  final Map<String,List<String[]>> byChannel=new HashMap<>();
+ JSONObject sportsCatalog=new JSONObject();
  final Map<Feeds.Match,LinkedHashMap<String,String>> cachedStreams=new IdentityHashMap<>();
  void index(String title,String url){byChannel.computeIfAbsent(norm(title),k->new ArrayList<>()).add(new String[]{title,url});}
  LinkedHashMap<String,String> direct(Feeds.Match m){
@@ -375,6 +376,8 @@ public class Main extends Activity {
   LinkedHashMap<String,String> opts=new LinkedHashMap<>();
   int slot=0;
   for(String[] row:personal)if(Feeds.listed(m,row[0])&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
+  Map<String,String> hd=Feeds.sportOptions(m,sportsCatalog);
+  opts.putAll(hd);
   opts.putAll(m.checked);
   for(Map.Entry<String,String> item:m.ranked().entrySet()){
    String link=item.getValue();
@@ -391,7 +394,7 @@ public class Main extends Activity {
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+e.label+" · "+e.iso.toUpperCase(Locale.ROOT)+" · "+(++n),e.url);
 
   LinkedHashMap<String,String> ordered=new LinkedHashMap<>();
-  for(String k:opts.keySet())if(k.startsWith("▶ Listem")||m.checked.containsKey(k))ordered.put(k,opts.get(k));
+  for(String k:opts.keySet())if(k.startsWith("▶ Listem")||hd.containsKey(k)||m.checked.containsKey(k))ordered.put(k,opts.get(k));
   for(String k:opts.keySet())if(!domestic.contains(opts.get(k))&&!k.startsWith("▶ Lig"))ordered.put(k,opts.get(k));
   for(String k:opts.keySet())if(!k.startsWith("▶ Lig"))ordered.put(k,opts.get(k));
   ordered.putAll(opts);
@@ -500,6 +503,9 @@ public class Main extends Activity {
    JSONObject updates=new JSONObject();
    try{updates=new JSONObject(result(rules));}catch(Exception ignored){}
    final JSONObject corrections=updates;
+   if(corrections.has("sports"))runOnUiThread(()->{
+    if(ticket==seq&&!isDestroyed()){sportsCatalog=corrections;cachedStreams.clear();refresh();}
+   });
    for(Feeds.Match item:rows)Feeds.correct(item,corrections);
    if(!rows.isEmpty())preview(rows,ticket);
    try{Feeds.events(rows,result(index));}catch(Exception ignored){}

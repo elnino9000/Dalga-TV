@@ -37,6 +37,16 @@ class Checks {
   check(!Feeds.playerPage("https://aliez.click.example/aliez-player.php?id=4"));
   check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
   check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
+  org.json.JSONObject sports=new org.json.JSONObject(new String(Files.readAllBytes(Paths.get("events.json")),"UTF-8"));
+  Feeds.Match testMatch=new Feeds.Match();testMatch.home="Amed";testMatch.away="Göztepe";testMatch.country="turkey";
+  testMatch.stations.put("beIN Sports 2 Turkey · Turkey","");
+  check(Feeds.sportOptions(testMatch,sports).size()==1);
+  check(Feeds.sportOptions(testMatch,sports).keySet().iterator().next().contains("1080p · beIN Sports 2"));
+  testMatch.stations.clear();testMatch.stations.put("beIN Sports 2 · France","");
+  check(Feeds.sportOptions(testMatch,sports).isEmpty());
+  check(!Feeds.validSport("http://edge01.cdn.omxx.net.example/a.m3u8"));
+  testMatch.eventId="749001559";
+  check(Feeds.sportOptions(testMatch,sports).size()==1);
   String playlist="#EXTINF:-1 tvg-id=\"TV1.tr@HD\",TV1\nhttps://sample.example/a.m3u8\n";
   check(new Catalog(Catalog.fallback(playlist)).rows.size()==1);
   check(Feeds.playlist("#EXTINF:-1,DASH\nhttps://sample.example/b.mpd").size()==1);

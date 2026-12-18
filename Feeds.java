@@ -336,6 +336,33 @@ class Feeds {
    else if(playerPage(rule))m.routes.put(link,rule);
   }
  }
+ // Only the dedicated sports host is allowed to serve cleartext, without credentials.
+ static boolean validSport(String u){
+  return u.matches("http://edge01[.]cdn[.]omxx[.]net/[A-Za-z0-9_/-]+[.]m3u8")||
+   u.matches("https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[a-zA-Z0-9_./:-]+[.]m3u8");
+ }
+ static Map<String,String> sportOptions(Match game,JSONObject rules){
+  Map<String,String> result=new LinkedHashMap<>();
+  JSONArray sources=rules.optJSONArray("sports");
+  if(sources==null)return result;
+  for(int i=0;i<sources.length();i++){
+   JSONObject row=sources.optJSONObject(i);
+   if(row==null)continue;
+   String url=row.optString("url"),name=row.optString("name");
+   if(!validSport(url)||name.isEmpty()||result.containsValue(url))continue;
+   boolean matches=!game.eventId.isEmpty()&&game.eventId.equals(row.optString("event"));
+   for(String station:game.stations.keySet()){
+    String[] parts=station.split(" · ",2);
+    String channel=norm(parts[0]);
+    if(parts.length>1&&!norm(parts[1]).matches("turkey|turkiye"))continue;
+    if(parts.length==1&&!game.turkish()&&!channel.endsWith("turkey"))continue;
+    if(channel.replaceFirst("(turkey|turkiye|turk)$","").equals(norm(name)))matches=true;
+   }
+   int h=row.optInt("height");
+   if(matches&&h>=1080&&h<=4320)result.put("▶ "+h+"p · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS"),url);
+  }
+  return result;
+ }
  static boolean supported(String link){
   return link.matches("https://livetv[.]sx/webplayer[0-9]*[.]php[?]t=(ifr|alieztv|tvope)&[A-Za-z0-9_=&.-]+");
  }
