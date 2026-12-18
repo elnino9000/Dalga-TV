@@ -1,0 +1,27 @@
+name: Publish signed Dalga TV 2.2
+on:
+  push:
+    branches: ['distribution/v2.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "466ffc77069ac898e2c36f7f8ad07ca7bfd24afa1dee85a2866b5b8f107325e6  Dalga-TV-2.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Dalga-TV-2.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.2 Dalga-TV-2.2.apk SHA256SUMS --target 6321ce8f9ff419df6fc765ae804ab1b229402f0f --title 'Dalga TV 2.2' --notes 'Android 8 ve üzeri için Dalga-TV-2.2.apk dosyasını indirin. Türk maçları ve Türkçe web oynatıcılar önceliklidir. Maç programıyla eşleşen HLS yayınlarında medya kontrolü eklendi. Canlı Maçlar ekranında üç nokta alternatif yayınları gösterir. Lig tahminleri ve harici yayınlar bölgenize göre değişebilir.
+
+          [Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50351528651) mevcut Dalga TV anahtarıyla yerelde imzalandı.'
