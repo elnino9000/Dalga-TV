@@ -1,0 +1,100 @@
+package app.dalgatv.izle;
+import java.util.*;
+import java.util.regex.*;
+import java.io.*;
+import java.net.*;
+
+final class Directory {
+ static final String[] URLS={"https://iptv-org.github.io/iptv/categories/sports.m3u","https://iptv-org.github.io/iptv/categories/general.m3u","https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+ "https://iptv-org.github.io/iptv/categories/undefined.m3u","https://iptv-org.github.io/iptv/categories/entertainment.m3u",
+ "https://iptv-org.github.io/iptv/categories/news.m3u"};
+ static final Pattern ID=Pattern.compile("tvg-id=\"([^\"]+)\\.([a-zA-Z]{2})(?:@[^\"]*)?\"");
+ static final Pattern PAREN=Pattern.compile("\\s*(?:\\[.*?\\]|\\([0-9]+[pi]\\))");
+ static final Map<String,String> countries=new HashMap<>();
+ static {
+  for(String code:Locale.getISOCountries())countries.put(Feeds.norm(new Locale("",code).getDisplayCountry(Locale.ENGLISH)),code.toLowerCase(Locale.ROOT));
+  countries.put("turkey","tr");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
+ }
+ static String key(String name){
+  String n=Feeds.norm(name).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
+  if(n.equals("iribbaran"))return "barantv";
+  if(n.equals("iribvarzesh"))return "varzeshtv";
+  if(n.equals("trtsporyildiz"))return "trtspor2";
+  return n;
+ }
+ static class Entry {
+  String label,iso,url;
+  Entry(String n,String c,String u){label=n;iso=c;url=u;}
+ }
+ final Map<String,List<Entry>> map=new HashMap<>();
+ final Set<String> urls=new HashSet<>();
+ void add(String label,String iso,String id,String url){
+  try{
+   URI u=URI.create(url);String host=u.getHost();
+   if(!"https".equals(u.getScheme())||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
+   if(!urls.add(url))return;
+   Entry row=new Entry(label,iso,url);
+   for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3)map.computeIfAbsent(s,x->new ArrayList<>()).add(row);
+  }catch(Exception ignored){}
+ }
+ void parse(String text){
+  String name="",code="",id="";
+  for(String l:text.split("\\r?\\n")){
+   l=l.trim();
+   if(l.startsWith("#EXTINF:")){
+    name="";Matcher m=ID.matcher(l);
+    if(!m.find()||!l.contains(","))continue;
+    id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);
+    name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
+   }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
+   else if(!l.isEmpty()&&!l.startsWith("#")){
+    if(!name.isEmpty())add(name,code,id,l);
+    name="";
+   }
+  }
+ }
+ Map<String,Entry> find(Feeds.Match game){
+  Map<String,Entry> result=new LinkedHashMap<>();
+  Map<String,Set<String>> regions=new HashMap<>();
+  for(String station:game.stations.keySet()){
+   String[] fields=station.split(" · ",2);String name=key(fields[0]);
+   Set<String> codes=regions.computeIfAbsent(name,k->new HashSet<>());
+   if(fields.length>1){String cc=countries.get(Feeds.norm(fields[1]));if(cc!=null)codes.add(cc);}
+  }
+  for(String n:regions.keySet()){
+   List<Entry> rows=map.get(n);if(rows==null)continue;
+   Set<String> codes=regions.get(n);Set<String> possible=new HashSet<>();
+   for(Entry e:rows)possible.add(e.iso);
+   if(codes.isEmpty()){
+    String cc=countries.get(Feeds.norm(game.country));if(cc!=null&&possible.contains(cc))codes.add(cc);
+    else if(possible.size()==1&&n.length()>=5&&!n.matches("(sport|sports|tv|canal)[0-9]+"))codes.addAll(possible);
+   }
+   for(Entry e:rows)if(codes.contains(e.iso))result.put(e.url,e);
+  }
+  return result;
+ }
+ Map<String,Entry> league(Feeds.Match m){
+  String station="",code="";
+  switch(m.competition){
+   case "Jordan. Cup":case "Jordan. Premier League":station="Jordan Sport";code="jo";break;
+   case "Kuwait. Premier League":case "Kuwait. Cup":station="KTV Sport";code="kw";break;
+   case "Iraq. Cup":case "Iraq. Premier League":station="Al Iraqia Sport";code="iq";break;
+  }
+  Map<String,Entry> entries=new LinkedHashMap<>();
+  for(Entry e:map.getOrDefault(key(station),Collections.emptyList()))if(e.iso.equals(code))entries.put(e.url,e);
+  return entries;
+ }
+ static Directory build(List<String> files){
+  Directory d=new Directory();
+  for(String s:files)d.parse(s);
+  return d;
+ }
+ static int[] frame(int x,int y,int w,int h,int mode){
+  if(mode==0)return new int[]{x,y};
+  return fit(x,y,w,h,mode==2);
+ }
+ static int[] fit(int x,int y,int w,int h,boolean crop){
+  double scale=crop?Math.max((double)x/w,(double)y/h):Math.min((double)x/w,(double)y/h);
+  return new int[]{(int)Math.round(w*scale),(int)Math.round(h*scale)};
+ }
+}

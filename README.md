@@ -1,0 +1,23 @@
+# Dalga TV 2.0
+
+Android 8 ve üzeri için canlı futbol ve TV oynatıcısı. Canlı Maçlar ekranında ▶ uygulama içinden HLS veya DASH oynatmayı, Lig ▶ ligden tahmin edilen kanalı, Web ↗ harici oynatıcıyı belirtir. Kart ilk kaynağı açar. Üç nokta diğer kaynakları gösterir. Üçüncü taraf oynatıcılarda reklam ve bölge sınırlamaları olabilir.
+
+## Kanal listesi
+
+Uygulama her açılışta ana daldaki [channels.json](channels.json) dosyasını alır ve geçerli son kopyayı cihazda tutar. İlk bağlantı başarısız olursa iptv-org Türkiye listesini dener. Listeler menüsünden JSON veya kendi HTTPS M3U listenizi yükleyebilirsiniz. GitHub güncellemesi bir sonraki başarılı açılışta yerel kanal listesini yeniler. Kişisel M3U ayrı tutulur.
+
+Her satırda name, category, page ve öncelik sırasıyla en çok dört HTTPS adresi içeren urls bulunur. International kategorisi sadece maç eşleştirmesinde kullanılır. reachable son taramada geçerli medya parçası alınabilen ilk adreslerin sayısıdır. Aynı CDN'in farklı kalite adresleri bağımsız yedek sağlamaz. ExoPlayer otomatik modda bağlantıya göre kalite seçer. Sabit kaliteli akışlarda yalnızca kaynağın çözünürlüğü bulunur.
+
+## Yayın keşfi
+
+LiveScore, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfaları, Spor Ekranı ve Yallakora ile açık M3U dizinleri kullanılır. Etkinlik numaraları yalnızca kendi sağlayıcısı içinde karşılaştırılır. Uygulama kanal adı dışında bir bağlantısı olmayan maçları gizler. Bir kanalın erişilebilir olması o an doğru karşılaşmayı verdiğini garanti etmez. Özel erişim, çerez, DRM veya abonelik gerektiren akışlar otomatik olarak açılamayabilir.
+
+## Kontrol ve dağıtım
+
+- Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
+- `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
+- Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
+- Android APK iş akışı ana dalda derleme yapar. v2.0 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
+
+Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.

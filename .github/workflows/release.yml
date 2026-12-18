@@ -1,0 +1,60 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths-ignore: ['channels.json', 'README.md']
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: bash tests/run.sh
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-android
+          path: out/unsigned.apk
+          retention-days: 7
+      - name: Sign release
+        id: signing
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          STORE: ${{ secrets.DALGA_STORE_BASE64 }}
+          PASS: ${{ secrets.DALGA_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$STORE" || -z "$PASS" ]]; then
+            echo "::warning::Signing secrets unavailable. Sign the unsigned artifact with the existing key before publishing."
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/dalga.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$key"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-pass env:PASS --out out/Dalga-TV-2.0.apk out/unsigned.apk
+          "$signer" verify --print-certs out/Dalga-TV-2.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+          echo "signed=yes" >> "$GITHUB_OUTPUT"
+      - name: GitHub Release
+        if: steps.signing.outputs.signed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag=v2.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$REF"; fi
+          gh release create "$tag" out/Dalga-TV-2.0.apk --target "$GITHUB_SHA" --title "Dalga TV $tag" --notes "Android 8+ · Media3 · Canlı futbol ve uzaktan güncellenen kanal listesi"

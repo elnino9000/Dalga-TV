@@ -1,0 +1,38 @@
+package app.dalgatv.izle;
+import org.json.*;
+import java.util.*;
+import java.net.URI;
+final class Catalog {
+ static final String URL="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/channels.json";
+ final ArrayList<String[]> rows=new ArrayList<>();
+ final List<String> international=new ArrayList<>();
+ final Map<String,List<String>> backups=new HashMap<>();
+ Catalog(String raw)throws Exception{
+  JSONArray data=new JSONArray(raw);
+  for(int i=0;i<data.length();i++){
+   JSONObject item=data.getJSONObject(i);
+   String name=item.getString("name"),cat=item.getString("category");
+   JSONArray urls=item.getJSONArray("urls");List<String> links=new ArrayList<>();
+   for(int j=0;j<urls.length();j++){
+    String u=urls.getString(j);URI uri=URI.create(u);
+    if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||!uri.getPath().matches("(?i).*\\.(m3u8|mpd)"))continue;
+    if(!links.contains(u))links.add(u);
+   }
+   if(links.isEmpty())continue;
+   if(cat.equals("International")){for(String u:links)international.add(name+"\t"+u);continue;}
+   rows.add(new String[]{name,cat,links.get(0),""+rows.size()});
+   backups.put(links.get(0),links);
+  }
+  if(rows.isEmpty())throw new IllegalArgumentException();
+ }
+ static String fallback(String playlist)throws Exception{
+  Map<String,JSONArray> names=new LinkedHashMap<>();
+  for(String[] row:Feeds.playlist(playlist)){
+   String n=Directory.PAREN.matcher(row[0]).replaceAll("").trim();
+   names.computeIfAbsent(n,k->new JSONArray()).put(row[1]);
+  }
+  JSONArray ar=new JSONArray();
+  for(String n:names.keySet())ar.put(new JSONObject().put("name",n).put("category","Türkiye").put("urls",names.get(n)));
+  return ar.toString();
+ }
+}

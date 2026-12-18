@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
       - run: python3 tools/check.py
       - run: |
           git config user.name 'github-actions[bot]'

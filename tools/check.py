@@ -1,6 +1,6 @@
 """Check public HLS sources, retaining last known URLs on transient failures."""
 import concurrent.futures as futures
-import html, ipaddress, json, os, re, socket
+import unicodedata, html, ipaddress, json, os, re, socket
 from pathlib import Path
 from urllib.parse import urlsplit, urljoin, parse_qs
 from urllib.request import build_opener, Request, HTTPRedirectHandler
@@ -18,7 +18,7 @@ class Redirect(HTTPRedirectHandler):
 
 def read(url,limit=512000):
     req=Request(safe(url),headers={'User-Agent':'Mozilla/5.0 DalgaTV/2'})
-    with build_opener(Redirect()).open(req,timeout=7) as r:
+    with build_opener(Redirect()).open(req,timeout=12) as r:
         return r.geturl(),r.read(limit)
 
 def stable(url):
@@ -54,6 +54,21 @@ def discover(row):
         return [u for u in links if u.startswith('https://') and (slug and slug in re.sub('[^a-z0-9]','',urlsplit(u).path.lower()) or len(links)==1 and urlsplit(base).path.strip('/'))][:5]
     except Exception:return []
 
+def normalize(label):
+    return re.sub('[^a-z0-9]','',unicodedata.normalize('NFD',label.lower().replace('ı','i')))
+
+alternatives={}
+def catalogs():
+    for url in ['https://iptv-org.github.io/iptv/countries/tr.m3u','https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8']:
+        try:
+            _,data=read(url,3000000)
+            for meta,link in re.findall(r'#EXTINF:([^\n]+)\n(https://[^\s]+)',data.decode('utf8','ignore')):
+                if '.tr"' not in meta and '.tr@' not in meta:continue
+                if not stable(link) or not urlsplit(link).path.endswith('.m3u8'):continue
+                name=normalize(re.split(r' *[([]',meta.split(',')[-1])[0])
+                if name:alternatives.setdefault(name,[]).append(link)
+        except Exception:continue
+
 def update(row):
     old=row['urls']
     good=[];variants=[];tested=set()
@@ -65,6 +80,8 @@ def update(row):
     for u in old:test(u)
     if len(good)<len(old) or len(good)<3:
         for u in discover(row):test(u)
+        if row['category']!='International':
+            for u in alternatives.get(normalize(row['name']),[]):test(u)
     for v in list(variants):
         if len(good)>=4:break
         test(v)
@@ -74,6 +91,7 @@ def update(row):
     return row
 
 if __name__=='__main__':
+    catalogs()
     file=Path('channels.json')
     rows=json.loads(file.read_text())
     with futures.ThreadPoolExecutor(10) as ex:rows=list(ex.map(update,rows))

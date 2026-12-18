@@ -1,0 +1,24 @@
+import unittest,json
+from unittest.mock import patch
+from tools import check
+class TestCheck(unittest.TestCase):
+    def test_repair(self):
+        bad='https://tv.example/bad.m3u8'
+        fresh='https://tv.example/tv/master.m3u8'
+        page='https://tv.example/live'
+        data={bad:b'<html>404</html>',page:f'<video src="{fresh}">'.encode(),fresh:b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\n720.m3u8','https://tv.example/tv/720.m3u8':b'#EXTM3U\n#EXTINF:4,\nsample.ts','https://tv.example/tv/sample.ts':(b'G'+b'0'*187)*6}
+        with patch.object(check,'read',side_effect=lambda url,*args:(url,data[url])):
+            result=check.update(dict(page=page,name='TV',category='Genel',urls=[bad]))
+            self.assertEqual(result['urls'][0],fresh)
+            self.assertEqual(result['reachable'],2)
+            data['https://tv.example/tv/sample.ts']=b'not a video'
+            self.assertFalse(check.probe(fresh)[0])
+    def test_safety(self):
+        self.assertFalse(check.stable('https://example.org/channel.m3u8?token=temporary'))
+        with self.assertRaises(ValueError):check.safe("https://127.0.0.1/file")
+    def test_inventory(self):
+        for row in json.loads(check.Path('channels.json').read_text()):
+            self.assertTrue(1<=len(row['urls'])<=4)
+            self.assertEqual(len(set(row['urls'])),len(row['urls']))
+            for url in row['urls']:
+                self.assertTrue(url.startswith('https://') and check.stable(url))
