@@ -1,0 +1,52 @@
+package app.dalgatv.izle;
+import java.util.*;
+import java.util.concurrent.*;
+import java.nio.file.*;
+import org.json.*;
+public class World {
+ static ExecutorService pool=Executors.newFixedThreadPool(7);
+ static Map<String,Future<String>> cache=new HashMap<>();
+ static Future<String> fetch(String url){
+  return cache.computeIfAbsent(url,key->pool.submit(()->{
+   try{
+    if(System.getenv("LOCAL_CURL")!=null){
+     Process p=new ProcessBuilder("curl","-fsSL","--max-time","12",key).start();
+     return new String(p.getInputStream().readAllBytes(),"UTF-8");
+    }
+    return Feeds.get(key);
+   }catch(Exception err){return "";}
+  }));
+ }
+ static void run()throws Exception{
+  long stamp=System.currentTimeMillis();
+  Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
+  Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
+  List<Feeds.Match> matches=new ArrayList<>();
+  try{matches=Feeds.live(scores.get(),Files.readAllLines(Paths.get("assets/leagues.txt")));}catch(Exception ignored){}
+  Feeds.events(matches,events.get());Feeds.events(matches,ru.get());
+  Feeds.detect(matches,schedule.get(),"");
+  System.out.println("Score and event rows "+matches.size());
+  Set<String> paths=new LinkedHashSet<>();
+  for(Feeds.Match m:matches)if(!m.path.isEmpty())paths.add(m.path);
+  for(String path:paths)fetch(Feeds.TV+path);
+  for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
+  for(Feeds.Match m:matches){
+   if(!m.event.isEmpty())fetch(m.event);
+   if(!m.url.isEmpty())fetch(m.url);
+  }
+  JSONArray output=new JSONArray();
+  int web=0;
+  for(Feeds.Match m:matches){
+   if(!m.url.isEmpty())Feeds.extra(m,fetch(m.url).get());
+   if(!m.event.isEmpty())Feeds.players(m,fetch(m.event).get());
+   JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
+   row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
+   output.put(row);web+=m.web.size();
+   System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());
+  }
+  if(output.length()==0)throw new IllegalStateException("No match data received, keeping previous file");
+  System.out.println("Total players "+web);
+  Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("matches",output).toString().getBytes("UTF-8"));
+ }
+ public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}
+}
