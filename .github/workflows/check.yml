@@ -1,0 +1,24 @@
+name: Kanal kontrolü
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: channel-update
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add channels.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Yayın listesini doğrula ve güncelle'
+            git pull --rebase
+            git push
+          fi

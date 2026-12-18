@@ -1,0 +1,12 @@
+*.p12
+*.jks
+*.apk*
+*.dex
+*.zip
+*.class
+classes/
+deps/
+out/
+__pycache__/
+*.log
+.env
