@@ -1,6 +1,6 @@
-# Dalga TV 2.1
+# Dalga TV 2.2
 
-Android 8 ve üzeri için canlı futbol ve TV oynatıcısı. Canlı Maçlar ekranında ▶ uygulama içinden HLS veya DASH oynatmayı, Lig ▶ ligden tahmin edilen kanalı, Web ↗ harici oynatıcıyı belirtir. Kart ilk kaynağı açar. Üç nokta diğer kaynakları gösterir. Üçüncü taraf oynatıcılarda reklam ve bölge sınırlamaları olabilir.
+Android 8 ve üzeri için canlı futbol ve TV oynatıcısı. Canlı Maçlar ekranında ▶ uygulama içinden HLS veya DASH oynatmayı, TR ↗ Türkçe harici oynatıcıyı, Web ↗ diğer harici oynatıcıları belirtir. Kart ilk kaynağı açar. Üç nokta diğer kaynakları gösterir. Üçüncü taraf oynatıcılarda reklam ve bölge sınırlamaları olabilir.
 
 ## Kanal listesi
 
@@ -17,10 +17,12 @@ LiveScore, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfaları, Spor 
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v2.1 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v2.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
+
+Türk maçları önce gösterilir. Maç rehberiyle eşleşen ve medya parçası alınan HLS bağlantıları ile kişisel liste önceliklidir. Ardından maç kimliğine bağlı web oynatıcıları Türkçe önceliğiyle sunulur. Lig tahminleri maçın otomatik oynatma sırasına girmez. Sunucuda yapılan medya testi yayın içeriğini veya bölgesel erişimi doğrulamaz. Aynı akış birden fazla karşılaşmaya atanmışsa doğrulananlar arasına alınmaz.
 
 ## Dünya maç listesi
 

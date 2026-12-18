@@ -1,0 +1,32 @@
+"""Publish playable station matches only after checking a live media segment."""
+import concurrent.futures as futures
+import json
+import re
+from pathlib import Path
+if __package__:
+    from .check import probe
+else:
+    from check import probe
+
+
+def verify(rows):
+    owners = {}
+    for index, row in enumerate(rows):
+        for url in row.get('candidates', {}):
+            if re.fullmatch(r'https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8', url):
+                owners.setdefault(url, set()).add(index)
+    urls = [url for url, ids in owners.items() if len(ids) == 1]
+    with futures.ThreadPoolExecutor(10) as pool:
+        good = {url for url, result in zip(urls, pool.map(probe, urls)) if result[0]}
+    for row in rows:
+        candidates = row.pop('candidates', {})
+        row['checked'] = [{'name': candidates[u], 'url': u}
+                          for u in sorted(candidates, key=len) if u in good]
+    print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')
+
+
+if __name__ == '__main__':
+    path = Path('live.json')
+    data = json.loads(path.read_text())
+    verify(data['matches'])
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))

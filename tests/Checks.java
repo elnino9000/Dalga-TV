@@ -20,6 +20,12 @@ class Checks {
   check(rows.size()==1&&m.eventId.equals("1234"));
   Feeds.players(m,"<a href='/webplayer.php?t=ifr&eid=1234&lid=1&si=1'></a><a href='/webplayer.php?t=ifr&eid=6&lid=3&si=1'></a>");
   check(m.web.size()==1);
+  m.web.put("Turkish","https://livetv.sx/webplayer.php?eid=1234&lid=7");
+  check(m.turkish()&&m.ranked().keySet().iterator().next().equals("Turkish"));
+  check(Feeds.same("Галатасарай","Galatasaray SK")&&Feeds.same("بشكتاش","BEŞİKTAŞ"));
+  List<Feeds.Match> tr=new ArrayList<>();
+  Feeds.events(tr,body.replace("Football","Futbol").replace("/enx/","/tr/"));
+  check(tr.size()==1&&tr.get(0).turkish());
   String playlist="#EXTINF:-1 tvg-id=\"TV1.tr@HD\",TV1\nhttps://sample.example/a.m3u8\n";
   check(new Catalog(Catalog.fallback(playlist)).rows.size()==1);
   check(Feeds.playlist("#EXTINF:-1,DASH\nhttps://sample.example/b.mpd").size()==1);

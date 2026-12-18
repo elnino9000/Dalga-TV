@@ -20,10 +20,15 @@ public class World {
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
+  Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
+  for(String url:Directory.URLS)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
   List<Feeds.Match> matches=new ArrayList<>();
   try{matches=Feeds.live(scores.get(),Files.readAllLines(Paths.get("assets/leagues.txt")));}catch(Exception ignored){}
-  Feeds.events(matches,events.get());Feeds.events(matches,ru.get());
+  Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
+  matches.sort(Comparator.comparingInt(m->m.turkish()?0:1));
+  List<Feeds.Match> domestic=new ArrayList<>(matches);
+  Feeds.tr(domestic,program.get());
   Feeds.detect(matches,schedule.get(),"");
   System.out.println("Score and event rows "+matches.size());
   Set<String> paths=new LinkedHashSet<>();
@@ -37,6 +42,10 @@ public class World {
   // Preserve regional channel names only while the same fixture is still live.
   List<Feeds.Match> previous=new ArrayList<>();
   try{Feeds.world(previous,Files.readString(Paths.get("live.json")),stamp);}catch(Exception ignored){}
+  List<String> playlists=new ArrayList<>();
+  for(String url:Directory.URLS)playlists.add(fetch(url).get());
+  Directory directory=Directory.build(playlists);
+  JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONArray output=new JSONArray();
   int web=0;
   for(Feeds.Match m:matches){
@@ -49,6 +58,21 @@ public class World {
    }
    JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
+   Map<String,String> candidates=new LinkedHashMap<>();
+   for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label);
+   Set<String> names=new HashSet<>();
+   for(String station:m.stations.keySet()){
+    String[] fields=station.split(" · ",2);
+    if(fields.length==1||fields[1].equals("Turkey"))names.add(Directory.key(fields[0]));
+   }
+   for(int i=0;i<catalog.length();i++){
+    JSONObject channel=catalog.getJSONObject(i);
+    String name=channel.getString("name");
+    if(!names.contains(Directory.key(name)))continue;
+    JSONArray urls=channel.getJSONArray("urls");
+    for(int j=0;j<urls.length();j++)candidates.put(urls.getString(j),name);
+   }
+   row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());
   }

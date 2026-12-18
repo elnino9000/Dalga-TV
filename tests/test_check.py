@@ -22,3 +22,12 @@ class TestCheck(unittest.TestCase):
             self.assertEqual(len(set(row['urls'])),len(row['urls']))
             for url in row['urls']:
                 self.assertTrue(url.startswith('https://') and check.stable(url))
+
+class TestMatchStreams(unittest.TestCase):
+    def test_unique_media(self):
+        from tools import streams
+        a,b,c=['https://sample.example/'+k+'.m3u8' for k in 'abc']
+        rows=[{'candidates':{a:'Channel',b:'Shared',c:'Offline'}},{'candidates':{b:'Shared'}}]
+        with patch.object(streams,'probe',side_effect=lambda url:(url==a,[])):
+            streams.verify(rows)
+        self.assertEqual(rows,[{'checked':[{'name':'Channel','url':a}]},{'checked':[]}])

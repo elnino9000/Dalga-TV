@@ -11,7 +11,7 @@ class Feeds {
  static final String TV="https://www.livesoccertv.com", IL="https://sport1.maariv.co.il/broadcast-schedule/";
  static class Match {
   String home,away,league,time,score="",path="",country="",url="";
-  Map<String,String> stations=new LinkedHashMap<>();
+  Map<String,String> stations=new LinkedHashMap<>(),checked=new LinkedHashMap<>();
   boolean scheduled;
   long start;
   String eventId="",competition="";
@@ -28,11 +28,25 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   String event=""; Map<String,String> web=new LinkedHashMap<>();
+  boolean turkish(){
+   if("turkey".equals(country)||"turkiye".equals(country)||norm(competition+" "+league).matches("^(turkey|turkiye|турция|superlig|tff).*"))return true;
+   for(String club:Arrays.asList(home,away))if(TR_TEAMS.contains(team(club)))return true;
+   return false;
+  }
+  Map<String,String> ranked(){
+   List<String> labels=new ArrayList<>(web.keySet());
+   labels.sort(Comparator.comparingInt(k->web.get(k).startsWith("acestream:")?3:
+    norm(k).matches(".*(turkish|turkce|турецкий).*")?0:web.get(k).startsWith(LIVE+"/webplayer")?1:2));
+   Map<String,String> ordered=new LinkedHashMap<>();
+   for(String k:labels)ordered.put(k,web.get(k));
+   return ordered;
+  }
   String name(){return home+" - "+away;}
  }
+ static final Set<String> TR_TEAMS=new HashSet<>(Arrays.asList(("turkiye turkey fenerbahce galatasaray besiktas trabzonspor basaksehir samsunspor goztepe kasimpasa amedsportif bursaspor umraniyespor alanyaspor antalyaspor kayserispor konyaspor rizespor gaziantep eyupspor kocaelispor genclerbirligi sivasspor bodrumspor fatihkaragumruk istanbulspor").split(" ")));
  static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
  static int world(List<Match> games,String raw,long now)throws Exception{
   JSONObject root=new JSONObject(raw);
@@ -52,15 +66,25 @@ class Feeds {
     m=new Match();m.home=home;m.away=away;m.league=row.optString("league");m.country=row.optString("country");
     m.time="CANLI";m.start=start;games.add(m);
    }
+   if(!m.eventId.isEmpty()&&!id.isEmpty()&&!m.eventId.equals(id))continue;
+   if(m.start==0)m.start=start;
+   if(m.country.isEmpty())m.country=row.optString("country");
    if(m.competition.isEmpty())m.competition=row.optString("competition");
    if(m.eventId.isEmpty())m.eventId=id;
    m.alias(home,away);
    JSONArray stations=row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
+   JSONArray verified=row.optJSONArray("checked");
+   if(verified!=null)for(int j=0;j<verified.length();j++){
+    JSONObject entry=verified.getJSONObject(j);
+    String u=entry.optString("url"),label=entry.optString("name");
+    if(!label.isEmpty()&&u.matches("https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
+     m.checked.put("▶ "+label+" · "+(m.checked.size()+1),u);
+   }
    JSONObject links=row.getJSONObject("players");
    for(Iterator<String> it=links.keys();it.hasNext();){
     String name=it.next(),link=links.getString(name);
-    if(m.web.containsValue(link))continue;
+    if(name.startsWith("▶")||m.web.containsValue(link))continue;
     if(!link.matches("acestream://[a-fA-F0-9]{40}")&&
       !(link.startsWith(LIVE+"/webplayer")&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")))continue;
     if(m.web.containsKey(name))name+=" · "+(m.web.size()+1);
@@ -92,7 +116,19 @@ class Feeds {
   group("NK Istra 1961","Istra","Istra 1961");
   group("Pyramids FC","Pyramids","بيراميدز");
   group("CR Temouchent","Temouchent");
-  group("Fenerbahce","Фенербахче","فنربخشة");
+  group("Fenerbahce","Fenerbahçe SK","Fenerbahce Istanbul","Фенербахче","فنربخشة","فنربهتشه");
+  group("Galatasaray","Galatasaray SK","Galatasaray Istanbul","Галатасарай","غلطة سراي","جالاتا سراي");
+  group("Besiktas","Besiktas JK","Besiktas Istanbul","Бешикташ","بشكتاش");
+  group("Trabzonspor","Трабзонспор","طرابزون سبور");
+  group("Basaksehir","Istanbul Basaksehir","İstanbul Başakşehir FK","Башакшехир","باشاك شهير");
+  group("Goztepe","Goztepe SK","Гёзтепе","Гезтепе","غوزتبه");
+  group("Bursaspor","Бурсаспор","بورصة سبور");
+  group("Umraniyespor","Умраниеспор","Умраниеспор Истанбул");
+  group("Rizespor","Caykur Rizespor","Ризеспор");
+  group("Turkiye","Turkey","Турция","تركيا");
+  group("Manchester United","Man United","Man Utd","Manchester Utd","Манчестер Юнайтед","مانشستر يونايتد");
+  group("1. FC Nuremberg","Nuremberg","Nürnberg","1 FC Nürnberg");
+  group("VfL Osnabrück","Osnabrück","Osnabrueck");
   group("Kasimpasa","Касымпаша","قاسم باشا");
   group("Al Hilal","الهلال","Аль-Хиляль","Аль-Хилаль");
   group("Al Nassr","النصر","Аль-Наср");
@@ -127,7 +163,7 @@ class Feeds {
     try{
      Match m=new Match();m.home=e.getJSONArray("T1").getJSONObject(0).getString("Nm");m.away=e.getJSONArray("T2").getJSONObject(0).getString("Nm");
      m.country=country;m.league=stage.optString("Cnm")+" · "+stage.optString("Snm");m.path=leagues.contains(path)?path:"";
-     try{m.start=java.time.LocalDateTime.parse(e.getString("Esd"),java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.US)).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();}catch(Exception ignored){}
+     try{m.start=java.time.LocalDateTime.parse(e.optString("Esd"),java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.US)).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();}catch(Exception ignored){}
      m.time=e.optString("Eps");m.score=e.optString("Tr1")+" : "+e.optString("Tr2");
      JSONObject media=e.optJSONObject("Media");
      if(media!=null)for(Iterator<String> it=media.keys();it.hasNext();){
@@ -286,6 +322,7 @@ class Feeds {
   return levels.isEmpty()?url:levels.get(0).url;
  }
  static final String LIVE="https://livetv.sx", INDEX=LIVE+"/enx/allupcomingsports/1/";
+ static final String TURKISH=LIVE+"/tr/allupcomingsports/1/";
  static final String RUSSIAN=LIVE+"/ru/allupcomingsports/1/";
  static void fetchPlayers(Match m,String html)throws Exception{
   players(m,html);
@@ -302,11 +339,11 @@ class Feeds {
  }
  static void events(List<Match> out,String raw){
   Document doc=Jsoup.parse(raw);
-  if(!doc.title().toLowerCase(Locale.ROOT).matches(".*(football|футбол).*"))return;
+  if(!doc.title().toLowerCase(Locale.ROOT).matches(".*(football|футбол|futbol).*"))return;
   Set<String> ids=new HashSet<>();
   for(Element a:doc.select("table[width=90%] a.live[href*=/eventinfo/]")){
    Element td=a.closest("td");String href=a.attr("href");
-   if(td==null||td.select("img[src$=/live.gif]").isEmpty()||!href.matches("/(?:enx/)?eventinfo/[0-9]+_[a-zA-Z0-9_-]+/"))continue;
+   if(td==null||td.select("img[src$=/live.gif]").isEmpty()||!href.matches("/(?:(?:enx|tr|ru)/)?eventinfo/[0-9]+_[a-zA-Z0-9_-]+/"))continue;
    String[] teams=a.text().split(" +[–—-] +");
    if(teams.length!=2||!ids.add(href.split("_")[0]))continue;
    Match m=null;
@@ -317,7 +354,7 @@ class Feeds {
     m=new Match();m.home=teams[0];m.away=teams[1];m.time="CANLI";m.league=td.select(".evdesc").text().replaceFirst("^.*?\\(","").replaceFirst("\\)$","");
     out.add(m);
    }
-   if(href.startsWith("/enx/"))m.competition=td.select(".evdesc").text().replaceFirst("^.*?[(]","").replaceFirst("[)]$","");
+   if(href.startsWith("/enx/")||m.competition.isEmpty())m.competition=td.select(".evdesc").text().replaceFirst("^.*?[(]","").replaceFirst("[)]$","");
    m.alias(teams[0],teams[1]);m.eventId=id;
    if(m.event.isEmpty()||href.startsWith("/enx/"))m.event=LIVE+href;
   }
@@ -341,7 +378,8 @@ class Feeds {
    }
    Element row=a.closest("tr");
    String lang=row==null?"":row.select("img[src*=/linkflag/]").attr("title");
-   m.web.put("LiveTV · Oynatıcı "+(m.web.size()+1)+" "+lang+" ↗",LIVE+path);
+   if(row!=null&&!row.select("img[src$=/linkflag/10.png]").isEmpty())lang="Türkçe";
+   if(!m.web.containsValue(LIVE+path))m.web.put("LiveTV · "+lang+" · "+q.get("lid")+" ↗",LIVE+path);
   }
  }
  static void telegram(Match m,String raw,String channel,long now){
