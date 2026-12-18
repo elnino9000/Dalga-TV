@@ -41,8 +41,9 @@ final class Scout {
   String k=Feeds.team(team);
   if(countryKey(country).equals("trinidadandtobago")){
    if(k.matches("(fc)?phoenix(1976)?|1976phoenix(fc)?"))return "1976phoenixfc";
-   if(k.matches("lah(o|u)[pr]quetta(rangers)?(fc)?"))return "lahorquettarangers";
+   if(k.matches("lah(o|u)[pr]quetta(rangers)?(fc)?|stannsrangers(fc)?"))return "lahorquettarangers";
    if(k.matches("(trinidadtobago)?police(fc)?"))return "police";
+   if(k.matches("qpcc(fc)?|queensparkcricketclub(fc)?"))return "qpcc";
    if(k.matches("cunupia(fc)?|eagles(cunupia)?fc"))return "eaglesfc";
   }
   return k;
@@ -141,6 +142,50 @@ final class Scout {
    m.time=e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
    m.score=e.attr("data-score1")+" : "+e.attr("data-score2");record(games,m,"Footlive");
   }
+ }
+ // Score feeds often have no competition URL. Use the local directory as well
+ // as competition links on the current and adjacent calendar pages.
+ static Set<String> competitionPaths(List<Feeds.Match> games,List<String> catalog,String... calendars){
+  Set<String> paths=new LinkedHashSet<>(),active=new LinkedHashSet<>();
+  for(String html:calendars){
+   if(html==null||html.isEmpty())continue;
+   for(Element a:Jsoup.parse(html).select("a.r_complink[href^=/competitions/]"))active.add(a.attr("href"));
+  }
+  Set<String> directory=new LinkedHashSet<>(active);directory.addAll(catalog);
+  for(Feeds.Match m:games){
+   if(!m.url.isEmpty())continue;
+   if(!m.path.isEmpty())paths.add(m.path);
+   String country=countryKey(m.country);
+   if(country.isEmpty())continue;
+   String league=Feeds.norm(m.league==null?"":m.league);
+   List<String> options=new ArrayList<>();
+   for(String path:directory){
+    if(!path.matches("/competitions/[a-zA-Z0-9-]+/[a-zA-Z0-9-]+/"))continue;
+    String[] parts=path.split("/");
+    if(!country.equals(countryKey(parts[2])))continue;
+    options.add(path);
+    if(league.endsWith(Feeds.norm(parts[3])))paths.add(path);
+   }
+   if(options.size()<=3)paths.addAll(options);
+   else for(String path:options)if(active.contains(path))paths.add(path);
+  }
+  return paths;
+ }
+ static int air(List<Feeds.Match> games,JSONArray listings,long now)throws Exception{
+  int count=0;
+  for(int i=0;i<listings.length();i++){
+   JSONArray slot=listings.getJSONArray(i);
+   long start=slot.getLong(0);
+   if(start>now||slot.getLong(1)<=now)continue;
+   String title=slot.getString(4).replaceFirst("^.*?: +","").replaceFirst("(?i) +[(](live|canlı)[)]$","");
+   String[] pair=Directory.VERSUS.split(title,2);
+   if(pair.length!=2)continue;
+   Feeds.Match match=Feeds.lookup(games,pair[0],pair[1],"",start);
+   if(match==null||match.start==0||match.evidence.isEmpty()||match.scheduled)continue;
+   String label=slot.getString(2)+" · "+slot.getString(3);
+   if(match.stations.putIfAbsent(label,"")==null)count++;
+  }
+  return count;
  }
  static String guideKey(String name){
   return Feeds.team(name).replaceFirst("^(fc|afc|fk|cf)(?=.{5})","").replaceFirst("(?<=.{5})(fc|afc|fk|cf)$","");

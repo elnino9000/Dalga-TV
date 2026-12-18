@@ -130,7 +130,7 @@ class Feeds {
  }
  static {
   group("La Horquetta Rangers","La Hopquetta Rangers","La Horquetta Rangers FC","La Horquetta");
-  group("Bayern Munich","Bayern München","FC Bayern München","Bayern","FC Bayern","Бавария","بايرن ميونخ");
+  group("Bayern Munich","Bayern Münih","Bayern München","FC Bayern München","Bayern","FC Bayern","Бавария","بايرن ميونخ");
   group("Inter","Inter Milan","Internazionale","Inter Milano","Интер","إنتر ميلان");
   group("Paris Saint Germain","Paris SG","PSG","ПСЖ","باريس سان جيرمان");
   group("West Bromwich Albion","West Bromwich","West Brom","WBA");
@@ -145,7 +145,7 @@ class Feeds {
   group("Hapoel Petah Tikva","Hapoel Petach Tikva","H. Petach-Tikva","H. Petah Tikva","Hapoel Petah Tikwa","Хапоэль Петах-Тиква","הפועל פתח תקווה","הפועל פתח תקוה","הפועל פ״ת","هابوعيل بيتح تكفا","هبوعيل بتاح تكفا","هابويل بيتاح تكفا");
   group("Al Khaleej","Al Khaleej Club","Al Khaleej Saihat","الخليج","نادي الخليج","Аль-Халидж","Аль-Халидж Сайхат");
   group("Diriyah","Al Diriyah","Al Diriah","Al Diraiyah","Al Diriyah FC","الدرعية","الدرعيه","الدرعيّة","Аль-Дирия","Аль-Диръия");
-  group("Amed Sportif","Amed","Amed SK","Amedspor","Amed Sportif Faaliyetler");
+  group("Amed Sportif","Amed SF","Amed","Amed SK","Amedspor","Amed Sportif Faaliyetler");
   group("NK Istra 1961","Istra","Istra 1961");
   group("Pyramids FC","Pyramids","بيراميدز");
   group("CR Temouchent","Temouchent");
@@ -248,24 +248,42 @@ class Feeds {
  }
  static final String SAUDI="/competitions/saudi-arabia/pro-league/";
  static void detect(List<Match> games,String html,String path){
+  detect(games,html,path,System.currentTimeMillis());
+ }
+ static void detect(List<Match> games,String html,String path,long now){
   for(Element a:Jsoup.parse(html).select("tr[data-ko] .match-name-col a[title],tr.matchrow .match-name-col a[title]")){
    String[] sides=a.attr("title").split(" vs ");
    if(sides.length!=2||!a.attr("href").startsWith("/match/"))continue;
    Element row=a.closest("tr");
+   if(row.attr("data-timer").matches("(?i)FT|AET|AP|postp.*|cancel.*|abandon.*"))continue;
    String raw=row.select(".ts[dv]").attr("dv");
    if(raw.matches("[0-9]{13}")){
-    long age=System.currentTimeMillis()-Long.parseLong(raw);
+    long age=now-Long.parseLong(raw);
     if(age>14400000||age< -600000)continue;
    }
    long start=raw.matches("[0-9]{13}")?Long.parseLong(raw):0;
    Match m=lookup(games,sides[0],sides[1],path,start);
-   if(!row.hasClass("livematch")&&(m==null||start==0||m.start==0))continue;
+   boolean scoped=path.startsWith("/competitions/")&&path.split("/").length==4;
+   if(scoped&&m==null&&start>0){
+    String region=Scout.countryKey(path.split("/")[2]);
+    List<Match> reversed=new ArrayList<>();
+    for(Match game:games)if(region.equals(Scout.countryKey(game.country))&&
+      (game.start==0||Math.abs(game.start-start)<=600000)&&
+      Scout.equivalent(game.home,sides[1],region)&&Scout.equivalent(game.away,sides[0],region))reversed.add(game);
+    if(reversed.size()==1)m=reversed.get(0);
+   }
+   if(!row.hasClass("livematch")&&(m==null||start==0||m.start==0&&(!scoped||m.evidence.isEmpty())))continue;
+   if(!row.hasClass("livematch")&&m.evidence.contains("Live Soccer TV")&&!m.url.isEmpty())continue;
+   if(m!=null&&scoped&&!m.country.isEmpty()&&!path.startsWith("/competitions/international/")&&
+      !Scout.countryKey(m.country).equals(Scout.countryKey(path.split("/")[2])))continue;
    if(m==null){
     m=new Match();m.home=sides[0];m.away=sides[1];m.league="Uluslararası futbol";games.add(m);
    }
    if(row.hasClass("livematch"))m.evidence.add("Live Soccer TV");
    if(m.start==0)m.start=start;
-   if(!m.pair(sides[1],sides[0]))m.alias(sides[0],sides[1]);
+   if(scoped&&m.country.isEmpty())m.country=path.split("/")[2];
+   if(Scout.equivalent(m.home,sides[1],m.country)&&Scout.equivalent(m.away,sides[0],m.country))m.alias(sides[1],sides[0]);
+   else m.alias(sides[0],sides[1]);
    if(path.equals(ISRAEL)){m.path=path;m.country="israel";m.league="İsrail · Premier Lig";}
    if(path.equals(SAUDI)){
     m.path=path;m.country="saudi-arabia";m.league="Suudi Arabistan · Pro Lig";
@@ -275,7 +293,11 @@ class Feeds {
    if(m.time==null||m.scheduled){m.time=row.select(".inprogress").text();if(m.time.isEmpty())m.time="CANLI";}
    if(m.score.isEmpty())m.score=a.select("score").text();
    m.scheduled=false;
-   for(Element ch:row.select(".channels-col a[href^=/channels/]"))m.stations.put(ch.text(),TV+ch.attr("href"));
+   for(Element ch:row.select(".channels-col a[href^=/channels/]")){
+    String station=ch.text();
+    if(station.equalsIgnoreCase("NOW")&&!ch.attr("href").contains("turkey"))continue;
+    m.stations.put(station,TV+ch.attr("href"));
+   }
   }
  }
  static String team(String s){
@@ -317,7 +339,11 @@ class Feeds {
    String ko=row.select(".ts[dv]").attr("dv");
    if(m.start>0&&ko.matches("[0-9]{13}")&&Math.abs(m.start-Long.parseLong(ko))>600000)continue;
    if(a.attr("href").startsWith("/match/"))m.url=TV+a.attr("href");
-   for(Element ch:row.select(".channels-col a[href^=/channels/]"))m.stations.put(ch.text(),TV+ch.attr("href"));
+   for(Element ch:row.select(".channels-col a[href^=/channels/]")){
+    String station=ch.text();
+    if(station.equalsIgnoreCase("NOW")&&!ch.attr("href").contains("turkey"))continue;
+    m.stations.put(station,TV+ch.attr("href"));
+   }
    return;
   }
  }
@@ -332,6 +358,11 @@ class Feeds {
  static void extra(Match m,String raw){
   eventMedia(m,raw,m.url);
   for(Element a:Jsoup.parse(raw).select("table.ichannels a[href^=/channels/]"))m.stations.put(a.text()+" · "+a.closest("tr").select(".flag").text(),TV+a.attr("href"));
+ }
+ static boolean localStation(String station){
+  String[] parts=station.split(" · ",2);
+  if(parts.length==1)return !norm(station).equals("now");
+  return Scout.countryKey(parts[1]).equals("turkey");
  }
  static class Level {
   String url;

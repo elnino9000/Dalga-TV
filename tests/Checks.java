@@ -124,6 +124,20 @@ class Checks {
   gate.reset();check(gate.visible(one).isEmpty());
   Feeds.eventMedia(example,"<video><source src='/football.m3u8'></video><video src='/trailer.mp4'></video>","https://sports.example/event/1");
   check(example.checked.size()==1&&example.checked.containsValue("https://sports.example/football.m3u8"));
+  String ttPath="/competitions/trinidad-and-tobago/tt-pro-league/";
+  check(Scout.competitionPaths(combined,Collections.emptyList(),"<a class=r_complink href='"+ttPath+"'>TT</a>").contains(ttPath));
+  String rowTT="<table><tr class=matchrow data-ko='17:00'><td><span class=ts dv='1797631200000'></span><div class=match-name-col><a title='Eagles FC vs Queen’s Park Cricket Club FC' href='/match/tt/1'>TT</a></div></td></tr></table>";
+  example.start=0;example.time="88";
+  Feeds.detect(combined,rowTT,ttPath,1797635396392L);
+  check(combined.size()==1&&example.url.endsWith("/match/tt/1")&&example.start==1797631200000L);
+  check(Scout.equivalent("St. Ann's Rangers","La Hopquetta Rangers","trinidad-and-togabo"));
+  Feeds.Match trGame=new Feeds.Match();trGame.home="Amed Sportif";trGame.away="Goztepe";trGame.start=1797613200000L;
+  org.json.JSONArray slots=new org.json.JSONArray("[[1797613200000,1797620400000,'Beinsports 2','Turkey','Amed SF - Göztepe']]");
+  check(Scout.air(Arrays.asList(trGame),slots,1797613201000L)==0);
+  trGame.evidence.add("Flashscore");
+  check(Scout.air(Arrays.asList(trGame),slots,1797613201000L)==1);
+  check(Feeds.sportOptions(trGame,sports).size()==1);
+  check(!Feeds.localStation("NOW · UK")&&!Feeds.localStation("NOW")&&Feeds.localStation("TRT SPOR · Turkey"));
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

@@ -105,7 +105,6 @@
     "page": "https://www.tabii.com/tr/watch/live/trtspor",
     "urls": [
       "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
-      "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=clean",
       "https://tv-trtspor1.medya.trt.com.tr/master_1440.m3u8",
       "https://tv-trtspor1.medya.trt.com.tr/master_1080.m3u8"
     ],

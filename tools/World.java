@@ -22,7 +22,8 @@ public class World {
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
-  List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),Files.readAllLines(Paths.get("assets/leagues.txt")),stamp);
+  List<String> leagues=Files.readAllLines(Paths.get("assets/leagues.txt"));
+  List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),leagues,stamp);
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
   Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
@@ -40,10 +41,11 @@ public class World {
    System.out.println(scout.guides.get(url)[1]+" guide matches "+n);
   }
   System.out.println("Score and event rows "+matches.size());
-  Set<String> paths=new LinkedHashSet<>();
-  for(Feeds.Match m:matches)if(!m.path.isEmpty())paths.add(m.path);
+  Set<String> paths=Scout.competitionPaths(matches,leagues,schedule.get(),day.get(),yesterday.get());
   for(String path:paths)fetch(Feeds.TV+path);
   for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
+  Path air=Paths.get("out/air.json");
+  if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));
   for(Feeds.Match m:matches){
    if(!m.event.isEmpty())fetch(m.event);
    if(!m.url.isEmpty())fetch(m.url);
@@ -58,7 +60,7 @@ public class World {
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
   for(Feeds.Match m:matches){
-   if(!m.event.isEmpty())Feeds.players(m,fetch(m.event).get());
+   if(!m.event.isEmpty()){Feeds.players(m,fetch(m.event).get());Feeds.eventMedia(m,fetch(m.event).get(),m.event);}
    for(String link:m.ranked().values())if(Feeds.supported(link))fetch(link);
   }
   JSONArray output=new JSONArray();
@@ -80,11 +82,12 @@ public class World {
    row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();
+   m.checked.forEach((label,link)->candidates.put(link,label));
    for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label+" · "+entry.iso.toUpperCase(Locale.ROOT));
    Set<String> names=new HashSet<>();
    for(String station:m.stations.keySet()){
     String[] fields=station.split(" · ",2);
-    if(fields.length==1||fields[1].equals("Turkey"))names.add(Directory.key(fields[0]));
+    if(Feeds.localStation(station))names.add(Directory.key(fields[0]));
    }
    for(int i=0;i<catalog.length();i++){
     JSONObject channel=catalog.getJSONObject(i);

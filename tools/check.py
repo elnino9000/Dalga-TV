@@ -81,6 +81,7 @@ def update(row):
     old=row['urls']
     good=[];variants=[];tested=set()
     def test(u):
+        if normalize(row["name"])=="trtspor" and re.search(r"trtspor(?:-?yildiz|2)",u.lower()):return
         if u in tested:return
         tested.add(u)
         ok,extra=probe(u)

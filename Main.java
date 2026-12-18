@@ -574,7 +574,7 @@ public class Main extends Activity {
   for(String channel:m.stations.keySet()){
    String k=Feeds.norm(channel.split(" · ")[0]).replaceFirst("turkey$","");
    int j=0;
-   for(String[] src:byChannel.getOrDefault(k,Collections.emptyList()))if(!opts.containsValue(src[1]))opts.put("▶ "+src[0]+" · "+(++j),src[1]);
+   for(String[] src:byChannel.getOrDefault(k,Collections.emptyList()))if((!domestic.contains(src[1])||Feeds.localStation(channel))&&!opts.containsValue(src[1]))opts.put("▶ "+src[0]+" · "+(++j),src[1]);
   }
   int n=0;
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+(e.height>0?e.height+"p · ":"")+e.label+(e.iso.isEmpty()?"":" · "+e.iso.toUpperCase(Locale.ROOT))+" · "+(++n),e.url);
@@ -729,13 +729,23 @@ public class Main extends Activity {
    try{Feeds.events(rows,result(turkish));}catch(Exception ignored){}
    try{Feeds.detect(rows,result(sa),Feeds.SAUDI);}catch(Exception ignored){}
    try{Feeds.detect(rows,result(il),Feeds.ISRAEL);}catch(Exception ignored){}
-   try{Feeds.detect(rows,result(global),"");}catch(Exception ignored){}
-   try{Feeds.detect(rows,result(utc),"");}catch(Exception ignored){}
-   try{Feeds.detect(rows,result(previous),"");}catch(Exception ignored){}
+   String current=result(global),today=result(utc),yesterday=result(previous);
+   try{Feeds.detect(rows,current,"");}catch(Exception ignored){}
+   try{Feeds.detect(rows,today,"");}catch(Exception ignored){}
+   try{Feeds.detect(rows,yesterday,"");}catch(Exception ignored){}
    try{Feeds.arabic(rows,result(ar));}catch(Exception ignored){}
    try{Feeds.events(rows,result(ru));}catch(Exception ignored){}
    try{Feeds.tr(rows,result(tr));}catch(Exception ignored){}
    if(ticket!=seq)return;
+   Map<String,java.util.concurrent.Future<String>> pages=new LinkedHashMap<>();
+   for(String path:Scout.competitionPaths(rows,leagues,current,today,yesterday)){
+    if(ticket!=seq)return;
+    pages.put(path,read(Feeds.TV+path));
+   }
+   for(String path:pages.keySet()){
+    if(ticket!=seq)return;
+    try{Feeds.detect(rows,result(pages.get(path)),path);}catch(Exception ignored){}
+   }
    try{Feeds.attach(rows,remote,now);}catch(Exception ignored){}
    for(Feeds.Match item:rows)Feeds.correct(item,corrections);
    rows.sort(Comparator.<Feeds.Match>comparingInt(m->m.turkish()?0:1).thenComparingInt(m->-m.evidence.size()));

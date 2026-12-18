@@ -1,0 +1,65 @@
+"""Select current programme titles from public regional XMLTV feeds for match lookup."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+import gzip
+import io
+import json
+from pathlib import Path
+import re
+import time
+import xml.etree.ElementTree as ET
+if __package__:
+    from .check import read
+else:
+    from check import read
+
+REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
+           'AE1':'United Arab Emirates', 'BEIN1':'Qatar', 'BB1':'Barbados',
+           'JM1':'Jamaica', 'AR1':'Argentina', 'CL1':'Chile', 'CO1':'Colombia',
+           'PT1':'Portugal', 'UY1':'Uruguay', 'MX1':'Mexico', 'PE1':'Peru'}
+FIXTURE = re.compile(r'\s+(?:vs?\.?|[-–—]|x|contra)\s+', re.I)
+REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|reprise|repetición)\b', re.I)
+
+
+def parse(data, region, now):
+    with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+        xml = stream.read(25_000_001)
+    if len(xml)>25_000_000 or b'<!ENTITY' in xml:
+        raise ValueError('XML limit')
+    names = {}
+    for _, node in ET.iterparse(io.BytesIO(xml)):
+        if node.tag == 'channel':
+            name = node.findtext('display-name','').strip()
+            if node.get('id') == 'Beinsports.tr':
+                name = 'beIN Sports 1'
+            names[node.get('id')] = re.sub(r'\s+(?:HD|SD)$','',name,flags=re.I)
+            node.clear()
+        elif node.tag == 'programme':
+            name = names.get(node.get('channel'))
+            title = node.findtext('title','').strip()
+            start, stop = node.get('start',''), node.get('stop','')
+            node.clear()
+            if not name or not FIXTURE.search(title) or REPEAT.search(title):
+                continue
+            try:
+                a,b = [int(datetime.strptime(x,'%Y%m%d%H%M%S %z').timestamp()) for x in (start,stop)]
+            except ValueError:
+                continue
+            if a <= now < b and 1800 <= b-a <= 18000:
+                yield [a*1000,b*1000,name,region,title]
+
+
+def feed(key):
+    try:
+        _, body = read('https://epgshare01.online/epgshare01/epg_ripper_'+key+'.xml.gz',4_000_000)
+        return list(parse(body,REGIONS[key],time.time()))
+    except Exception as err:
+        print(key,type(err).__name__)
+        return []
+
+
+if __name__=='__main__':
+    with ThreadPoolExecutor(5) as pool:
+        items = [row for rows in pool.map(feed,REGIONS) for row in rows]
+    print('Current XMLTV event candidates',len(items))
+    Path('out/air.json').write_text(json.dumps(items,ensure_ascii=False))

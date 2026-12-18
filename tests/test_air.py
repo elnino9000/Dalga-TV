@@ -1,0 +1,17 @@
+import gzip
+import unittest
+from tools import air
+
+
+class AirTest(unittest.TestCase):
+    def test_slot_and_repeats(self):
+        xml = '''<tv><channel id="a"><display-name>TRT Spor HD</display-name></channel>
+        <programme start="20261218200000 +0300" stop="20261218220000 +0300" channel="a">
+        <title>Bursaspor - Ümraniyespor</title></programme></tv>'''
+        def rows(raw, now=1797613200):
+            return list(air.parse(gzip.compress(raw.encode()),'Turkey',now))
+        self.assertEqual(rows(xml),[[1797613200000,1797620400000,'TRT Spor','Turkey','Bursaspor - Ümraniyespor']])
+        self.assertFalse(rows(xml,1797620400))
+        self.assertFalse(rows(xml,1797613199))
+        self.assertFalse(rows(xml.replace('</title>', ' (Tekrar)</title>')))
+        self.assertFalse(rows(xml.replace('</title>', ' Highlights</title>')))
