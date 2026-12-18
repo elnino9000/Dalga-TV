@@ -1,0 +1,27 @@
+name: Publish signed Dalga TV 2.3
+on:
+  push:
+    branches: ['distribution/v2.3']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "2a72409253e8034deda17bb13224c9549183e894466036d8395005f6d4f198ff  Dalga-TV-2.3.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Dalga-TV-2.3.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.3 Dalga-TV-2.3.apk SHA256SUMS --target 733397bcbda85ad069460e12f70cf2650fb67c87 --title 'Dalga TV 2.3' --notes 'Android 8 ve üzeri için Dalga-TV-2.3.apk dosyasını indirin. Maçlar uygulama içindeki Media3 oynatıcısında açılır. Tarayıcıya yönlendirme kaldırıldı. Kaynak hatasında sıradaki yayın denenir. Alternatifler için maçın yanındaki üç noktaya dokunun. Yayınlar bölgeye ve kaynağa göre değişebilir.
+
+          [Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50353307520) mevcut Dalga TV anahtarıyla yerelde imzalandı.'
