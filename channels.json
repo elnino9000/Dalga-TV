@@ -31,7 +31,7 @@
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_480p.m3u8",
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8"
     ],
-    "reachable": 3
+    "reachable": 2
   },
   {
     "name": "ATV",
@@ -61,7 +61,7 @@
     "urls": [
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3"
     ],
-    "reachable": 1
+    "reachable": 0
   },
   {
     "name": "Kanal 7",
@@ -73,7 +73,7 @@
       "https://kanal7-live.daioncdn.net/kanal7/kanal7_720p.m3u8",
       "https://kanal7-live.daioncdn.net/kanal7/kanal7_480p.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "Beyaz TV",
@@ -109,7 +109,7 @@
       "https://tv-trtspor1.medya.trt.com.tr/master_1440.m3u8",
       "https://tv-trtspor1.medya.trt.com.tr/master_1080.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "TRT Spor Yıldız",
@@ -121,7 +121,7 @@
       "https://tv-trtspor2.medya.trt.com.tr/master_1440.m3u8",
       "https://tv-trtspor2.medya.trt.com.tr/master_1080.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "A Spor",
@@ -190,7 +190,7 @@
       "https://tv-trtbelgesel.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtbelgesel.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "TRT Müzik",
@@ -214,7 +214,7 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "TRT Avaz",
@@ -238,7 +238,7 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_360p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8"
     ],
-    "reachable": 3
+    "reachable": 4
   },
   {
     "name": "a2",
@@ -278,9 +278,10 @@
     "category": "Genel",
     "page": "",
     "urls": [
-      "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8"
+      "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8",
+      "https://vhxyrsly.rocketcdn.com/meltemtv/chunklist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 2
   },
   {
     "name": "Tivi 6",
@@ -381,7 +382,7 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 3
+    "reachable": 0
   },
   {
     "name": "TBMM TV",
@@ -489,9 +490,10 @@
     "urls": [
       "https://yayin30.haber100.com/live/finansturk/playlist.m3u8",
       "https://yayin30.haber100.com/live/finansturk/chunklist_w1825531171.m3u8",
-      "https://yayin30.haber100.com/live/finansturk/chunklist_w79079734.m3u8"
+      "https://yayin30.haber100.com/live/finansturk/chunklist_w79079734.m3u8",
+      "https://yayin30.haber100.com/live/finansturk/chunklist_w409060860.m3u8"
     ],
-    "reachable": 3
+    "reachable": 4
   },
   {
     "name": "minika Çocuk",
@@ -640,10 +642,10 @@
     "urls": [
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/playlist.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_source/chunks.m3u8",
-      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8",
-      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8"
+      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8",
+      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8"
     ],
-    "reachable": 4
+    "reachable": 3
   },
   {
     "name": "Diyanet TV",
@@ -788,7 +790,7 @@
       "https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8",
       "https://livetv.powerapp.com.tr/powerturkTV/powerturkhd.smil/playlist.m3u8"
     ],
-    "reachable": 1
+    "reachable": 2
   },
   {
     "name": "Power TV",
@@ -825,7 +827,7 @@
     "urls": [
       "https://livetv.powerapp.com.tr/pturkakustik/akustik.smil/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "PowerTürk Slow",
@@ -834,7 +836,7 @@
     "urls": [
       "https://livetv.powerapp.com.tr/pturkslow/slow.smil/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "PowerTürk Taptaze",
@@ -843,7 +845,7 @@
     "urls": [
       "https://livetv.powerapp.com.tr/pturktaptaze/taptaze.smil/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Serçem TV",
@@ -861,7 +863,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/muglaturk/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Euro D",
@@ -901,7 +903,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_aksutv/aksutv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "BRTV",
@@ -919,7 +921,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/caytv/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Deniz Postası TV",
@@ -956,7 +958,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_ertv_new/ertv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "ES TV",
@@ -983,7 +985,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/gtv/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Haber61 TV",
@@ -1011,7 +1013,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/iceltv/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal 12",
@@ -1029,7 +1031,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal15/kanal15/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal 23",
@@ -1050,7 +1052,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal26/kanal26/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal 32",
@@ -1059,7 +1061,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/kanal32/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal 58",
@@ -1068,7 +1070,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal58/kanal58/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal Fırat",
@@ -1077,7 +1079,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanalfirat/kanalfirat/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kanal V",
@@ -1095,7 +1097,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kaytv/kaytv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kent Türk",
@@ -1104,7 +1106,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kentturktv/kentturktv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Kocaeli TV",
@@ -1113,7 +1115,7 @@
     "urls": [
       "https://edge.taksimbilisim.com/kocaelitv/bant1/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Konya Olay TV",
@@ -1122,7 +1124,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_konyaolaytv/konyaolaytv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Line TV",
@@ -1140,7 +1142,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_mavikaradeniz/mavikaradeniz/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "OBB TV",
@@ -1161,7 +1163,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_sunrtv/sunrtv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Tempo TV",
@@ -1170,7 +1172,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_tempotv/tempotv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Ton TV",
@@ -1179,7 +1181,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_tontv/tontv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "TV 264",
@@ -1218,7 +1220,7 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Van 65 TV",
@@ -1341,9 +1343,10 @@
     "urls": [
       "https://ncdn.telewebion.ir/taban/live/playlist.m3u8",
       "https://live-aburayhan1108.telewebion.ir/ek/taban/live/576p/index.m3u8",
-      "https://live-aburayhan1108.telewebion.ir/ek/taban/live/240p/index.m3u8"
+      "https://live-aburayhan1108.telewebion.ir/ek/taban/live/240p/index.m3u8",
+      "https://live-aburayhan1111.telewebion.ir/ek/taban/live/576p/index.m3u8"
     ],
-    "reachable": 3
+    "reachable": 4
   },
   {
     "name": "Baran TV",
@@ -1364,9 +1367,10 @@
     "urls": [
       "https://ncdn.telewebion.ir/aflak/live/playlist.m3u8",
       "https://live-aburayhan1103.telewebion.ir/ek/aflak/live/576p/index.m3u8",
-      "https://live-aburayhan1103.telewebion.ir/ek/aflak/live/240p/index.m3u8"
+      "https://live-aburayhan1103.telewebion.ir/ek/aflak/live/240p/index.m3u8",
+      "https://live-aburayhan1111.telewebion.ir/ek/aflak/live/576p/index.m3u8"
     ],
-    "reachable": 3
+    "reachable": 4
   },
   {
     "name": "Khozestan TV",
@@ -1386,7 +1390,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Al Iraqia Sport",
