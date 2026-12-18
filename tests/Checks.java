@@ -41,7 +41,7 @@ class Checks {
   Feeds.Match testMatch=new Feeds.Match();testMatch.home="Amed";testMatch.away="Göztepe";testMatch.country="turkey";
   testMatch.stations.put("beIN Sports 2 Turkey · Turkey","");
   check(Feeds.sportOptions(testMatch,sports).size()==1);
-  check(Feeds.sportOptions(testMatch,sports).keySet().iterator().next().contains("1080p · beIN Sports 2"));
+  check(Feeds.sportOptions(testMatch,sports).keySet().iterator().next().contains("1080p · TR · beIN Sports 2"));
   testMatch.stations.clear();testMatch.stations.put("beIN Sports 2 · France","");
   check(Feeds.sportOptions(testMatch,sports).isEmpty());
   check(!Feeds.validSport("http://edge01.cdn.omxx.net.example/a.m3u8"));
@@ -58,6 +58,24 @@ class Checks {
   check(Feeds.world(remote,feed,10000000)==1&&remote.get(0).web.size()==1);
   check(Feeds.world(remote,feed,10000010)==1&&remote.size()==1);
   check(Feeds.world(remote,feed,12000000)==0);
+  String archive=feed.replace("id:'123'","start:9000000,id:'123'");
+  check(Feeds.world(new ArrayList<>(),archive,12000000)==0);
+  remote.get(0).start=9000000;
+  check(Feeds.world(remote,archive,12000000)==1);
+  check(Feeds.world(remote,archive.replace("Nice","Paris"),12000000)==0);
+  LinkedHashMap<String,String> sources=new LinkedHashMap<>();
+  sources.put("▶ 2160p · ES · 1","a");sources.put("▶ 480p · Türkçe","b");
+  sources.put("▶ 1080p · TR · 1","c");sources.put("▶ 720p · TR · 2","d");
+  check(new ArrayList<>(Scout.order(sources,Collections.emptySet()).values()).equals(Arrays.asList("c","d","b","a")));
+  check(Feeds.same("FC Bayern","Bayern München"));
+  String fixture="<div class='compTitle'><a class='compLink' href='/competition/spain/test/'>Spain</a></div><div class='feedGame' data-team1='Nice' data-team2='Toulouse' data-status='1T' data-date='1797631200' data-minute='12'></div>";
+  List<Feeds.Match> fixtures=new ArrayList<>();
+  Scout.foot(fixtures,fixture+fixture.replace("1T","FT"),1797632000000L);
+  check(fixtures.size()==1&&!fixtures.get(0).turkish());
+  check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
+  check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
+  Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
+  check(registry.guides.size()==10&&registry.catalogs.size()==5);
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

@@ -19,17 +19,27 @@ public class World {
  }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
+  Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
+  Future<String> foot=fetch(scout.scores),day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
   Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
-  for(String url:Directory.URLS)fetch(url);
+  for(String url:scout.catalogs)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
   List<Feeds.Match> matches=new ArrayList<>();
-  try{matches=Feeds.live(scores.get(),Files.readAllLines(Paths.get("assets/leagues.txt")));}catch(Exception ignored){}
+  boolean scoresOk=false;
+  try{matches=Feeds.live(scores.get(),Files.readAllLines(Paths.get("assets/leagues.txt")));scoresOk=true;}catch(Exception ignored){}
+  Scout.foot(matches,foot.get(),stamp);
+  if(!matches.isEmpty())for(String url:scout.guides.keySet())fetch(url);
   Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
   matches.sort(Comparator.comparingInt(m->m.turkish()?0:1));
   List<Feeds.Match> domestic=new ArrayList<>(matches);
   Feeds.tr(domestic,program.get());
   Feeds.detect(matches,schedule.get(),"");
+  Feeds.detect(matches,day.get(),"");Feeds.detect(matches,yesterday.get(),"");
+  if(!matches.isEmpty())for(String url:scout.guides.keySet()){
+   int n=Scout.guide(matches,scout.guides.get(url),fetch(url).get());
+   System.out.println(scout.guides.get(url)[1]+" guide matches "+n);
+  }
   System.out.println("Score and event rows "+matches.size());
   Set<String> paths=new LinkedHashSet<>();
   for(Feeds.Match m:matches)if(!m.path.isEmpty())paths.add(m.path);
@@ -43,7 +53,8 @@ public class World {
   List<Feeds.Match> previous=new ArrayList<>();
   try{Feeds.world(previous,Files.readString(Paths.get("live.json")),stamp);}catch(Exception ignored){}
   List<String> playlists=new ArrayList<>();
-  for(String url:Directory.URLS)playlists.add(fetch(url).get());
+  for(String url:scout.catalogs)playlists.add(fetch(url).get());
+  if(Files.exists(Paths.get("sports.m3u")))playlists.add(Files.readString(Paths.get("sports.m3u")));
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
@@ -69,7 +80,7 @@ public class World {
    row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();
-   for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label);
+   for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label+" · "+entry.iso.toUpperCase(Locale.ROOT));
    Set<String> names=new HashSet<>();
    for(String station:m.stations.keySet()){
     String[] fields=station.split(" · ",2);
@@ -86,8 +97,8 @@ public class World {
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());
   }
-  if(output.length()==0)throw new IllegalStateException("No match data received, keeping previous file");
-  System.out.println("Total players "+web);
+  if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
+  System.out.println("Total players "+web+" · Directory "+directory.urls.size());
   Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("matches",output).toString().getBytes("UTF-8"));
  }
  public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}

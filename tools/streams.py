@@ -16,11 +16,14 @@ def verify(rows):
             if re.fullmatch(r'https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8', url):
                 owners.setdefault(url, set()).add(index)
     urls = [url for url, ids in owners.items() if len(ids) == 1]
+    def inspect(url):
+        stats = {}
+        return stats if probe(url,stats=stats)[0] else None
     with futures.ThreadPoolExecutor(10) as pool:
-        good = {url for url, result in zip(urls, pool.map(probe, urls)) if result[0]}
+        good = {url: result for url, result in zip(urls, pool.map(inspect, urls)) if result is not None}
     for row in rows:
         candidates = row.pop('candidates', {})
-        row['checked'] = [{'name': candidates[u], 'url': u}
+        row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}
                           for u in sorted(candidates, key=len) if u in good]
     print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')
 

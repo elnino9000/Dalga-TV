@@ -11,6 +11,9 @@ class TestCheck(unittest.TestCase):
             result=check.update(dict(page=page,name='TV',category='Genel',urls=[bad]))
             self.assertEqual(result['urls'][0],fresh)
             self.assertEqual(result['reachable'],2)
+            stats={}
+            self.assertTrue(check.probe(fresh,stats=stats)[0])
+            self.assertEqual(stats,{'height':720})
             data['https://tv.example/tv/sample.ts']=b'not a video'
             self.assertFalse(check.probe(fresh)[0])
     def test_safety(self):
@@ -28,6 +31,16 @@ class TestMatchStreams(unittest.TestCase):
         from tools import streams
         a,b,c=['https://sample.example/'+k+'.m3u8' for k in 'abc']
         rows=[{'candidates':{a:'Channel',b:'Shared',c:'Offline'}},{'candidates':{b:'Shared'}}]
-        with patch.object(streams,'probe',side_effect=lambda url:(url==a,[])):
+        with patch.object(streams,'probe',side_effect=lambda url,**kw:(url==a,[])):
             streams.verify(rows)
         self.assertEqual(rows,[{'checked':[{'name':'Channel','url':a}]},{'checked':[]}])
+
+class TestArchive(unittest.TestCase):
+    def test_retention_and_ephemeral_urls(self):
+        from tools.archive import merge, TTL
+        meta='#EXTINF:-1 tvg-id="Sport.es" group-title="Sports",Sport\n'
+        url='https://tv.example/live.m3u8'
+        data=merge('',[meta+url+'\n'+meta+url+'?token=transient'],100)
+        self.assertEqual(data.count(url),1)
+        self.assertEqual(merge(data,[],101),data)
+        self.assertNotIn(url,merge(data,[],100+TTL))

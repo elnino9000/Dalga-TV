@@ -17,38 +17,42 @@ final class Directory {
  }
  static String key(String name){
   String n=Feeds.norm(name).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
+  n=n.replaceFirst("^beinsportshd([0-9]+)$","beinsports$1").replaceFirst("^beinsports([0-9]+)(turkey|turk|france)$","beinsports$1");
   if(n.equals("iribbaran"))return "barantv";
   if(n.equals("iribvarzesh"))return "varzeshtv";
   if(n.equals("trtsporyildiz"))return "trtspor2";
   return n;
  }
  static class Entry {
-  String label,iso,url;
+  String label,iso,url;int height;
   Entry(String n,String c,String u){label=n;iso=c;url=u;}
  }
  final Map<String,List<Entry>> map=new HashMap<>();
+ final Map<String,Integer> heights=new HashMap<>();
  final Set<String> urls=new HashSet<>();
  void add(String label,String iso,String id,String url){
   try{
    URI u=URI.create(url);String host=u.getHost();
-   if(!"https".equals(u.getScheme())||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
+   if((!"https".equals(u.getScheme())&&!Feeds.validSport(url))||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
    if(!urls.add(url))return;
-   Entry row=new Entry(label,iso,url);
+   Entry row=new Entry(label,iso,url);row.height=heights.getOrDefault(url,0);
    for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3)map.computeIfAbsent(s,x->new ArrayList<>()).add(row);
   }catch(Exception ignored){}
  }
  void parse(String text){
-  String name="",code="",id="";
+  String name="",code="",id="";int h=0;boolean spanish=text.startsWith("#EXTM3U @LaQuay");
   for(String l:text.split("\\r?\\n")){
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
-    name="";Matcher m=ID.matcher(l);
+    name="";h=Scout.height(l);Matcher m=ID.matcher(l);
     if(!m.find()||!l.contains(","))continue;
     id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
+    if(spanish)code="es";
+    if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){
-    if(!name.isEmpty())add(name,code,id,l);
+    if(!name.isEmpty()){if(h>0)heights.put(l,h);add(name,code,id,l);}
     name="";
    }
   }
@@ -59,7 +63,12 @@ final class Directory {
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);
    Set<String> codes=regions.computeIfAbsent(name,k->new HashSet<>());
-   if(fields.length>1){String cc=countries.get(Feeds.norm(fields[1]));if(cc!=null)codes.add(cc);}
+   if(fields.length>1){
+    String cc=countries.get(Feeds.norm(fields[1]));
+    if(cc!=null)codes.add(cc);
+    if(name.startsWith("beinsports")&&Arrays.asList("qa","sa","eg","ma","tn","kw","bh","dz","ae","jo","om","lb","iq").contains(cc))codes.add("qa");
+   }else if(Feeds.norm(fields[0]).endsWith("turkey"))codes.add("tr");
+   else if(Feeds.norm(fields[0]).endsWith("france"))codes.add("fr");
   }
   for(String n:regions.keySet()){
    List<Entry> rows=map.get(n);if(rows==null)continue;
@@ -67,8 +76,9 @@ final class Directory {
    for(Entry e:rows)possible.add(e.iso);
    if(codes.isEmpty()){
     String cc=countries.get(Feeds.norm(game.country));if(cc!=null&&possible.contains(cc))codes.add(cc);
-    else if(possible.size()==1&&n.length()>=5&&!n.matches("(sport|sports|tv|canal)[0-9]+"))codes.addAll(possible);
+    else if(!n.startsWith("beinsports")&&possible.size()==1&&n.length()>=5&&!n.matches("(sport|sports|tv|canal)[0-9]+"))codes.addAll(possible);
    }
+   if(n.startsWith("beinsports")&&codes.isEmpty())continue;
    for(Entry e:rows)if(codes.contains(e.iso))result.put(e.url,e);
   }
   return result;

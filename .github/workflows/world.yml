@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
   push:
-    paths: ['events.json', 'tools/World.java', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
       - run: |
           curl -fsSL --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o /tmp/json.jar
           mkdir -p out/index
-          javac -cp jsoup.jar:/tmp/json.jar -d out/index Directory.java Feeds.java tools/World.java
+          javac -cp jsoup.jar:/tmp/json.jar -d out/index Scout.java Directory.java Feeds.java tools/World.java
           java -cp out/index:jsoup.jar:/tmp/json.jar app.dalgatv.izle.World
           python3 tools/streams.py
       - run: |

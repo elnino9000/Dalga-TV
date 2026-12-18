@@ -1,0 +1,22 @@
+{
+ "scores":"https://www.footlive.com/",
+ "guides":[
+  ["es","Spain","https://www.futbolenlatv.com/"],
+  ["es","Mexico","https://www.futbolenvivomexico.com/"],
+  ["es","Colombia","https://www.futbolenvivocolombia.com/"],
+  ["es","Chile","https://www.futbolenvivochile.com/"],
+  ["es","Peru","https://www.futbolenvivoperu.com/"],
+  ["nordic","Denmark","https://www.tvsporten.dk/fodbold/"],
+  ["nordic","Sweden","https://www.tvmatchen.nu/fotboll/"],
+  ["nordic","Norway","https://www.tvkampen.com/fotball/"],
+  ["uk","UK","https://www.wheresthematch.com/"],
+  ["fixtures","UK","https://www.live-footballontv.com/"]
+ ],
+ "catalogs":[
+  "https://iptv-org.github.io/iptv/index.m3u",
+  "https://iptv-org.github.io/iptv/categories/sports.m3u",
+  "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+  "https://raw.githubusercontent.com/jnk22/kodinerds-iptv/master/iptv/kodi/kodi_tv.m3u",
+  "https://www.tdtchannels.com/lists/tv.m3u"
+ ]
+}

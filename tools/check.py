@@ -25,7 +25,7 @@ def stable(url):
     q=parse_qs(urlsplit(url).query,keep_blank_values=True)
     return all(k.lower() in ('platform','app','ce','quality','format') for k in q)
 
-def probe(url,depth=0):
+def probe(url,depth=0,stats=None):
     try:
         base,b=read(url)
         s=b.decode('utf-8-sig').strip()
@@ -37,7 +37,15 @@ def probe(url,depth=0):
                 variants.append((int(size[1]),urljoin(base,path.strip())))
         if '#EXT-X-STREAM-INF:' in s and depth<2:
             paths=[v for _,v in sorted(variants,reverse=True)] or [urljoin(base,v.strip()) for v in re.findall(r'#EXT-X-STREAM-INF:[^\n]+\n([^\n]+)',s)]
-            return any(probe(v,depth+1)[0] for v in paths[:3]),[v for _,v in sorted(variants,reverse=True) if stable(v) and v.startswith('https://')]
+            for v in paths[:3]:
+                if probe(v,depth+1)[0]:
+                    if stats is not None:
+                        for meta,path in re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',s):
+                            size=re.search(r'RESOLUTION=\d+x(\d+)',meta)
+                            if size and urljoin(base,path.strip())==v:
+                                stats['height']=int(size[1])
+                    return True,[item for _,item in sorted(variants,reverse=True) if stable(item) and item.startswith('https://')]
+            return False,[]
         segments=[l.strip() for l in s.splitlines() if l.strip() and not l.startswith('#')]
         if '#EXTINF:' not in s or not segments:return False,[]
         _,chunk=read(urljoin(base,segments[-min(2,len(segments))]),4096)
