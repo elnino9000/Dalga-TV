@@ -55,6 +55,9 @@ class Checks {
   check(Arrays.equals(Directory.frame(1280,591,1920,1080,0),new int[]{1280,591}));
   String feed="{updated:10000000,matches:[{home:'Nice',away:'Toulouse',league:'France',id:'123',stations:['Sports TV'],players:{video:'https://livetv.sx/webplayer.php?eid=123&lid=1',bad:'https://bad.example/video'}}]}";
   List<Feeds.Match> remote=new ArrayList<>();
+  check(Feeds.attach(remote,feed,10000000)==0&&remote.isEmpty());
+  Feeds.Match live=new Feeds.Match();live.home="Nice";live.away="Toulouse";
+  check(Feeds.attach(Arrays.asList(live),feed,10000000)==1&&live.web.size()==1);
   check(Feeds.world(remote,feed,10000000)==1&&remote.get(0).web.size()==1);
   check(Feeds.world(remote,feed,10000010)==1&&remote.size()==1);
   check(Feeds.world(remote,feed,12000000)==0);
@@ -75,7 +78,7 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==10&&registry.catalogs.size()==5);
+  check(registry.guides.size()==21&&registry.catalogs.size()==5);
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
@@ -96,6 +99,13 @@ class Checks {
   check(Scout.guide(Arrays.asList(host),new String[]{"es","Mexico"},lat)==1);
   check(Scout.guide(Arrays.asList(host),new String[]{"es","Peru"},lat)==0);
   check(host.evidence.isEmpty());
+  check(Feeds.lookup(Arrays.asList(host),"Fenerbahçe","Kasımpaşa","",host.start)==host);
+  check(Scout.guide(Arrays.asList(host),new String[]{"es","Argentina","America/Argentina/Buenos_Aires"},lat.replace("16:00","19:00"))==1);
+  String event="#EXTINF:-1,TR | Fenerbahce vs. Kasimpasa (1080p)\nhttps://media.example/live.m3u8\n";
+  Directory stream=Directory.build(Arrays.asList(event,event,event.replace("Kasimpasa","Goztepe").replace("live.","other.")));
+  check(stream.find(host).size()==1);
+  check(stream.find(host).values().iterator().next().height==1080);
+  check(Directory.build(Arrays.asList(event.replace("live.","next."))).find(host).containsKey("https://media.example/next.m3u8"));
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

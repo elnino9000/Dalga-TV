@@ -51,7 +51,13 @@ class Feeds {
  }
  static final Set<String> TR_TEAMS=new HashSet<>(Arrays.asList(("turkiye turkey fenerbahce galatasaray besiktas trabzonspor basaksehir samsunspor goztepe kasimpasa amedsportif bursaspor umraniyespor alanyaspor antalyaspor kayserispor konyaspor rizespor gaziantep eyupspor kocaelispor genclerbirligi sivasspor bodrumspor fatihkaragumruk istanbulspor").split(" ")));
  static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
+ static int attach(List<Match> games,String raw,long now)throws Exception{
+  return world(new ArrayList<>(games),raw,now,true);
+ }
  static int world(List<Match> games,String raw,long now)throws Exception{
+  return world(games,raw,now,false);
+ }
+ private static int world(List<Match> games,String raw,long now,boolean linksOnly)throws Exception{
   JSONObject root=new JSONObject(raw);
   long age=now-root.getLong("updated");
   if(age< -120000||age>10800000)return 0;
@@ -66,6 +72,7 @@ class Feeds {
    Match m=null;
    for(Match old:games)if(!id.isEmpty()&&id.equals(old.eventId)){m=old;break;}
    if(m==null)m=lookup(games,home,away,"",start);
+   if(linksOnly&&m==null)continue;
    if(stale&&(m==null||m.scheduled||m.start==0||start==0||Math.abs(m.start-start)>300000||!m.pair(home,away)))continue;
    if(m==null){
     m=new Match();m.home=home;m.away=away;m.league=row.optString("league");m.country=row.optString("country");
@@ -74,13 +81,13 @@ class Feeds {
    if(!m.eventId.isEmpty()&&!id.isEmpty()&&!m.eventId.equals(id))continue;
    if(m.start==0)m.start=start;
    if(m.country.isEmpty())m.country=row.optString("country");
-   if(!stale){
+   if(!stale&&!linksOnly){
     JSONArray evidence=row.optJSONArray("evidence");
     if(evidence!=null)for(int e=0;e<evidence.length();e++)m.evidence.add(evidence.getString(e));
    }
    if(m.competition.isEmpty())m.competition=row.optString("competition");
    if(m.eventId.isEmpty())m.eventId=id;
-   m.alias(home,away);
+   if(!m.pair(away,home))m.alias(home,away);
    JSONArray stations=row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
    JSONArray verified=row.optJSONArray("checked");
@@ -106,7 +113,10 @@ class Feeds {
   return accepted;
  }
  static String get(String url)throws Exception{
-  URLConnection c=new URL(url).openConnection();c.setConnectTimeout(6500);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","Mozilla/5.0");
+  URLConnection c=new URL(url).openConnection();
+  boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
+  c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
+  c.setConnectTimeout(6500);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","Mozilla/5.0");
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
    while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
@@ -205,9 +215,9 @@ class Feeds {
   for(Match m:games){
    boolean timed=start>0&&m.start>0;
    if(timed&&Math.abs(m.start-start)>600000)continue;
-   if(m.pair(home,away))return m;
+   if(m.pair(home,away)||Scout.equivalent(m.home,home,m.country)&&Scout.equivalent(m.away,away,m.country))return m;
    if(!timed)continue;
-   if(same(m.home,home)&&Scout.typo(m.away,away)||same(m.away,away)&&Scout.typo(m.home,home)){
+   if(m.pair(away,home)||same(m.home,home)&&Scout.typo(m.away,away)||same(m.away,away)&&Scout.typo(m.home,home)){
     candidate=m;hits++;
    }
   }
@@ -232,7 +242,7 @@ class Feeds {
     m=new Match();m.home=h;m.away=b;m.start=kickoff;m.path=SAUDI;m.country="saudi-arabia";m.league="Suudi Arabistan · Pro Lig";m.time="CANLI";
     if(a.select(".score").size()==2)m.score=a.select(".score").first().text()+" : "+a.select(".score").last().text();games.add(m);
    }
-   m.evidence.add("Yallakora");m.alias(h,b);String ch=a.select(".channel").text();
+   m.evidence.add("Yallakora");if(!m.pair(b,h))m.alias(h,b);String ch=a.select(".channel").text();
    if(!ch.isEmpty()){m.stations.put(ch,"");if(ch.startsWith("ثمانية"))m.stations.put(ch.replace("ثمانية","Thmanyah"),"");}
   }
  }
@@ -255,7 +265,7 @@ class Feeds {
    }
    if(row.hasClass("livematch"))m.evidence.add("Live Soccer TV");
    if(m.start==0)m.start=start;
-   m.alias(sides[0],sides[1]);
+   if(!m.pair(sides[1],sides[0]))m.alias(sides[0],sides[1]);
    if(path.equals(ISRAEL)){m.path=path;m.country="israel";m.league="İsrail · Premier Lig";}
    if(path.equals(SAUDI)){
     m.path=path;m.country="saudi-arabia";m.league="Suudi Arabistan · Pro Lig";

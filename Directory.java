@@ -27,6 +27,17 @@ final class Directory {
   String label,iso,url;int height;
   Entry(String n,String c,String u){label=n;iso=c;url=u;}
  }
+ final List<Entry> events=new ArrayList<>();
+ static final Pattern VERSUS=Pattern.compile("(?iu) +(?:vs?\\.?|[-–—]|x|karşı|contra) +");
+ static boolean matches(Feeds.Match game,String title){
+  String[] sides=VERSUS.split(title,2);
+  if(sides.length!=2)return false;
+  String a=Feeds.norm(sides[0]),b=Feeds.norm(sides[1]);
+  if(a.isEmpty()||b.isEmpty())return false;
+  game.alias(game.home,game.away);
+  return Feeds.mentions(game.left,game.home,a)&&Feeds.mentions(game.right,game.away,b)
+    ||Feeds.mentions(game.left,game.home,b)&&Feeds.mentions(game.right,game.away,a);
+ }
  final Map<String,List<Entry>> map=new HashMap<>();
  final Map<String,Integer> heights=new HashMap<>();
  final Set<String> urls=new HashSet<>();
@@ -36,6 +47,8 @@ final class Directory {
    if((!"https".equals(u.getScheme())&&!Feeds.validSport(url))||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
    if(!urls.add(url))return;
    Entry row=new Entry(label,iso,url);row.height=heights.getOrDefault(url,0);
+   if(VERSUS.matcher(label).find())events.add(row);
+   if(iso.isEmpty())return;
    for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3)map.computeIfAbsent(s,x->new ArrayList<>()).add(row);
   }catch(Exception ignored){}
  }
@@ -45,9 +58,11 @@ final class Directory {
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
     name="";h=Scout.height(l);Matcher m=ID.matcher(l);
-    if(!m.find()||!l.contains(","))continue;
-    id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);
+    if(!l.contains(","))continue;
+    id="";code="";
+    if(m.find()){id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);}
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
+    if(code.isEmpty()&&!VERSUS.matcher(name).find())name="";
     if(spanish)code="es";
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
@@ -59,6 +74,7 @@ final class Directory {
  }
  Map<String,Entry> find(Feeds.Match game){
   Map<String,Entry> result=new LinkedHashMap<>();
+  for(Entry entry:events)if(matches(game,entry.label))result.put(entry.url,entry);
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);

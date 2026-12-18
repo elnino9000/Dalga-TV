@@ -21,7 +21,7 @@ final class Scout {
   JSONArray g=obj.getJSONArray("guides"),c=obj.getJSONArray("catalogs");
   for(int i=0;i<Math.min(24,g.length());i++){
    JSONArray fields=g.getJSONArray(i);
-   if(fields.getString(2).matches(RULE))guides.put(fields.getString(2),new String[]{fields.getString(0),fields.getString(1)});
+   if(fields.getString(2).matches(RULE))guides.put(fields.getString(2),new String[]{fields.getString(0),fields.getString(1),fields.optString(3,"")});
   }
   for(int i=0;i<Math.min(12,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
   if(catalogs.isEmpty())throw new IllegalArgumentException();
@@ -142,6 +142,9 @@ final class Scout {
    m.score=e.attr("data-score1")+" : "+e.attr("data-score2");record(games,m,"Footlive");
   }
  }
+ static String guideKey(String name){
+  return Feeds.team(name).replaceFirst("^(fc|afc|fk|cf)(?=.{5})","").replaceFirst("(?<=.{5})(fc|afc|fk|cf)$","");
+ }
  static int guide(List<Feeds.Match> games,String[] spec,String html){
   if(games.isEmpty()||html.isEmpty())return 0;
   String mode=spec[0],region=spec[1],selector;
@@ -152,10 +155,11 @@ final class Scout {
    case "fixtures":selector=".fixture-group .fixture";break;
    default:return 0;
   }
-  Map<String,List<Feeds.Match>> byHome=new HashMap<>();
+  Map<String,Set<Feeds.Match>> index=new HashMap<>();
   for(Feeds.Match game:games){
-   byHome.computeIfAbsent(Feeds.team(game.home),x->new ArrayList<>()).add(game);
-   for(String key:game.left)byHome.computeIfAbsent(Feeds.team(key),x->new ArrayList<>()).add(game);
+   Set<String> keys=new HashSet<>(game.left);keys.addAll(game.right);
+   keys.add(game.home);keys.add(game.away);
+   for(String key:keys)index.computeIfAbsent(guideKey(key),x->new LinkedHashSet<>()).add(game);
   }
   int n=0;
   for(Element row:Jsoup.parse(html).select(selector)){
@@ -165,7 +169,7 @@ final class Scout {
      teams=new String[]{row.select("td.local").text(),row.select("td.visitante").text()};
      field=".listaCanales li";attr="title";
      try{
-      String zone=region.equals("Mexico")?"America/Mexico_City":region.equals("Chile")?"America/Santiago":
+      String zone=spec.length>2&&!spec[2].isEmpty()?spec[2]:region.equals("Mexico")?"America/Mexico_City":region.equals("Chile")?"America/Santiago":
         region.equals("Colombia")?"America/Bogota":region.equals("Peru")?"America/Lima":"Europe/Madrid";
       String date=row.select("[itemprop=startDate]").attr("content").substring(0,10);
       kickoff=LocalDateTime.parse(date+"T"+row.select(".hora").text()).atZone(ZoneId.of(zone)).toInstant().toEpochMilli();
@@ -184,11 +188,12 @@ final class Scout {
       kickoff=LocalDateTime.parse(date+" "+row.select(".fixture__time").text(),java.time.format.DateTimeFormatter.ofPattern("yyyyMMMdd HH:mm",Locale.ENGLISH)).atZone(ZoneId.of("Europe/London")).toInstant().toEpochMilli();
      }catch(Exception ignored){}
    }
-   if(teams.length!=2)continue;
-   List<Feeds.Match> subset=byHome.get(Feeds.team(teams[0]));
-   if(subset==null){if(kickoff==0)continue;subset=games;}
-   Feeds.Match m=Feeds.lookup(subset,teams[0],teams[1],"",kickoff);
-   if(m==null)continue;
+   if(teams.length!=2||teams[0].isEmpty()||teams[1].isEmpty())continue;
+   Set<Feeds.Match> subset=new LinkedHashSet<>();
+   for(String side:teams)subset.addAll(index.getOrDefault(guideKey(side),Collections.emptySet()));
+   if(subset.isEmpty())continue;
+   Feeds.Match m=Feeds.lookup(new ArrayList<>(subset),teams[0],teams[1],"",kickoff);
+   if(m==null||m.start==0&&kickoff>0&&Math.abs(kickoff-System.currentTimeMillis())>14400000L)continue;
    for(Element channel:row.select(field)){
     String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();
     if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(youtube|stake|bet365|espn).*"))continue;
