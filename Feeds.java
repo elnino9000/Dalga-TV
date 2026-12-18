@@ -28,8 +28,9 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.routes.putAll(routes);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
+  Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
   boolean turkish(){
    if("turkey".equals(country)||"turkiye".equals(country)||norm(competition+" "+league).matches("^(turkey|turkiye|турция|superlig|tff).*"))return true;
@@ -88,6 +89,8 @@ class Feeds {
     if(!link.matches("acestream://[a-fA-F0-9]{40}")&&
       !(link.startsWith(LIVE+"/webplayer")&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")))continue;
     if(m.web.containsKey(name))name+=" · "+(m.web.size()+1);
+    JSONObject pages=row.optJSONObject("routes");
+    if(pages!=null&&playerPage(pages.optString(link)))m.routes.put(link,pages.optString(link));
     m.web.put(name,link);
    }
    accepted++;
@@ -320,6 +323,51 @@ class Feeds {
  static String highest(String url,String manifest)throws Exception{
   List<Level> levels=variants(url,manifest);
   return levels.isEmpty()?url:levels.get(0).url;
+ }
+ static final String RULES=WORLD.replace("live.json","events.json");
+ static void correct(Match m,JSONObject rules){
+  JSONObject event=rules.optJSONObject(m.eventId);
+  if(event==null)return;
+  for(String link:new ArrayList<>(m.web.values())){
+   if(!supported(link))continue;
+   String lid=link.replaceFirst("^.*[?&]lid=","").split("&")[0];
+   String rule=event.optString(lid);
+   if(rule.equals("exclude"))m.web.values().remove(link);
+   else if(playerPage(rule))m.routes.put(link,rule);
+  }
+ }
+ static boolean supported(String link){
+  return link.matches("https://livetv[.]sx/webplayer[0-9]*[.]php[?]t=(ifr|alieztv|tvope)&[A-Za-z0-9_=&.-]+");
+ }
+ static boolean playerPage(String url){
+  return url.matches("https://(aliez[.]click/((tv|sx)/[a-zA-Z0-9_-]+[.]php|aliez-player[.]php[?]id=[0-9]+)|emb[.]tvp[0-9]+[.]xyz/p2p/[?]id=[0-9]+|emb[.]apl[0-9]+[.]xyz/player/live[.]php[?]id=[0-9]+(&w=[0-9]+&h=[0-9]+)?)");
+ }
+ static String embed(String html){
+  for(Element frame:Jsoup.parse(html,LIVE).select("iframe[allowfullscreen][src]")){
+   String page=frame.attr("src").replace("\n","").replace("\r","").trim();
+   if(page.startsWith("//"))page="https:"+page;
+   if(playerPage(page))return page;
+  }
+  return "";
+ }
+ static String media(String html){
+  java.util.regex.Matcher match=java.util.regex.Pattern.compile("pl[.]init\\('((?:https:)?//[a-zA-Z0-9-]+[.]azplay[0-9]+[.]me/hls/stream[a-zA-Z0-9]+/index[.]m3u8(?:[?][^'\\s<>]*)?)'").matcher(html);
+  if(!match.find())return "";
+  String url=match.group(1);
+  return url.startsWith("//")?"https:"+url:url;
+ }
+ static String resolve(String link,String page)throws Exception{
+  if(!supported(link))return "";
+  if(!playerPage(page))page=embed(get(link));
+  if(!playerPage(page))return "";
+  String html=get(page);
+  if(page.startsWith("https://aliez.click/")&&!page.contains("/aliez-player.php")){
+   for(Element frame:Jsoup.parse(html,page).select("iframe[src^=/aliez-player.php]")){
+    String child=frame.absUrl("src");
+    if(playerPage(child))return media(get(child));
+   }
+  }
+  return media(html);
  }
  static final String LIVE="https://livetv.sx", INDEX=LIVE+"/enx/allupcomingsports/1/";
  static final String TURKISH=LIVE+"/tr/allupcomingsports/1/";

@@ -46,17 +46,27 @@ public class World {
   for(String url:Directory.URLS)playlists.add(fetch(url).get());
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
+  JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
+  for(Feeds.Match m:matches){
+   if(!m.event.isEmpty())Feeds.players(m,fetch(m.event).get());
+   for(String link:m.ranked().values())if(Feeds.supported(link))fetch(link);
+  }
   JSONArray output=new JSONArray();
   int web=0;
   for(Feeds.Match m:matches){
    if(!m.url.isEmpty())Feeds.extra(m,fetch(m.url).get());
-   if(!m.event.isEmpty())Feeds.players(m,fetch(m.event).get());
+   Feeds.correct(m,corrections);
+   for(String link:m.ranked().values())if(Feeds.supported(link)&&!m.routes.containsKey(link)){
+    String page=Feeds.embed(fetch(link).get());
+    if(Feeds.playerPage(page))m.routes.put(link,page);
+   }
    for(Feeds.Match p:previous){
     boolean identity=!m.eventId.isEmpty()&&m.eventId.equals(p.eventId);
     boolean kickoff=m.start>0&&p.start==m.start&&p.pair(m.home,m.away);
     if(identity||kickoff)for(String n:p.stations.keySet())m.stations.putIfAbsent(n,"");
    }
    JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
+   row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();
    for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label);

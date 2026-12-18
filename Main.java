@@ -85,16 +85,10 @@ public class Main extends Activity {
      Map<String,String> streams=direct(game);
      boolean nativeVideo=!streams.isEmpty();
      String first=nativeVideo?streams.keySet().iterator().next():"";
-     Map<String,String> ranked=game.ranked();
-     final String external=ranked.isEmpty()?"":ranked.values().iterator().next();
-     boolean matchWeb=external.startsWith(Feeds.LIVE+"/webplayer")&&!first.startsWith("▶ Listem")&&game.checked.isEmpty();
-     final boolean inApp=nativeVideo&&!matchWeb;
-     boolean turkishWeb=!ranked.isEmpty()&&norm(ranked.keySet().iterator().next()).matches(".*(turkish|turkce|турецкий).*");
-     String caption=!nativeVideo&&external.isEmpty()?"Adaylar":inApp?(first.startsWith("▶ Lig")?"Lig ▶":"▶ "+streams.size()):(external.startsWith("acestream:")?"Ace ↗":(turkishWeb?"TR ":"Web ")+game.web.size()+" ↗");
+     boolean inApp=nativeVideo;
+     String caption=inApp?"▶ "+streams.size():"Adaylar";
      View.OnClickListener watch=v->{
-      if(inApp)playMatch(game,first,streams);
-      else if(!external.isEmpty())open(external);
-      else sources(game);
+      if(inApp)playMatch(game,first,streams);else sources(game);
      };
      l.setOnClickListener(watch);l.setOnLongClickListener(v->{sources(game);return true;});
      LinearLayout actions=line(true);
@@ -143,7 +137,7 @@ public class Main extends Activity {
  }
  void tab(boolean s){seq++;sports=s;player.setVisibility(s&&stopped?8:0);info.setVisibility(s&&stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım ara":"Kanal ara");search.setText("");refresh();if(s&&hasWindowFocus())schedule();}
  LinearLayout strip;
- Icon pause,zoom,screen; TextView quality; int playId;
+ Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
  int vw=16,vh=9;
  String playing,label;
@@ -280,7 +274,25 @@ public class Main extends Activity {
   quality.setText("Auto");info.setText(label);reveal();refresh();
   int token=++playId;stopped=false;
   configure(prefs.getInt("resolution",0));
-  engine.setMediaItem(MediaItem.fromUri(playing));engine.prepare();engine.play();
+  if(Feeds.supported(playing)){
+   String link=playing;
+   String route=selectedGame==null?"":selectedGame.routes.getOrDefault(link,"");
+   resolver.execute(()->{
+    if(token!=playId)return;
+    String result="";
+    try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
+    final String stream=result;
+    runOnUiThread(()->{
+     if(token!=playId||stopped||isDestroyed())return;
+     if(stream.isEmpty())nextMatchSource();else prepareStream(stream,token);
+    });
+   });
+   timer.postDelayed(()->{if(token==playId&&!stopped&&!ready&&!paused)nextMatchSource();},24000);
+  }else prepareStream(playing,token);
+ }
+ final java.util.concurrent.ExecutorService resolver=java.util.concurrent.Executors.newFixedThreadPool(2);
+ void prepareStream(String stream,int token){
+  engine.setMediaItem(MediaItem.fromUri(stream));engine.prepare();engine.play();
   timer.postDelayed(()->{if(token==playId&&!stopped&&!paused&&!ready)nextMatchSource();},18000);
  }
  void play(int i){
@@ -318,17 +330,17 @@ public class Main extends Activity {
  public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);full=c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}
  void refresh(){if(list==null)return;shown.clear();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
-   List<String[]> web=new ArrayList<>(),trOnly=new ArrayList<>(),possible=new ArrayList<>();
+   List<String[]> trOnly=new ArrayList<>(),possible=new ArrayList<>();
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
     Map<String,String> playable=direct(m);
     if(!playable.isEmpty()&&!domestic.containsAll(playable.values()))shown.add(row);
-    else if(!m.web.isEmpty())web.add(row);
+
     else if(!playable.isEmpty())trOnly.add(row);
     else if(!directory.league(m).isEmpty())possible.add(row);
    }
-   shown.addAll(web);shown.addAll(trOnly);
+   shown.addAll(trOnly);
    shown.sort(Comparator.comparingInt(row->fixtures.get(Integer.parseInt(row[3])).turkish()?0:1));
    int confirmedRows=shown.size();
    int trCount=0;
@@ -364,6 +376,12 @@ public class Main extends Activity {
   int slot=0;
   for(String[] row:personal)if(Feeds.listed(m,row[0])&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
   opts.putAll(m.checked);
+  for(Map.Entry<String,String> item:m.ranked().entrySet()){
+   String link=item.getValue();
+   if(!Feeds.supported(link)||opts.containsValue(link))continue;
+   String title=item.getKey().replace("LiveTV · ","").replace(" ↗","");
+   opts.put("▶ "+title,link);
+  }
   for(String channel:m.stations.keySet()){
    String k=Feeds.norm(channel.split(" · ")[0]).replaceFirst("turkey$","");
    int j=0;
@@ -395,11 +413,7 @@ public class Main extends Activity {
    playSource(next[0],next[1]);return;
   }
   halt();again.setText("Yayın açılamadı · Tekrar dene");
-  Feeds.Match game=selectedGame;
-  if(game!=null&&(!game.web.isEmpty()||!game.event.isEmpty())&&!isFinishing()&&!isDestroyed()){
-   String web=game.web.isEmpty()?game.event:game.ranked().values().iterator().next();
-   new AlertDialog.Builder(this).setTitle(game.name()).setMessage("Uygulamadaki yayın açılamadı. Harici siteyi deneyebilirsiniz.").setPositiveButton(game.web.isEmpty()?"Maç sayfası":"Web oynatıcı",(d,i)->open(web)).setNegativeButton("Kapat",null).show();
-  }
+  if(selectedGame!=null)info.setText("Kaynaklar yanıt vermedi · Yenile veya başka bir kaynak seç");
  }
  void playSource(String name,String url){
   if(selectedGame!=null)active=-1;label=name;playing=url;start();
@@ -472,17 +486,21 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if(code==73&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData());
  }
- protected void onDestroy(){seq++;playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){seq++;playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  void schedule(){
   int ticket=++seq;scanning=true;notice.setText("Maç ve yayın kaynakları taranıyor…");
   new Thread(()->{
-   java.util.concurrent.Future<String> world=read(Feeds.WORLD),turkish=read(Feeds.TURKISH);
+   java.util.concurrent.Future<String> world=read(Feeds.WORLD),rules=read(Feeds.RULES),turkish=read(Feeds.TURKISH);
    java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),index=read(Feeds.INDEX),tr=read("https://www.sporekrani.com/");
    java.util.concurrent.Future<String> sa=read(Feeds.TV+Feeds.SAUDI),il=read(Feeds.TV+Feeds.ISRAEL),global=read(Feeds.TV+"/schedules/"),ru=read(Feeds.RUSSIAN),ar=read("https://www.yallakora.com/match-center");
    new Thread(()->{loadDirectory();runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});}).start();
    List<Feeds.Match> rows=new ArrayList<>();boolean ok=false;
    try{rows=Feeds.live(result(scores),leagues);ok=true;}catch(Exception ignored){}
    try{Feeds.world(rows,result(world),System.currentTimeMillis());}catch(Exception ignored){}
+   JSONObject updates=new JSONObject();
+   try{updates=new JSONObject(result(rules));}catch(Exception ignored){}
+   final JSONObject corrections=updates;
+   for(Feeds.Match item:rows)Feeds.correct(item,corrections);
    if(!rows.isEmpty())preview(rows,ticket);
    try{Feeds.events(rows,result(index));}catch(Exception ignored){}
    try{Feeds.events(rows,result(turkish));}catch(Exception ignored){}
@@ -497,25 +515,6 @@ public class Main extends Activity {
    rows.sort(Comparator.comparingInt(m->m.turkish()?-1:!m.event.isEmpty()?0:!m.stations.isEmpty()?1:2));
    final boolean available=ok||!rows.isEmpty();final List<Feeds.Match> snapshot=rows;
    runOnUiThread(()->{if(ticket==seq&&sports&&!isDestroyed())showGames(snapshot,available);});
-   for(String country:new String[]{"russia","uzbekistan"}){
-    ArrayList<Feeds.Match> gamesInCountry=new ArrayList<>();
-    for(Feeds.Match game:snapshot)if(country.equals(game.country))gamesInCountry.add(game);
-    if(gamesInCountry.isEmpty())continue;
-    for(String account:country.equals("russia")?new String[]{"Match_TV","premierliga","TvStart"}:new String[]{"uzpfl","futboltv"}){
-     if(ticket!=seq||pool.isShutdown())return;
-     try{pool.execute(()->{
-      if(ticket!=seq)return;
-      try{
-       String data=Feeds.get("https://t.me/s/"+account);
-       for(Feeds.Match game:gamesInCountry){
-        Feeds.Match copy=new Feeds.Match();copy.home=game.home;copy.away=game.away;copy.left.addAll(game.left);copy.right.addAll(game.right);
-        Feeds.telegram(copy,data,account,System.currentTimeMillis()/1000);
-        if(!copy.web.isEmpty())runOnUiThread(()->{if(ticket==seq){game.web.putAll(copy.web);debounce();}});
-       }
-      }catch(Exception ignored){}
-     });}catch(java.util.concurrent.RejectedExecutionException ex){return;}
-    }
-   }
    for(Feeds.Match item:snapshot){
     if(ticket!=seq||pool.isShutdown())return;if(item.event.isEmpty())continue;
     Feeds.Match copy=new Feeds.Match();copy.event=item.event;
@@ -524,7 +523,8 @@ public class Main extends Activity {
      try{Feeds.fetchPlayers(copy,Feeds.get(copy.event));}catch(Exception ignored){}
      if(!copy.web.isEmpty())runOnUiThread(()->{
       if(ticket!=seq||isDestroyed()||!sports)return;
-      for(String key:copy.web.keySet())if(!item.web.containsValue(copy.web.get(key)))item.web.put(item.web.containsKey(key)?key+" · "+(item.web.size()+1):key,copy.web.get(key));debounce();
+      for(String key:copy.web.keySet())if(!item.web.containsValue(copy.web.get(key)))item.web.put(item.web.containsKey(key)?key+" · "+(item.web.size()+1):key,copy.web.get(key));
+      Feeds.correct(item,corrections);cachedStreams.remove(item);debounce();
      });
     });}catch(java.util.concurrent.RejectedExecutionException closed){return;}
    }
@@ -544,25 +544,13 @@ public class Main extends Activity {
   cachedStreams.clear();available=ok;fixtures=new ArrayList<>(ms);games.clear();int i=0;
   for(Feeds.Match m:fixtures)games.add(new String[]{m.name(),m.time+" "+m.score+" · "+m.league,m.search(),""+i++});refresh();
  }
- void open(String u){
-  if(u.startsWith("acestream://")){
-   new AlertDialog.Builder(this).setTitle("Ace Stream").setMessage("Harici P2P oynatıcısı gerekir. IP adresiniz diğer katılımcılara görünür ve veri yükleyebilirsiniz.").setNegativeButton("İptal",null).setPositiveButton("Aç",(d,i)->{
-    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception ex){Toast.makeText(this,"Uyumlu oynatıcı bulunamadı",1).show();}
-   }).show();return;
-  }
-  if(u.startsWith(Feeds.LIVE+"/")&&!prefs.getBoolean("webNote",false)){
-   new AlertDialog.Builder(this).setTitle("Harici yayın sitesi").setMessage("LiveTV tarayıcıda açılacak. Yayın ve reklamlar üçüncü taraflara aittir. Ek uygulama kurmayın, bildirim izni vermeyin.").setNegativeButton("Vazgeç",null).setPositiveButton("Tarayıcıda aç",(d,i)->{prefs.edit().putBoolean("webNote",true).apply();open(u);}).show();return;
-  }
-  try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception e){Toast.makeText(this,"Tarayıcı bulunamadı",0).show();}
- }
  void sources(Feeds.Match game){
-  LinkedHashMap<String,String> options=new LinkedHashMap<>(game.ranked());
-  options.putAll(direct(game));
+  LinkedHashMap<String,String> options=new LinkedHashMap<>(direct(game));
   for(Directory.Entry e:directory.league(game).values())if(!options.containsValue(e.url))options.put("▶ Lig adayı · "+e.label,e.url);
   if(options.isEmpty())return;
   String[] names=options.keySet().toArray(new String[0]);
   new AlertDialog.Builder(this).setTitle(game.name()).setItems(names,(d,i)->{
-   if(names[i].startsWith("▶"))playMatch(game,names[i],options);else open(options.get(names[i]));
+   playMatch(game,names[i],options);
   }).setNegativeButton("Kapat",null).show();
  }
  Runnable tick=new Runnable(){public void run(){if(sports)schedule();timer.postDelayed(this,90000);}};

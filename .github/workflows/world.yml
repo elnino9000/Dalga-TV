@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
   push:
-    paths: ['tools/World.java', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['events.json', 'tools/World.java', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write

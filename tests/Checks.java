@@ -26,6 +26,17 @@ class Checks {
   List<Feeds.Match> tr=new ArrayList<>();
   Feeds.events(tr,body.replace("Football","Futbol").replace("/enx/","/tr/"));
   check(tr.size()==1&&tr.get(0).turkish());
+  String page="https://aliez.click/aliez-player.php?id=456";
+  String link=Feeds.LIVE+"/webplayer.php?t=ifr&c=4&eid=1234&lid=4&si=1";
+  m.web.put("test",link);
+  Feeds.correct(m,new org.json.JSONObject("{1234:{4:'"+page+"'}}"));
+  check(page.equals(m.routes.get(link)));
+  Feeds.correct(m,new org.json.JSONObject("{1234:{4:'exclude'}}"));
+  check(!m.web.containsValue(link));
+  check(Feeds.embed("<iframe src='//ads.example'></iframe><iframe allowfullscreen src='"+page+"'></iframe>").equals(page));
+  check(!Feeds.playerPage("https://aliez.click.example/aliez-player.php?id=4"));
+  check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
+  check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
   String playlist="#EXTINF:-1 tvg-id=\"TV1.tr@HD\",TV1\nhttps://sample.example/a.m3u8\n";
   check(new Catalog(Catalog.fallback(playlist)).rows.size()==1);
   check(Feeds.playlist("#EXTINF:-1,DASH\nhttps://sample.example/b.mpd").size()==1);
