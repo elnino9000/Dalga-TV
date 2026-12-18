@@ -20,20 +20,19 @@ public class World {
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
-  Future<String> foot=fetch(scout.scores),day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
+  Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
+  List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),Files.readAllLines(Paths.get("assets/leagues.txt")),stamp);
+  boolean scoresOk=scores.get().contains("\"Stages\"");
+  System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
+  Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
   Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
   for(String url:scout.catalogs)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
-  List<Feeds.Match> matches=new ArrayList<>();
-  boolean scoresOk=false;
-  try{matches=Feeds.live(scores.get(),Files.readAllLines(Paths.get("assets/leagues.txt")));scoresOk=true;}catch(Exception ignored){}
-  Scout.foot(matches,foot.get(),stamp);
   if(!matches.isEmpty())for(String url:scout.guides.keySet())fetch(url);
   Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
   matches.sort(Comparator.comparingInt(m->m.turkish()?0:1));
-  List<Feeds.Match> domestic=new ArrayList<>(matches);
-  Feeds.tr(domestic,program.get());
+  Feeds.tr(matches,program.get());
   Feeds.detect(matches,schedule.get(),"");
   Feeds.detect(matches,day.get(),"");Feeds.detect(matches,yesterday.get(),"");
   if(!matches.isEmpty())for(String url:scout.guides.keySet()){
@@ -77,6 +76,7 @@ public class World {
     if(identity||kickoff)for(String n:p.stations.keySet())m.stations.putIfAbsent(n,"");
    }
    JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
+   row.put("evidence",new JSONArray(m.evidence));
    row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();

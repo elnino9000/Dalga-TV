@@ -76,6 +76,26 @@ class Checks {
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
   check(registry.guides.size()==10&&registry.catalogs.size()==5);
+  String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
+  String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
+  List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
+  Scout.flash(combined,flash);
+  check(combined.size()==1&&combined.get(0).evidence.size()==2&&combined.get(0).home.equals("QPCC"));
+  check(Scout.equivalent("1976 Phoenix FC","Phoenix","trinidad-and-tobago"));
+  check(!Scout.equivalent("1976 Phoenix FC","Phoenix","USA"));
+  check(Scout.typo("Fenerbahce","Fenerbahze")&&!Scout.typo("Arsenal","Arsenal W"));
+  check(!Scout.typo("U19 Madrid","U18 Madrid"));
+  Feeds.Match host=new Feeds.Match();host.home="Kasımpaşa";host.away="Fenerbahçe";host.start=1797631200000L;
+  check(Feeds.lookup(Arrays.asList(host),"Kasimpasa","Fenerbahze","",host.start+300000)==host);
+  check(Feeds.lookup(Arrays.asList(host),"Kasimpasa","Fenerbahze","",0)==null);
+  check(Feeds.lookup(Arrays.asList(host),"Kasimpasa","Fenerbahce","",host.start+3600000)==null);
+  check(Feeds.lookup(Arrays.asList(host),"Kasimpasa","Goztepe","",host.start)==null);
+  String uk="<table><tr><td class='fixture-details'><span class='fixture'>Kasımpaşa v Fenerbahçe</span></td><td><time datetime='2026-12-18T22:00:00Z'></time></td><td class='channel-details'><span class='sr-only'>Test Sports</span></td></tr></table>";
+  String lat="<table><tr><td class='hora'>16:00</td><td class='local'>Kasimpasa</td><td class='visitante'>Fenerbahce</td><td><meta itemprop='startDate' content='2026-12-18T16:00:00'><ul class='listaCanales'><li title='Canal 1'>Canal 1</li></ul></td></tr></table>";
+  check(Scout.guide(Arrays.asList(host),new String[]{"uk","UK"},uk)==1);
+  check(Scout.guide(Arrays.asList(host),new String[]{"es","Mexico"},lat)==1);
+  check(Scout.guide(Arrays.asList(host),new String[]{"es","Peru"},lat)==0);
+  check(host.evidence.isEmpty());
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

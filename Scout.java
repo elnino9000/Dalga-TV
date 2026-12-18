@@ -29,6 +29,101 @@ final class Scout {
  static String dated(long now,int offset){
   return Feeds.TV+"/schedules/"+Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().plusDays(offset)+"/";
  }
+ static final String FLASH="https://www.flashscore.mobi/?d=0&s=2";
+ static final String STATS="https://www.soccerstats247.com/";
+ static String countryKey(String s){
+  String n=Feeds.norm(s);
+  if(n.matches("trinidad(and)?(tobago|togabo)"))return "trinidadandtobago";
+  if(n.matches("turkiye|turkey"))return "turkey";
+  return n;
+ }
+ static String teamKey(String team,String country){
+  String k=Feeds.team(team);
+  if(countryKey(country).equals("trinidadandtobago")){
+   if(k.matches("(fc)?phoenix(1976)?|1976phoenix(fc)?"))return "1976phoenixfc";
+   if(k.matches("lah(o|u)[pr]quetta(rangers)?(fc)?"))return "lahorquettarangers";
+   if(k.matches("(trinidadtobago)?police(fc)?"))return "police";
+   if(k.matches("cunupia(fc)?|eagles(cunupia)?fc"))return "eaglesfc";
+  }
+  return k;
+ }
+ static boolean equivalent(String a,String b,String country){
+  return Feeds.same(a,b)||teamKey(a,country).equals(teamKey(b,country));
+ }
+ // A single misspelling is considered only with an exact opponent and a second signal.
+ static boolean typo(String a,String b){
+  String x=Feeds.team(a),y=Feeds.team(b);
+  if(Math.min(x.length(),y.length())<7||Math.abs(x.length()-y.length())>1)return false;
+  if(!x.replaceAll("[^0-9]","").equals(y.replaceAll("[^0-9]","")))return false;
+  if(x.matches(".*(women|ladies|reserves|ii|w|b)$")||y.matches(".*(women|ladies|reserves|ii|w|b)$"))return false;
+  if(x.length()<y.length()){String t=x;x=y;y=t;}
+  int i=0;while(i<y.length()&&x.charAt(i)==y.charAt(i))i++;
+  if(i==y.length())return x.length()==y.length();
+  if(x.length()==y.length()&&i+1<x.length()&&x.charAt(i)==y.charAt(i+1)&&x.charAt(i+1)==y.charAt(i)&&x.substring(i+2).equals(y.substring(i+2)))return true;
+  return x.substring(i+1).equals(y.substring(i+(x.length()==y.length()?1:0)));
+ }
+ static void record(List<Feeds.Match> games,Feeds.Match fresh,String source){
+  String country=countryKey(fresh.country);
+  Feeds.Match found=null;boolean reverse=false;int best=0;boolean ambiguous=false;
+  for(Feeds.Match old:games){
+   boolean timed=old.start>0&&fresh.start>0;
+   if(timed&&Math.abs(old.start-fresh.start)>600000)continue;
+   boolean region=!country.isEmpty()&&country.equals(countryKey(old.country));
+   boolean left=equivalent(old.home,fresh.home,country),right=equivalent(old.away,fresh.away,country);
+   int rank=0;
+   if(left&&right||old.pair(fresh.home,fresh.away))rank=3;
+   else if((timed||region)&&equivalent(old.home,fresh.away,country)&&equivalent(old.away,fresh.home,country))rank=2;
+   else if((timed||region)&&(left&&typo(old.away,fresh.away)||right&&typo(old.home,fresh.home)))rank=1;
+   if(rank>best){found=old;best=rank;reverse=rank==2;ambiguous=false;}
+   else if(rank==best&&rank>0)ambiguous=true;
+  }
+  if(found==null||ambiguous){
+   fresh.evidence.add(source);games.add(fresh);return;
+  }
+  found.evidence.add(source);
+  found.alias(reverse?fresh.away:fresh.home,reverse?fresh.home:fresh.away);
+  if(found.start==0)found.start=fresh.start;
+  if(found.country.isEmpty())found.country=fresh.country;
+  if(found.score.isEmpty()&&!reverse)found.score=fresh.score;
+ }
+ static void flash(List<Feeds.Match> games,String html){
+  String league="",country="";
+  for(Element node:Jsoup.parse(html).select("#score-data h4, #score-data span.live")){
+   if(node.tagName().equals("h4")){
+    league=node.ownText();country=league.split(":",2)[0];continue;
+   }
+   if(!(node.nextSibling() instanceof TextNode))continue;
+   Element score=node.nextElementSibling();
+   if(score==null||!score.is("a.live[href^=/match/]"))continue;
+   String[] pair=((TextNode)node.nextSibling()).text().trim().split(" [–—-] ",2);
+   if(pair.length!=2||pair[0].isEmpty()||pair[1].isEmpty())continue;
+   Feeds.Match m=new Feeds.Match();m.home=pair[0];m.away=pair[1];m.league=league;m.country=country;
+   m.time=node.text();m.score=score.text().replace("-", " : ");
+   record(games,m,"Flashscore");
+  }
+ }
+ static void stats(List<Feeds.Match> games,String html){
+  String country="",league="";
+  for(Element node:Jsoup.parse(html).select(".league-header__country, .match-row--live")){
+   if(node.hasClass("league-header__country")){
+    country=node.text();league=country+" · "+node.parent().select(".team-name").text();continue;
+   }
+   org.jsoup.select.Elements names=node.select(".match-teams .team-name"),scores=node.select(".match-teams .match-score");
+   if(names.size()!=2||scores.size()!=2||node.select(".status-badge--live").isEmpty())continue;
+   Feeds.Match m=new Feeds.Match();m.home=names.get(0).text();m.away=names.get(1).text();
+   m.country=country;m.league=league;m.time=node.select(".status-badge--live").text();
+   m.score=scores.get(0).text()+" : "+scores.get(1).text();
+   record(games,m,"SoccerStats247");
+  }
+ }
+ static List<Feeds.Match> detect(String scores,String foot,String flash,String stats,List<String> leagues,long now){
+  List<Feeds.Match> games=new ArrayList<>();
+  try{games=Feeds.live(scores,leagues);}catch(Exception ignored){}
+  try{foot(games,foot,now);}catch(Exception ignored){}
+  try{flash(games,flash);}catch(Exception ignored){}
+  try{stats(games,stats);}catch(Exception ignored){}
+  return games;
+ }
  static void foot(List<Feeds.Match> games,String html,long now){
   String country="",league="Futbol";
   for(Element e:Jsoup.parse(html).select(".compTitle a.compLink, .feedGame[data-date][data-team1][data-team2]")){
@@ -42,11 +137,9 @@ final class Scout {
    if(start>now+60000||now-start>11400000)continue;
    String a=e.attr("data-team1"),b=e.attr("data-team2");
    if(a.isEmpty()||b.isEmpty())continue;
-   Feeds.Match old=Feeds.lookup(games,a,b,"",start);
-   if(old!=null){old.alias(a,b);continue;}
    Feeds.Match m=new Feeds.Match();m.home=a;m.away=b;m.league=league;m.country=country;m.start=start;
    m.time=e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
-   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");games.add(m);
+   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");record(games,m,"Footlive");
   }
  }
  static int guide(List<Feeds.Match> games,String[] spec,String html){
@@ -93,7 +186,7 @@ final class Scout {
    }
    if(teams.length!=2)continue;
    List<Feeds.Match> subset=byHome.get(Feeds.team(teams[0]));
-   if(subset==null)continue;
+   if(subset==null){if(kickoff==0)continue;subset=games;}
    Feeds.Match m=Feeds.lookup(subset,teams[0],teams[1],"",kickoff);
    if(m==null)continue;
    for(Element channel:row.select(field)){

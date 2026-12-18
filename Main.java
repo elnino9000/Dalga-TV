@@ -105,7 +105,8 @@ public class Main extends Activity {
      LinearLayout teams=line(true);
      String league=game.league==null||game.league.isEmpty()?game.competition:game.league;
      String minute=game.scheduled?"Program  "+game.time:game.time==null?"Canlı":game.time;
-     TextView meta=text("●  "+minute+"   ·   "+league,12,section==2?gray:mint);
+     String proof=game.evidence.size()>1?"✓ "+game.evidence.size()+" teyit":game.evidence.size()==1?"Tek kaynak":"Etkinlik";
+     TextView meta=text("●  "+minute+"   ·   "+proof+"   ·   "+league,12,section==2?gray:mint);
      meta.setSingleLine();meta.setEllipsize(TextUtils.TruncateAt.END);teams.addView(meta);
      String[] scores=game.score.split("\\s*[:–-]\\s*");
      int side=0;
@@ -126,7 +127,7 @@ public class Main extends Activity {
      play.setBackground(links.isEmpty()?surface(0xff282e42,panel,0xff353e59,11):surface(0xff96ffde,mint,mint,11));
      play.setTextColor(links.isEmpty()?gray:bg);play.setTypeface(Typeface.DEFAULT_BOLD);
      actions.addView(play,dp(89),dp(38));
-     TextView more=text(links.isEmpty()?"Ayrıntılar":links.size()+" kaynak  ›",12,0xffccc4ff);
+     TextView more=text(links.isEmpty()?"Ayrıntılar":links.size()+" yayın  ›",12,0xffccc4ff);
      more.setGravity(Gravity.CENTER);more.setPadding(0,0,0,0);
      if(!tv){more.setContentDescription("Yayın kaynakları");more.setOnClickListener(v->sources(game));}
      actions.addView(more,dp(89),dp(39));card.addView(actions);
@@ -537,7 +538,7 @@ public class Main extends Activity {
     try{pending.add(pool.submit(()->{
      if(ticket!=seq)return;
      try{
-      Feeds.Match copy=new Feeds.Match();copy.home=item.home;copy.away=item.away;copy.url=item.url;
+      Feeds.Match copy=new Feeds.Match();copy.home=item.home;copy.away=item.away;copy.url=item.url;copy.start=item.start;
       if(page!=null)Feeds.guide(copy,result(page));
       if(copy.url.isEmpty())return;
       try{Feeds.extra(copy,Feeds.get(copy.url));}catch(Exception ignored){}
@@ -620,18 +621,21 @@ public class Main extends Activity {
  final Map<String,Map<String,String>> remembered=new LinkedHashMap<>();
  String fixtureKey(Feeds.Match item){return item.start+"|"+item.eventId+"|"+item.name();}
  void schedule(){
-  int ticket=++seq;scanning=true;notice.setText("Maç ve yayın kaynakları taranıyor…");
+  int ticket=++seq;scanning=true;notice.setText("Canlı maçlar karşılaştırılıyor…");
   new Thread(()->{
-   java.util.concurrent.Future<String> world=read(Feeds.WORLD),rules=read(Feeds.RULES),turkish=read(Feeds.TURKISH);
-   java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),index=read(Feeds.INDEX),tr=read("https://www.sporekrani.com/");
-   java.util.concurrent.Future<String> foot=read(scout==null?Scout.FOOT:scout.scores);
    long now=System.currentTimeMillis();
+   java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),
+    foot=read(scout==null?Scout.FOOT:scout.scores),flash=read(Scout.FLASH),stats=read(Scout.STATS);
+   String scoreBody=result(scores);
+   List<Feeds.Match> rows=Scout.detect(scoreBody,result(foot),result(flash),result(stats),leagues,now);
+   if(ticket!=seq)return;
+   boolean ok=scoreBody.contains("\"Stages\"");
+   if(!rows.isEmpty())preview(rows,ticket);
+   java.util.concurrent.Future<String> world=read(Feeds.WORLD),rules=read(Feeds.RULES),turkish=read(Feeds.TURKISH);
+   java.util.concurrent.Future<String> index=read(Feeds.INDEX),tr=read("https://www.sporekrani.com/");
    java.util.concurrent.Future<String> utc=read(Scout.dated(now,0)),previous=read(Scout.dated(now,-1));
    java.util.concurrent.Future<String> sa=read(Feeds.TV+Feeds.SAUDI),il=read(Feeds.TV+Feeds.ISRAEL),global=read(Feeds.TV+"/schedules/"),ru=read(Feeds.RUSSIAN),ar=read("https://www.yallakora.com/match-center");
    new Thread(()->{loadDirectory();runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});}).start();
-   List<Feeds.Match> rows=new ArrayList<>();boolean ok=false;
-   try{rows=Feeds.live(result(scores),leagues);ok=true;}catch(Exception ignored){}
-   try{Scout.foot(rows,result(foot),now);}catch(Exception ignored){}
    try{Feeds.world(rows,result(world),now);}catch(Exception ignored){}
    JSONObject updates=new JSONObject();
    try{updates=new JSONObject(result(rules));}catch(Exception ignored){}
@@ -653,7 +657,7 @@ public class Main extends Activity {
    try{Feeds.events(rows,result(ru));}catch(Exception ignored){}
    try{Feeds.tr(rows,result(tr));}catch(Exception ignored){}
    if(ticket!=seq)return;
-   rows.sort(Comparator.comparingInt(m->m.turkish()?-1:!m.event.isEmpty()?0:!m.stations.isEmpty()?1:2));
+   rows.sort(Comparator.<Feeds.Match>comparingInt(m->m.turkish()?0:1).thenComparingInt(m->-m.evidence.size()));
    final boolean available=ok||!rows.isEmpty();final List<Feeds.Match> snapshot=rows;
    runOnUiThread(()->{if(ticket==seq&&sports&&!isDestroyed())showGames(snapshot,available);});
    for(Feeds.Match item:snapshot){
@@ -678,7 +682,7 @@ public class Main extends Activity {
   for(Feeds.Match m:rows)copy.add(m.copy());
   runOnUiThread(()->{if(ticket==seq&&sports&&!isDestroyed()){
    if(fixtures.isEmpty()||shown.isEmpty())showGames(copy,true);
-   notice.setText("Canlı maçlar güncelleniyor…");
+   notice.setText("Maçlar bulundu · Yayınlar aranıyor…");
   }});
  }
  boolean available;
@@ -696,10 +700,10 @@ public class Main extends Activity {
   LinkedHashMap<String,String> options=new LinkedHashMap<>(direct(game));
   for(Directory.Entry e:directory.league(game).values())if(!options.containsValue(e.url))options.put("▶ Lig adayı · "+e.label,e.url);
   if(options.isEmpty()){
-   new AlertDialog.Builder(this).setTitle(game.name()).setMessage("Şu an oynatılabilir bir yayın bulunamadı. Liste 90 saniyede bir yenilenir.").setPositiveButton("Yenile",(d,i)->schedule()).setNegativeButton("Kapat",null).show();return;
+   new AlertDialog.Builder(this).setTitle(game.name()).setMessage(game.report()+"\n\nŞu an oynatılabilir bir yayın bulunamadı. Liste 90 saniyede bir yenilenir.").setPositiveButton("Yenile",(d,i)->schedule()).setNegativeButton("Kapat",null).show();return;
   }
   String[] names=options.keySet().toArray(new String[0]);
-  new AlertDialog.Builder(this).setTitle(game.name()).setItems(names,(d,i)->{
+  new AlertDialog.Builder(this).setTitle(game.name()+"\n"+game.report()).setItems(names,(d,i)->{
    playMatch(game,names[i],options);
   }).setNegativeButton("Kapat",null).show();
  }
