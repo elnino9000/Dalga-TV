@@ -106,6 +106,24 @@ class Checks {
   check(stream.find(host).size()==1);
   check(stream.find(host).values().iterator().next().height==1080);
   check(Directory.build(Arrays.asList(event.replace("live.","next."))).find(host).containsKey("https://media.example/next.m3u8"));
+  LiveGate gate=new LiveGate();
+  Feeds.Match example=combined.get(0);
+  check(LiveGate.eligible(example,100000L));
+  example.time="FT";check(!LiveGate.eligible(example,100000L));
+  example.time="58";example.start=100000L;check(!LiveGate.eligible(example,15000000L));
+  Map<String,String> one=new LinkedHashMap<>();one.put("TR","first");one.put("HD","backup");
+  Map<String,String> two=Collections.singletonMap("GB","second");
+  List<Map<String,String>> gateRows=Arrays.asList(one,two);
+  gate.index(gateRows);check(gate.visible(one).isEmpty()&&gate.next(gateRows).equals("first"));
+  gate.finish("first","url",true,false);check(gate.visible(one).isEmpty());
+  gate.finish("first","url",false,true);check(gate.visible(one).isEmpty());
+  gate.finish("first","url",true,true);check(gate.visible(one).size()==1);
+  check(gate.next(gateRows).equals("second"));check(gate.next(gateRows).equals("backup"));
+  check(gate.next(gateRows)==null);
+  gate.index(Arrays.asList(one,Collections.singletonMap("other","first")));check(gate.visible(one).isEmpty());
+  gate.reset();check(gate.visible(one).isEmpty());
+  Feeds.eventMedia(example,"<video><source src='/football.m3u8'></video><video src='/trailer.mp4'></video>","https://sports.example/event/1");
+  check(example.checked.size()==1&&example.checked.containsValue("https://sports.example/football.m3u8"));
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

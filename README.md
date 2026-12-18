@@ -1,4 +1,4 @@
-# Lydia Live 3.2
+# Lydia Live 3.3
 
 Android 8 ve üzeri için canlı futbol ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
@@ -25,7 +25,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v3.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v3.3 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
@@ -34,7 +34,7 @@ Türk maçları önce gösterilir. Türkçe veya Türkiye kaynağı önceliklidi
 
 ## Canlı maç teyidi
 
-LiveScore, Footlive, Flashscore ve SoccerStats247 canlı futbol kayıtları önce karşılaştırılır. Bir program satırı tek başına maç oluşturmaz. Canlı işareti taşıyan etkinlik sayfaları ek kanıt sağlayabilir. Aynı sitenin farklı dil sürümleri ve GitHub kopyası tek kez sayılır. Karttaki teyit sayısı maçın canlı gösterildiği siteleri, yayın sayısı oynatma seçeneklerini belirtir. Ayrıntılarda site adları görünür. Skor ve görüntü ayrıca doğrulanmış sayılmaz. Tek sitede bulunan maçları gizlemeyiz.
+LiveScore, Footlive, Flashscore ve SoccerStats247 canlı futbol kayıtları önce karşılaştırılır. Bir program satırı tek başına maç oluşturmaz. Canlı işareti taşıyan etkinlik sayfaları ek kanıt sağlayabilir. Aynı sitenin farklı dil sürümleri ve GitHub kopyası tek kez sayılır. Maç listesinde skor veya teyit sayısı gösterilmez. Canlı maçla eşleşen kaynaklar cihazda sessizce denenir. Yalnızca Media3 canlı ve dinamik bir akıştan ilk video karesini ürettiğinde kart görünür. Aynı bağlantı eşzamanlı iki maça atanmışsa gösterilmez. Bu kontrol yayındaki takımları görüntüden tanımaz. Veri tüketimini azaltmak için denemede en düşük bit hızı seçilir. Oynatmada kullanıcının kalite tercihi geçerlidir.
 
 Başlama zamanları UTC olarak karşılaştırılır. Saat bilgisi olan iki karşılaşma arasında en fazla 10 dakika fark kabul edilir. Tek harf hatasında diğer takım eşleşmeli, ayrıca zaman veya ülke desteği olmalıdır. Ters takım sırası yalnızca iki takım da eşleştiğinde kullanılabilir.
 

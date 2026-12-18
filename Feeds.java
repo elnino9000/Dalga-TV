@@ -321,7 +321,16 @@ class Feeds {
    return;
   }
  }
+ static void eventMedia(Match m,String raw,String base){
+  if(base.isEmpty())return;
+  for(Element source:Jsoup.parse(raw,base).select("video[src],video source[src],a[itemprop=contentUrl][href],meta[itemprop=contentUrl][content]")){
+   String url=source.absUrl(source.hasAttr("src")?"src":source.hasAttr("href")?"href":"content");
+   if(!url.matches("https://[A-Za-z0-9.-]+[.][A-Za-z]{2,}/[^?# ]+[.](m3u8|mpd)")||m.checked.containsValue(url))continue;
+   m.checked.put("▶ Maç yayını · "+(m.checked.size()+1),url);
+  }
+ }
  static void extra(Match m,String raw){
+  eventMedia(m,raw,m.url);
   for(Element a:Jsoup.parse(raw).select("table.ichannels a[href^=/channels/]"))m.stations.put(a.text()+" · "+a.closest("tr").select(".flag").text(),TV+a.attr("href"));
  }
  static class Level {
@@ -442,6 +451,7 @@ class Feeds {
  static final String TURKISH=LIVE+"/tr/allupcomingsports/1/";
  static final String RUSSIAN=LIVE+"/ru/allupcomingsports/1/";
  static void fetchPlayers(Match m,String html)throws Exception{
+  eventMedia(m,html,m.event);
   players(m,html);
   if(!m.web.isEmpty()||!html.contains("renewlinks2(")||m.event.isEmpty())return;
   String id=m.event.substring(m.event.lastIndexOf("/eventinfo/")+11).split("_")[0];
