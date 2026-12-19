@@ -257,20 +257,152 @@ public class Main extends Activity {
  List<Catalog.Source> fixedGroups=new ArrayList<>();
  boolean fixedPlaying;
  String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[6]:"fav"+id;}
+ BeinHealth health;
+ JSONObject reports=new JSONObject();
+ List<Catalog.Source> candidatesTR=new ArrayList<>();
+ boolean fetchingTR;
+ long lastTR;
+ final Runnable periodicTR=()->loadFixed();
  void loadFixed(){
-  try{tvRules=new JSONObject(prefs.getString("tvRules","{}"));rebuildFixed();}catch(Exception ignored){}
-  new Thread(()->{
+  if(health==null){
+   health=new BeinHealth(prefs.getString("tr1History","{}"));
    try{
-    JSONObject data=new JSONObject(Feeds.get(Feeds.RULES));
-    if(!data.has("sports"))return;
-    JSONObject saved=new JSONObject().put("sports",data.getJSONArray("sports"));
-    runOnUiThread(()->{if(isDestroyed())return;tvRules=saved;prefs.edit().putString("tvRules",saved.toString()).apply();rebuildFixed();refresh();});
+    tvRules=new JSONObject(prefs.getString("tvRules","{}"));
+    reports=new JSONObject(prefs.getString("tr1Report","{}"));
    }catch(Exception ignored){}
-  }).start();
+   rebuildFixed();
+  }
+  timer.removeCallbacks(periodicTR);
+  if(!foreground||isDestroyed())return;
+  timer.postDelayed(periodicTR,BeinHealth.PERIOD);
+  if(fetchingTR||!stopped)return;
+  if(disconnected()){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,15000);return;}
+  if(lastTR>0&&SystemClock.elapsedRealtime()-lastTR<BeinHealth.PERIOD){
+   timer.removeCallbacks(periodicTR);
+   timer.postDelayed(periodicTR,BeinHealth.PERIOD-(SystemClock.elapsedRealtime()-lastTR));return;
+  }
+  fetchingTR=true;
+  catalogPool.execute(()->{
+   JSONObject rules=null,result=null;
+   try{rules=new JSONObject(Feeds.quick(Feeds.RULES));}catch(Exception ignored){}
+   try{result=new JSONObject(Feeds.quick(Feeds.RULES.replace("events.json","bein.json")));}catch(Exception ignored){}
+   final JSONObject fresh=rules,measured=result;
+   timer.post(()->{
+    fetchingTR=false;
+    if(isDestroyed())return;
+    if(fresh!=null&&fresh.optJSONArray("sports")!=null){
+     tvRules=fresh;lastTR=SystemClock.elapsedRealtime();
+     prefs.edit().putString("tvRules",fresh.toString()).apply();
+    }
+    if(measured!=null&&measured.optJSONArray("sources")!=null){
+     reports=measured;prefs.edit().putString("tr1Report",reports.toString()).apply();
+    }
+    if(stopped){rebuildFixed();refresh();}
+    if(fresh==null&&foreground){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,60000);}
+   });
+  });
+ }
+ void updatePool(){
+  if(health==null)return;
+  try{
+   candidatesTR=Catalog.sources(health.merge(tvRules,reports,System.currentTimeMillis()),personal);
+   fixedGroups=health.menu(candidatesTR,System.currentTimeMillis());
+   if(!sports&&foreground&&stopped)queueTR(200);
+  }catch(JSONException ignored){}
+ }
+ void rememberTR(String url,boolean success,int score,boolean low){
+  if(health==null||disconnected()||!success&&!low&&!verifiedNetwork())return;
+  long now=System.currentTimeMillis();
+  if(low)health.low(url,now);else health.observe(url,success,score,now);
+  prefs.edit().putString("tr1History",health.history.toString()).apply();
+ }
+ final Runnable trNext=this::auditNext;
+ TRProbe trProbe;
+ void queueTR(long delay){
+  timer.removeCallbacks(trNext);
+  if(!sports&&foreground&&stopped&&!isDestroyed())timer.postDelayed(trNext,delay);
+ }
+ void cancelTR(){
+  timer.removeCallbacks(trNext);
+  if(trProbe!=null)trProbe.close();
+ }
+ void auditNext(){
+  if(trProbe!=null||sports||!foreground||!stopped||isDestroyed()||health==null)return;
+  if(disconnected()){queueTR(10000);return;}
+  long now=System.currentTimeMillis();
+  String best=null;int rank=-1,minimum=1080;
+  for(Catalog.Source source:candidatesTR)for(String url:source.urls){
+   if(!health.due(url,now))continue;
+   int score=health.score(url);
+   if(score>rank){best=url;rank=score;minimum=source.height;}
+  }
+  if(best==null){queueTR(15000);return;}
+  trProbe=new TRProbe(best,minimum);
+  trProbe.open();
+ }
+ final class TRProbe implements Player.Listener {
+  final String url;
+  final int minimum;
+  final long started=SystemClock.elapsedRealtime();
+  ExoPlayer test;
+  Surface output;
+  volatile long first=-1,last=-1;
+  boolean rendered;
+  final Runnable poll=this::inspect;
+  TRProbe(String u,int h){url=u;minimum=h;}
+  void open(){
+   try{
+    output=androidx.media3.exoplayer.video.PlaceholderSurface.newInstance(Main.this,false);
+    test=new ExoPlayer.Builder(getApplicationContext())
+      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
+       new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0")
+        .setConnectTimeoutMs(4000).setReadTimeoutMs(5500)))
+      .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        .setBufferDurationsMs(1500,3500,650,1000).build()).build();
+    test.setVolume(0);
+    test.setVideoSurface(output);
+    test.setTrackSelectionParameters(test.getTrackSelectionParameters().buildUpon()
+     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(1920,minimum)
+     .setForceHighestSupportedBitrate(true).build());
+    test.setVideoFrameMetadataListener((time,release,format,metadata)->{
+     if(first<0)first=time;
+     last=time;
+    });
+    test.addListener(this);
+    test.setMediaItem(MediaItem.fromUri(url));test.prepare();test.play();
+    timer.postDelayed(poll,300);
+   }catch(RuntimeException failure){finish(false,false);}
+  }
+  public void onRenderedFirstFrame(){rendered=true;}
+  public void onPlayerError(PlaybackException error){timer.post(()->finish(false,false));}
+  void inspect(){
+   if(trProbe!=this)return;
+   VideoSize size=test.getVideoSize();
+   long ms=SystemClock.elapsedRealtime()-started;
+   boolean moving=rendered&&first>=0&&last-first>=700000;
+   boolean live=test.isCurrentMediaItemLive()&&test.isCurrentMediaItemDynamic();
+   boolean audio=test.getAudioFormat()!=null;
+   if(BeinHealth.acceptable(size.width,size.height,minimum,audio,live,moving))finish(true,false);
+   else if(moving&&size.width>0&&(size.width<1920||size.height<minimum))finish(false,true);
+   else if(ms>=14000)finish(false,false);
+   else timer.postDelayed(poll,250);
+  }
+  void finish(boolean ok,boolean low){
+   if(trProbe!=this)return;
+   int score=100-(int)Math.min(42,(SystemClock.elapsedRealtime()-started)/300);
+   close();
+   rememberTR(url,ok,score,low);
+   rebuildFixed();refresh();queueTR(ok||low||verifiedNetwork()?400:30000);
+  }
+  void close(){
+   trProbe=null;timer.removeCallbacks(poll);
+   if(test!=null){test.removeListener(this);test.release();}
+   if(output!=null)output.release();
+  }
  }
  void rebuildFixed(){
   all.removeIf(row->row.length>4);
-  fixedGroups=Catalog.sources(tvRules,personal);
+  updatePool();
   if(fixedPlaying)active=-1;
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
@@ -313,7 +445,7 @@ public class Main extends Activity {
    }
   }).start();
  }
- void tab(boolean s){seq++;resetProbe();fixtures.clear();games.clear();cachedStreams.clear();sports=s;player.setVisibility(stopped?8:0);info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");refresh();if(s&&foreground)schedule();}
+ void tab(boolean s){cancelTR();seq++;resetProbe();fixtures.clear();games.clear();cachedStreams.clear();sports=s;player.setVisibility(stopped?8:0);info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");if(!s&&stopped){loadFixed();rebuildFixed();}refresh();if(s&&foreground)schedule();}
  LinearLayout strip;
  Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
@@ -371,6 +503,13 @@ public class Main extends Activity {
  final LiveBalance balance=new LiveBalance();
  final Map<String,Long> unstable=new HashMap<>();
  boolean waitingForNetwork;
+ boolean verifiedNetwork(){
+  try{
+   android.net.ConnectivityManager m=getSystemService(android.net.ConnectivityManager.class);
+   android.net.NetworkCapabilities c=m.getNetworkCapabilities(m.getActiveNetwork());
+   return c!=null&&c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+  }catch(RuntimeException e){return false;}
+ }
  boolean disconnected(){
   try{return getSystemService(android.net.ConnectivityManager.class).getActiveNetwork()==null;}
   catch(RuntimeException e){return false;}
@@ -393,6 +532,7 @@ public class Main extends Activity {
   timer.post(()->{if(token==playId)syncWindow();});
  }
  void quiet(){
+  cancelTR();
   browsing=false;seq++;
   timer.removeCallbacks(tick);timer.removeCallbacks(pulse);
   if(probe!=null)probe.close();
@@ -400,6 +540,7 @@ public class Main extends Activity {
  }
  void stoppedUi(){
   stopped=true;ready=false;paused=false;playId++;waitGeneration++;
+  if(!sports&&foreground)timer.post(()->{if(stopped&&!sports&&!isDestroyed()){loadFixed();rebuildFixed();refresh();}});
   pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
   if(foreground&&sports&&!isFinishing())timer.post(()->{if(stopped&&foreground&&sports&&!isDestroyed())schedule();});
  }
@@ -486,17 +627,26 @@ public class Main extends Activity {
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
-    if(fullHdOnly()&&!stopped&&vh<minHeight()){
+    if(fullHdOnly()&&!stopped&&(vh<minHeight()||fixedPlaying&&vw<1920)){
      int token=playId;
      timer.post(()->{
-      if(token==playId&&!stopped&&fullHdOnly()&&vh<minHeight()){playbackFrame();nextMatchSource();}
+      if(token==playId&&!stopped&&fullHdOnly()&&(vh<minHeight()||fixedPlaying&&vw<1920)){if(fixedPlaying)rememberTR(playing,false,0,true);playbackFrame();nextMatchSource();}
      });
      return;
     }
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
-    if(stopped)return;ready=true;playbackFrame();again.setVisibility(8);reveal();
+    if(stopped)return;ready=true;
+    if(fixedPlaying){
+     int owner=playId;
+     timer.postDelayed(()->{
+      if(owner==playId&&!stopped&&engine.isPlaying()&&BeinHealth.acceptable(vw,vh,minHeight(),
+        engine.getAudioFormat()!=null,engine.isCurrentMediaItemLive()&&engine.isCurrentMediaItemDynamic(),true))
+       rememberTR(playing,true,98,false);
+     },15000);
+    }
+    playbackFrame();again.setVisibility(8);reveal();
    }
    public void onPlaybackStateChanged(int state){
     if(stopped)return;
@@ -607,7 +757,7 @@ public class Main extends Activity {
    automatic=true;
    int chosen=i-(all.size()-fixedGroups.size());
    for(int offset=0;offset<fixedGroups.size();offset++){
-    int j=(chosen+offset)%fixedGroups.size();
+    int j=offset==0?chosen:offset<=chosen?offset-1:offset;
     Catalog.Source src=fixedGroups.get(j);
     for(String url:src.urls)if(!playing.equals(url))matchQueue.add(new String[]{src.title(j),url});
    }
@@ -1002,6 +1152,12 @@ public class Main extends Activity {
    again.setText("Bağlantı bekleniyor…");again.setVisibility(View.VISIBLE);
    timer.postDelayed(()->reconnect(token),1500);return;
   }
+  if(fixedPlaying){
+   rememberTR(playing,false,0,false);
+   if(!health.visible(playing,System.currentTimeMillis())){
+    rebuildFixed();refresh();
+   }
+  }
   if(fullHdOnly()){
    long now=SystemClock.elapsedRealtime();
    unstable.values().removeIf(expiry->expiry<=now);
@@ -1041,7 +1197,9 @@ public class Main extends Activity {
  void playSource(String name,String url){
   if(fixedPlaying){
    active=-1;
-   for(int i=0;i<fixedGroups.size();i++)if(fixedGroups.get(i).urls.contains(url))active=all.size()-fixedGroups.size()+i;
+   for(int i=0;i<fixedGroups.size();i++)if(fixedGroups.get(i).urls.contains(url)){
+    active=all.size()-fixedGroups.size()+i;name=fixedGroups.get(i).title(i);
+   }
   }
   if(selectedGame!=null)active=-1;label=name;playing=url;start();
  }
@@ -1128,7 +1286,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){cancelTR();seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -1463,12 +1621,12 @@ public class Main extends Activity {
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground){if(stopped)schedule();else quiet();}}};
  protected void onResume(){
-  super.onResume();foreground=true;
+  super.onResume();foreground=true;loadFixed();if(!sports&&stopped){rebuildFixed();refresh();}
   if(!stopped&&PlaybackService.active){paused=!engine.getPlayWhenReady();pause.invalidate();syncSoon();return;}
   if(sports)schedule();else timer.postDelayed(tick,LiveScan.INTERVAL_MS);
  }
  protected void onPause(){
-  foreground=false;quiet();
+  foreground=false;timer.removeCallbacks(periodicTR);quiet();
   if(stopped)resetProbe();else if(!PlaybackService.active)halt();
   super.onPause();
  }

@@ -63,7 +63,7 @@ final class Catalog {
  static void add(Map<String,Source> groups,Set<String> paths,String key,String url,int height,boolean event,String format){
   if(key.isEmpty()||!paths.add(url.split("[?#]",2)[0]))return;
   key+=":"+height+(event?":event":":channel");
-  if(!groups.containsKey(key)&&groups.size()>=12)return;
+  if(!groups.containsKey(key)&&groups.size()>=64)return;
   Source src=groups.computeIfAbsent(key,k->new Source(k,event,format,height));
   if(src.urls.size()<5)src.urls.add(url);
  }

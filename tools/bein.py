@@ -1,0 +1,175 @@
+"""Publish observations for the Turkish beIN Sports 1 candidate pool only."""
+import concurrent.futures as futures
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+from urllib.request import build_opener, Request, HTTPRedirectHandler
+from xml.etree import ElementTree
+if __package__:
+    from .check import safe, normalize
+else:
+    from check import safe, normalize
+
+CATALOGS = ('https://iptv-org.github.io/iptv/countries/tr.m3u',
+            'https://iptv-org.github.io/iptv/categories/sports.m3u',
+            'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8')
+HTTP = {e.text for e in ElementTree.parse('res/xml/network_security_config.xml').iter('domain')}
+
+
+def validate(url):
+    p = urlsplit(url)
+    if p.scheme == 'http' and p.hostname in HTTP and p.port in (None,80,8008) and p.username is None:
+        safe('https://' + p.hostname)
+    else:
+        safe(url)
+    return url
+
+
+class Redirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return super().redirect_request(req,fp,code,msg,headers,validate(newurl))
+
+
+def read(url,limit):
+    req = Request(validate(url),headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
+    with build_opener(Redirect()).open(req,timeout=8) as response:
+        return response.geturl(),response.read(limit)
+
+
+def discover(text):
+    label = ''
+    for line in map(str.strip,text.splitlines()):
+        if line.startswith('#EXTINF:'):
+            label = line
+        elif line and not line.startswith('#'):
+            meta,_,title = label.rpartition(',')
+            label = ''
+            name = re.sub(r'(?:fullhd|fhd|uhd|hd|1080p|2160p|4k)+$', '', normalize(title))
+            ident = re.search(r'(?i)\btvg-id="([^"]+)"',meta)
+            country = re.search(r'(?i)\btvg-country="([^"]+)"',meta)
+            if country and country[1].lower() not in ('tr','tur','turkey','türkiye'):
+                continue
+            if ident and not re.fullmatch(r'(?i)beinsports1\.tr(?:@[-\w]+)?',ident[1]):
+                continue
+            if name not in ('beinsports1tr','trbeinsports1','beinsports1turkey','beinsports1turkiye') and not (ident and name=='beinsports1'):
+                continue
+            if re.fullmatch(r'https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'/live/[^/]+/[^/]+/|/auth/|/token/|/\.\./',line):
+                yield line
+
+
+def playlist(url):
+    audio = None
+    for _ in range(3):
+        url,raw = read(url,250000)
+        text = raw.decode('utf-8-sig').strip()
+        if not text.startswith('#EXTM3U') or any(tag in text for tag in ('#EXT-X-ENDLIST','#EXT-X-KEY:','#EXT-X-BYTERANGE')):
+            raise ValueError()
+        layers = re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',text)
+        if not layers:
+            parts = [urljoin(url,v.strip()) for v in text.splitlines() if v.strip() and not v.startswith('#')]
+            if len(parts)<2 or '#EXTINF:' not in text:
+                raise ValueError()
+            init = re.search(r'#EXT-X-MAP:URI="([^"]+)"',text)
+            return parts,(urljoin(url,init[1]) if init else None),audio
+        def rank(pair):
+            return int((re.findall(r'RESOLUTION=\d+x(\d+)',pair[0]) or [0])[0])
+        meta,child = max(layers,key=rank)
+        group = re.search(r'AUDIO="([^"]+)"',meta)
+        if group:
+            for tag in text.splitlines():
+                if tag.startswith('#EXT-X-MEDIA:') and 'TYPE=AUDIO' in tag and 'GROUP-ID="'+group[1]+'"' in tag:
+                    uri = re.search(r'URI="([^"]+)"',tag)
+                    if uri:
+                        audio = urljoin(url,uri[1])
+                        break
+        url = urljoin(url,child.strip())
+    raise ValueError()
+
+
+def streams(data):
+    args = ['ffprobe','-v','error','-protocol_whitelist','pipe','-show_entries',
+            'stream=codec_type,width,height,r_frame_rate','-of','json','-i','pipe:0']
+    return json.loads(subprocess.run(args,input=data,capture_output=True,timeout=8,check=True).stdout)['streams']
+
+def measure(data,audio=b''):
+    tracks = streams(data)
+    if not any(s['codec_type']=='audio' for s in tracks) and not (audio and any(s['codec_type']=='audio' for s in streams(audio))):
+        raise ValueError()
+    video = next(s for s in tracks if s['codec_type']=='video')
+    n,d = video.get('r_frame_rate','0/1').split('/')
+    return video['width'],video['height'],round(int(n)/max(int(d),1))
+
+
+def inspect(url):
+    try:
+        start = time.monotonic()
+        parts,init,alternate = playlist(url)
+        head = read(init,300000)[1] if init else b''
+        sample = read(parts[-2],1350000)[1]
+        audio = b''
+        if alternate:
+            audio_parts,audio_init,_ = playlist(alternate)
+            audio = (read(audio_init,150000)[1] if audio_init else b'')+read(audio_parts[-2],250000)[1]
+        w,h,fps = measure(head+sample,audio)
+        if w<1920 or h<1080:
+            return {}
+        other = read(parts[-1],300000)[1]
+        if len(other)<8192 or sample[:65536]==other[:65536]:
+            return {}
+        elapsed = time.monotonic()-start
+        return dict(height=h,fps=fps,score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
+    except Exception:
+        return {}
+
+
+def update(old,result,now):
+    if result.get('height',0)>=1080:
+        return dict(result,lastOK=now,checked=now,failures=0)
+    failures = old.get('failures',0)
+    if failures and now-old.get('checked',0)<600:
+        return old
+    return dict(old,checked=now,failures=min(3,failures+1),score=max(0,old.get('score',0)-25))
+
+
+def scan(feed):
+    try:
+        return set(discover(read(feed,8000000)[1].decode('utf8','ignore')))
+    except Exception:
+        return set()
+
+
+def catalogs():
+    feeds = json.loads(Path('assets/sources.json').read_text())['catalogs']
+    return sorted(set(CATALOGS).union(x for x in feeds if x.startswith('https://')))
+
+
+def main():
+    path = Path('bein.json')
+    previous = json.loads(path.read_text())['sources'] if path.exists() else []
+    old = {v['url']:v for v in previous}
+    now = int(time.time())
+    base = {r['url'] for r in json.loads(Path('events.json').read_text())['sports']
+            if r.get('fixedTV') and r.get('region','tr')=='tr' and r['name']=='beIN Sports 1'}
+    candidates = set()
+    feeds = catalogs()
+    with futures.ThreadPoolExecutor(5) as pool:
+        for result in pool.map(scan,feeds):
+            candidates.update(result)
+    print(len(feeds),'catalogs requested,',len(candidates-base),'additional candidates')
+    candidates.update(x for x,r in old.items() if r.get('discovered') and now-r.get('lastOK',0)<604800)
+    urls = sorted(base)+sorted(candidates-base)[:24]
+    output = []
+    with futures.ThreadPoolExecutor(4) as pool:
+        for url,result in zip(urls,pool.map(inspect,urls)):
+            row = update(old.get(url,{}),result,now)
+            if url in base or row.get('lastOK'):
+                output.append(dict(row,url=url,discovered=url not in base))
+    print(len(urls),'checked,',sum(r['failures']==0 for r in output),'Full HD with audio')
+    path.write_text(json.dumps(dict(updated=now,sources=output),indent=2)+'\n')
+
+
+if __name__=='__main__':
+    main()

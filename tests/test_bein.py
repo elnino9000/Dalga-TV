@@ -1,0 +1,36 @@
+import unittest
+from unittest.mock import patch
+from tools import bein
+
+
+class TestBein(unittest.TestCase):
+    def test_region(self):
+        text = '\n'.join('#EXTINF:-1 '+meta+'\nhttps://tv.example/'+str(i)+'.m3u8' for i,meta in enumerate([
+            'tvg-id="beINSPORTS1.tr",beIN Sports 1 HD',
+            'tvg-id="beINSPORTS1.fr",beIN Sports 1 TR',
+            ',beIN SPORTS XTRA',',beIN Sports 2 TR',',beIN Sports 1 TR FHD',',beIN Sports 1','tvg-country="FR",beIN Sports 1 TR']))
+        self.assertEqual(list(bein.discover(text)),['https://tv.example/0.m3u8','https://tv.example/4.m3u8'])
+
+    def test_separate_audio(self):
+        base='https://tv.example/'
+        bodies={'master.m3u8':b'#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="audio.m3u8"\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080,AUDIO="a"\nvideo.m3u8',
+                'video.m3u8':b'#EXTM3U\n#EXTINF:5,\none.ts\n#EXTINF:5,\ntwo.ts'}
+        with patch.object(bein,'read',side_effect=lambda url,n:(url,bodies[url[len(base):]])):
+            self.assertEqual(bein.playlist(base+'master.m3u8')[2],base+'audio.m3u8')
+        video=[dict(codec_type='video',width=1920,height=1080,r_frame_rate='50/1')]
+        with patch.object(bein,'streams',side_effect=[video,[dict(codec_type='audio')],video]):
+            self.assertEqual(bein.measure(b'v',b'a'),(1920,1080,50))
+            with self.assertRaises(ValueError):
+                bein.measure(b'v')
+
+    def test_recovery(self):
+        r=bein.update({},dict(height=1080,score=90),1)
+        for t in (900,910,1800,2700):
+            r=bein.update(r,{},t)
+        self.assertEqual(r['failures'],3)
+        self.assertEqual(bein.update(r,dict(height=1080,score=92),3600)['failures'],0)
+
+    def test_reject_static_and_low(self):
+        with patch.object(bein,'playlist',return_value=(['first','last'],None,None)),patch.object(bein,'read',return_value=('',b'a'*10000)),patch.object(bein,'measure',side_effect=[(1920,1080,50),(1280,720,50)]):
+            self.assertEqual(bein.inspect('first'),{})
+            self.assertEqual(bein.inspect('second'),{})

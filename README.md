@@ -1,10 +1,16 @@
-# Lydia Live 5.6
+# Lydia Live 5.7
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
 ## Sabit spor yayınları
 
 TV Kanalları başında beIN Sports 1 TR seçenekleri harflerle gösterilir. (7/24) sürekli kanal olarak listelenen akışları, (Maç yayını) etkinlik sırasında kullanılabilecek adresleri belirtir. Kesintisiz erişim garantisi yoktur. GitHub events.json dosyasında aynı tvSource, çözünürlük ve yayın türünü taşıyan adresler birleştirilir. Full HD 1080p ve 4K UHD 2160p farklı satırlarda gösterilir. Önce aynı satırdaki yedekler denenir. Ayrı yayın sunucuları aynı sağlayıcıyı paylaşabilir. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler alan adına göre gruplanır.
+
+### Otomatik beIN Sports 1 TR kontrolü
+
+GitHub Actions her 15 dakikada çalışacak şekilde zamanlanır. GitHub yoğunluğuna göre gecikebilir. tools/bein.py, events.json adaylarını ve açık kataloglardaki Türkiye etiketli tam kanal eşleşmelerini inceler. Kaynaklar iki farklı medya parçası, ses izi ve en az 1920×1080 görüntü ile kontrol edilir. bein.json yalnızca genel adayları ve ölçümleri taşır. Kişisel listeler cihazda kalır. Kanal adı ve ülke eşleşmesi yayındaki görüntünün kimliğini garanti etmez.
+
+TV Kanalları açık ve oynatıcı durmuşken cihaz adayları sessizce sırayla oynatır. Yeni satırlar görüntü ilerledikten ve ses biçimi algılandıktan sonra görünür. Yayın açılınca kontrol durur. Başarılı adresler yaklaşık 15 dakika sonra, geçici hatalar en az bir dakika sonra tekrar denenir. Üç başarısız kontrolün ardından adres menüden çıkar. Düşük çözünürlük hemen çıkarılır. Aday havuzu korunur ve düzelen yayın geri gelir. Cihazda altı saatten eski sonuçlar gösterilmez. En fazla 15 satır görünür. Kontroller mobil veri harcar.
 
 ## Oynatma ve arka plan
 
@@ -65,7 +71,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v5.6 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v5.7 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.

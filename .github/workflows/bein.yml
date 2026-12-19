@@ -1,0 +1,34 @@
+name: beIN Sports 1 TR kontrolü
+on:
+  schedule:
+    - cron: '6,21,36,51 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['assets/sources.json', 'events.json', 'tools/bein.py', '.github/workflows/bein.yml']
+permissions:
+  contents: write
+concurrency: bein-tr1
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - run: python3 -m unittest discover -s tests -p 'test_bein.py'
+      - run: python3 tools/bein.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bein.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'beIN Sports 1 TR yayın ölçümlerini yenile'
+          for i in 1 2 3; do
+            git pull --rebase origin main
+            git push origin HEAD:main && exit 0
+            sleep 4
+          done
+          exit 1

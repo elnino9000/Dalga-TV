@@ -1,0 +1,70 @@
+{
+  "updated": 1797704304,
+  "sources": [
+    {
+      "height": 1080,
+      "fps": 30,
+      "score": 69,
+      "lastOK": 1797704304,
+      "checked": 1797704304,
+      "failures": 0,
+      "url": "http://edge01.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8",
+      "discovered": false
+    },
+    {
+      "height": 1080,
+      "fps": 25,
+      "score": 74,
+      "lastOK": 1797704304,
+      "checked": 1797704304,
+      "failures": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports150fps.m3u8",
+      "discovered": false
+    },
+    {
+      "checked": 1797704017,
+      "failures": 1,
+      "score": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1h265.m3u8",
+      "discovered": false
+    },
+    {
+      "checked": 1797704017,
+      "failures": 1,
+      "score": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1hdturkey.m3u8",
+      "discovered": false
+    },
+    {
+      "checked": 1797704017,
+      "failures": 1,
+      "score": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1liveduringeventsonly.m3u8",
+      "discovered": false
+    },
+    {
+      "checked": 1797704017,
+      "failures": 1,
+      "score": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1plus.m3u8",
+      "discovered": false
+    },
+    {
+      "height": 1080,
+      "fps": 25,
+      "score": 85,
+      "lastOK": 1797704304,
+      "checked": 1797704304,
+      "failures": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeedkutu.m3u8",
+      "discovered": false
+    },
+    {
+      "checked": 1797704017,
+      "failures": 1,
+      "score": 0,
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeeduydu.m3u8",
+      "discovered": false
+    }
+  ]
+}
