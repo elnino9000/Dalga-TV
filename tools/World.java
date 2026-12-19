@@ -48,6 +48,7 @@ public class World {
   for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
   Feeds.allSports(matches,sports.get());Feeds.allSports(matches,nowPage.get());
   Competitions.filter(matches);
+  matches.removeIf(m->!m.live(stamp));
   matches.sort(Comparator.comparingInt(Competitions::priority));
   Path air=Paths.get("out/air.json");
   if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));

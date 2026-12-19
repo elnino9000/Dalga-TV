@@ -160,9 +160,7 @@ class Checks {
   check(multi.get(0).web.size()==1&&multi.get(0).web.containsValue(Feeds.LIVE+ice));
   String saved="{updated:1000000,matches:[{sport:'Buz hokeyi',league:'NHL',home:'Buffalo',away:'Montreal',id:'752',stations:[],evidence:['LiveTV'],players:{one:'"+Feeds.LIVE+ice+"'},routes:{'"+Feeds.LIVE+ice+"':'https://emb.tvp77.xyz/p2p/?id=111'}}]}";
   List<Feeds.Match> restored=new ArrayList<>();
-  Feeds.sportsBackup(restored,saved,1600001L);check(restored.isEmpty());
-  Feeds.sportsBackup(restored,saved,1100000L);Feeds.sportsBackup(restored,saved,1100000L);
-  check(restored.size()==1&&restored.get(0).sport.equals("Buz hokeyi")&&restored.get(0).routes.size()==1);
+  check(Feeds.attach(restored,saved,1100000L)==0&&restored.isEmpty());
   byte[] ts=new byte[188*4];
   for(int i=0;i<ts.length;i+=188)ts[i]=0x47;
   check(!Feeds.videoPackets(ts,ts.length));
@@ -259,10 +257,9 @@ class Checks {
   check(!fixtureNow.web.containsValue(french)&&!fixtureNow.routes.containsKey(french)&&fixtureNow.web.containsValue(altLink));
   String[] partial=new String[6];
   partial[5]="{updated:1000000,matches:[{sport:'Futbol',league:'Spain. La Liga',home:'Sevilla',away:'Racing',stations:[],evidence:['Footlive'],players:{},checked:[{name:'HD',height:1080,url:'https://media.example/one.m3u8'}]}]}";
-  List<Feeds.Match> firstPage=LiveScan.preview(partial,1010000L);
-  check(firstPage.size()==1&&firstPage.get(0).checked.size()==1);
-  check(LiveScan.preview(partial,1180001L).isEmpty());
-  check(new LiveGate().visible(firstPage.get(0).checked).isEmpty());
+  List<Feeds.Match> firstPage=new ArrayList<>();
+  LiveScan.merge(firstPage,partial,1010000L);
+  check(firstPage.isEmpty());
   fixtureNow.web.put("FR",french);
   fixtureNow.routes.put(french,"https://emb.tvp77.xyz/p2p/?id=111");
   check(new LiveScan().batch(Arrays.asList(fixtureNow),empty,empty,1,190000L).containsKey(french));
@@ -301,11 +298,9 @@ class Checks {
   String persisted=history.write(201000L);
   check(!persisted.contains("secret")&&!persisted.contains("temporary"));
   RecentLive reopened=new RecentLive();reopened.read(persisted,202000L);
-  check(reopened.restore(202000L).size()==1);
-  Feeds.Match returned=reopened.restore(202000L).get(0);
-  check(reopened.options(returned,202000L).size()==1&&returned.web.containsValue(altLink));
-  reopened.remember(returned,known,289000L);
-  check(reopened.restore(290000L).isEmpty()&&reopened.restore(199999L).isEmpty());
+  // Legacy saved rows cannot start playback or scans after an upgrade.
+  check(reopened.restore(202000L).isEmpty());
+  check(reopened.options(watched,202000L).isEmpty());
   watched.time="FT";check(history.options(watched,203000L).isEmpty());
   check(Feeds.same("BB Erzurumspor","Erzurumspor FK")&&Feeds.same("Erokspor","Esenler Erokspor"));
   check(!Feeds.same("Erzurumspor U19","BB Erzurumspor"));
@@ -330,28 +325,9 @@ class Checks {
   check(candidate.web.containsValue(french)&&candidate.routes.containsKey(french));
   check(new LiveScan().batch(Arrays.asList(candidate),empty,empty,1,190000L).containsKey(french));
   LiveGate progressGate=new LiveGate();
-  Map<String,String> unavailable=new HashMap<>();unavailable.put(french,"");unavailable.put(altLink,"");
-  check(progressGate.status(candidate,one,unavailable,Collections.singleton(french),"",false,Collections.emptyMap())==LiveGate.State.CHECKING);
-  check(progressGate.status(candidate,Collections.emptyMap(),unavailable,empty,"",false,Collections.emptyMap())==LiveGate.State.FAILED);
-  check(progressGate.status(candidate,Collections.emptyMap(),Collections.emptyMap(),empty,"",false,Collections.emptyMap())==LiveGate.State.QUEUED);
-  check(progressGate.status(candidate,Collections.singletonMap("sample","test"),unavailable,empty,"",false,Collections.singletonMap("test",720))==LiveGate.State.LOW);
   check(progressGate.visible(candidate.web).isEmpty());
-  candidate.eventId="9876";candidate.start=0;candidate.evidence.add("LiveTV");
-  candidate.serverHeights.put(french,1080);candidate.measuredAt=190000;
-  check(progressGate.remote(candidate.copy(),unavailable,Collections.emptyMap(),200000L).size()==1);
-  check(progressGate.passed.isEmpty());
-  check(progressGate.remote(candidate,Collections.singletonMap(french,"x"),Collections.singletonMap("x",720),200000L).isEmpty());
-  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),1090001L).isEmpty());
-  candidate.eventId="1234";
-  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),200000L).isEmpty());
-  candidate.eventId="9876";candidate.serverHeights.put(french,720);
-  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),200000L).isEmpty());
   check(Feeds.same("Bayer 04 Leverkusen","Leverkusen")&&Feeds.same("Eintracht Frankfurt","Eintracht"));
   check(Feeds.same("Mainz","1. FSV Mainz 05")&&Feeds.same("Elversberg","SV Elversberg"));
-  String sampled=saved.replace("routes:", "videoHeights:{'"+Feeds.LIVE+ice+"':1080},routes:");
-  List<Feeds.Match> partialIndex=new ArrayList<>();partialIndex.add(candidate);
-  Feeds.sportsBackup(partialIndex,sampled,1420000L);
-  check(partialIndex.size()==2);
   String[] replay=new String[6];
   replay[5]="{updated:1000000,matches:[{league:'Germany. Bundesliga',country:'Germany',home:'Leverkusen',away:'Eintracht',id:'9876',stations:[],evidence:['LiveTV'],players:{one:'"+french+"'},videoHeights:{'"+french+"':1080},routes:{'"+french+"':'"+origin+"'}}]}";
   Feeds.Match guide=new Feeds.Match();
@@ -361,10 +337,23 @@ class Checks {
   for(int i=0;i<2;i++){
    LiveScan.merge(combinedRows,replay,1420000L);
    check(combinedRows.size()==1&&guide.eventId.equals("9876"));
-   check(progressGate.remote(guide,unavailable,Collections.emptyMap(),1420000L).containsValue(french));
+   check(guide.videoHeights.get(french)==1080);
+   check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
   }
+  progressGate.finish(french,french,true,true);
+  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,720),1420000L).isEmpty());
+  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,1080),1420000L).size()==1);
   guide.time="FT";
-  check(progressGate.remote(guide,unavailable,Collections.emptyMap(),1420000L).isEmpty());
+  check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
+  LiveScan.merge(combinedRows,replay,1420000L);
+  check(combinedRows.isEmpty());
+  progressGate.reset();
+  guide.time="60";
+  check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
+  guide.evidence.add("Son kontrol");
+  check(!LiveGate.eligible(guide,1420000L));
+  LiveScan.merge(combinedRows,replay,1420000L);
+  check(combinedRows.isEmpty());
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

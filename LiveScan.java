@@ -8,21 +8,13 @@ final class LiveScan {
  static final long PULSE_MS=10000;
  static final long INTERVAL_MS=90000;
  static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
- static List<Feeds.Match> preview(String[] pages,long now){
-  List<Feeds.Match> rows=new ArrayList<>();
-  merge(rows,pages,now);
-  // Include very recent station-only matches while independent indexes load.
-  if(pages[5]!=null)try{
-   org.json.JSONObject data=new org.json.JSONObject(pages[5]);
-   long age=now-data.getLong("updated");
-   if(age>=-120000&&age<=180000){
-    List<Feeds.Match> saved=new ArrayList<>();
-    Feeds.world(saved,pages[5],now);
-    saved.removeIf(m->m.checked.isEmpty()&&m.routes.isEmpty());
-    addNew(rows,saved,now);
-   }
-  }catch(Exception ignored){}
-  return rows;
+ // A feed snapshot may enrich a currently live fixture, never create one.
+ static void attachCurrent(List<Feeds.Match> rows,String catalog,long now){
+  rows.removeIf(m->!LiveGate.eligible(m,now));
+  if(catalog!=null&&!catalog.isEmpty()&&!rows.isEmpty()){
+   try{Feeds.attach(rows,catalog,now);}catch(Exception ignored){}
+  }
+  Competitions.filter(rows);
  }
  static void merge(List<Feeds.Match> rows,String[] pages,long now){
 
@@ -34,14 +26,7 @@ final class LiveScan {
     else Feeds.events(rows,page);
    }catch(RuntimeException ignored){}
   }
-  String saved=pages[5];
-  if(saved!=null&&!saved.isEmpty()){
-   try{
-    Feeds.sportsBackup(rows,saved,now);
-    Feeds.attach(rows,saved,now);
-   }catch(Exception ignored){}
-  }
-  Competitions.filter(rows);
+  attachCurrent(rows,pages[5],now);
   rows.sort(Comparator.<Feeds.Match>comparingInt(Competitions::priority).thenComparingInt(m->-m.evidence.size()));
  }
 

@@ -14,6 +14,11 @@ class Feeds {
   Map<String,String> stations=new LinkedHashMap<>(),checked=new LinkedHashMap<>();
   final Set<String> evidence=new LinkedHashSet<>();
   String report(){return evidence.isEmpty()?"Canlı etkinlik":String.join(" · ",evidence);}
+  boolean live(long now){
+   if(scheduled||evidence.isEmpty()||evidence.contains("Son kontrol"))return false;
+   if(start>0&&(start>now+300000L||now-start>14400000L))return false;
+   return time==null||!time.trim().matches("(?i)FT|NS|AET|AP|Finished|Ended|Final|Full Time|Postp.*|Canc.*|Aban.*|Susp.*|Delay.*");
+  }
   boolean scheduled;
   long start;
   String eventId="",competition="",sport="Futbol";
@@ -31,11 +36,9 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.serverHeights.putAll(serverHeights);m.measuredAt=measuredAt;m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   Map<String,String> alternatePages=new HashMap<>();
-  long measuredAt;
-  Map<String,Integer> serverHeights=new LinkedHashMap<>();
   Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
@@ -56,22 +59,6 @@ class Feeds {
  }
  static final Set<String> TR_TEAMS=new HashSet<>(Arrays.asList(("turkiye turkey fenerbahce galatasaray besiktas trabzonspor basaksehir samsunspor goztepe kasimpasa amedsportif bursaspor umraniyespor alanyaspor antalyaspor kayserispor konyaspor rizespor gaziantep eyupspor kocaelispor genclerbirligi sivasspor bodrumspor fatihkaragumruk istanbulspor").split(" ")));
  static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
- static void sportsBackup(List<Match> games,String raw,long now)throws Exception{
-  long age=now-new JSONObject(raw).getLong("updated");
-  if(age< -120000||age>600000)return;
-  List<Match> backup=new ArrayList<>();
-  world(backup,raw,now);
-  boolean partial=games.stream().anyMatch(m->m.evidence.contains("LiveTV"));
-  for(Match item:backup){
-   if(item.eventId.isEmpty()||!item.evidence.contains("LiveTV")||item.routes.isEmpty())continue;
-   // A partial index can be missing entire leagues. Keep recent sampled
-   // events even when another league responded successfully.
-   if(age>180000&&partial&&item.serverHeights.values().stream().noneMatch(h->h>=1080))continue;
-   boolean found=false;
-   for(Match current:games)if(current.eventId.equals(item.eventId)||current.sport.equals(item.sport)&&current.pair(item.home,item.away)){found=true;break;}
-   if(!found)games.add(item);
-  }
- }
  static int attach(List<Match> games,String raw,long now)throws Exception{
   return world(new ArrayList<>(games),raw,now,true);
  }
@@ -128,8 +115,6 @@ class Feeds {
      int measured=hints.optInt(link);
      if(measured>=120&&measured<=4320){
       m.videoHeights.put(link,measured);
-      m.serverHeights.put(link,measured);
-      m.measuredAt=root.getLong("updated");
      }
      JSONObject originals=row.optJSONObject("routes"),alternates=row.optJSONObject("alternatePages");
      if(measured>=1080&&originals!=null&&alternates!=null&&playerRedirect(originals.optString(link),alternates.optString(link)))

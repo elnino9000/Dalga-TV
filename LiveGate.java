@@ -6,42 +6,12 @@ import java.util.*;
 final class LiveGate {
  static final int MIN_HEIGHT=1080;
  static boolean fullHd(int h){return h>=MIN_HEIGHT;}
- // Server measurements are candidates only. Never add them to passed.
- LinkedHashMap<String,String> remote(Feeds.Match m,Map<String,String> resolved,Map<String,Integer> local,long now){
-  LinkedHashMap<String,String> choices=new LinkedHashMap<>();
-  long age=now-m.measuredAt;
-  if(m.measuredAt<=0||age< -120000||age>900000||!eligible(m,now)||m.evidence.contains("Son kontrol"))return choices;
-  for(Map.Entry<String,Integer> item:m.serverHeights.entrySet()){
-   String link=item.getKey(),media=resolved.get(link);
-   if(!fullHd(item.getValue())||!Feeds.supported(link)||!m.web.containsValue(link)||
-      !m.eventId.matches("[0-9]+")||!link.matches(".*[?&]eid="+m.eventId+"(&.*)?")||
-      !Feeds.playerPage(m.routes.getOrDefault(link,"")))continue;
-   if(media!=null&&(conflicts.contains(media)||local.containsKey(media)&&!fullHd(local.get(media))))continue;
-   choices.put("▶ "+item.getValue()+"p · Sunucu ölçümü · "+(choices.size()+1),link);
-  }
-  return Scout.order(choices,Collections.emptySet(),false);
- }
- enum State { CHECKING, QUEUED, LOW, FAILED, NONE }
- State status(Feeds.Match game,Map<String,String> options,Map<String,String> resolved,
-    Set<String> resolving,String probe,boolean fetching,Map<String,Integer> heights){
-  boolean waiting=false,failed=false,low=false;
-  for(String url:game.web.values()){
-   if(!Feeds.supported(url))continue;
-   if(resolving.contains(url))return State.CHECKING;
-   if(!resolved.containsKey(url))waiting=true;
-   else if(resolved.get(url).isEmpty())failed=true;
-  }
-  for(String url:options.values()){
-   if(url.equals(probe))return State.CHECKING;
-   if(conflicts.contains(url)){failed=true;continue;}
-   if(heights.containsKey(url)&&!fullHd(heights.get(url))){low=true;continue;}
-   if(!attempted.contains(url))waiting=true;
-   else if(!passed.containsKey(url))failed=true;
-  }
-  if(waiting)return State.QUEUED;
-  if(low)return State.LOW;
-  if(failed)return State.FAILED;
-  return fetching?State.CHECKING:State.NONE;
+ // Only measurements from this scan can make a live row playable.
+ LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
+  if(!eligible(game,now))return new LinkedHashMap<>();
+  LinkedHashMap<String,String> result=visible(candidates);
+  result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
+  return result;
  }
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
@@ -52,9 +22,7 @@ final class LiveGate {
    for(String url:new HashSet<>(row.values()))if(!seen.add(url))conflicts.add(url);
  }
  static boolean eligible(Feeds.Match game,long now){
-  if(game.scheduled||game.evidence.isEmpty())return false;
-  if(game.start>0&&(game.start>now+300000L||now-game.start>14400000L))return false;
-  return game.time==null||!game.time.trim().matches("(?i)FT|NS|AET|AP|Finished|Ended|Final|Full Time|Postp.*|Canc.*|Aban.*|Susp.*|Delay.*");
+  return game.live(now);
  }
  final Set<String> attempted=new HashSet<>();
  final Map<String,Long> lastAttempt=new HashMap<>();

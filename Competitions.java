@@ -76,10 +76,6 @@ final class Competitions {
   a.alias(b.home,b.away);a.left.addAll(b.left);a.right.addAll(b.right);
   a.evidence.addAll(b.evidence);a.stations.putAll(b.stations);
   append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);a.videoHeights.putAll(b.videoHeights);a.alternatePages.putAll(b.alternatePages);
-  if(b.measuredAt>0&&b.measuredAt>=a.measuredAt){
-   if(b.measuredAt>a.measuredAt)a.serverHeights.clear();
-   a.serverHeights.putAll(b.serverHeights);a.measuredAt=b.measuredAt;
-  }
   if(a.start==0)a.start=b.start;
   if(a.eventId.isEmpty())a.eventId=b.eventId;
   if(a.event.isEmpty())a.event=b.event;
