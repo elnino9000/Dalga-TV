@@ -177,7 +177,7 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0
+    "reachable": 4
   },
   {
     "name": "TRT Belgesel",
@@ -213,7 +213,7 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "TRT Avaz",
@@ -337,7 +337,7 @@
     "urls": [
       "https://ekoltv.com.tr/canli/index.m3u8"
     ],
-    "reachable": 1
+    "reachable": 0
   },
   {
     "name": "24 TV",
@@ -402,7 +402,7 @@
       "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
       "https://mumbai-edge.smartplaytv.in/TRTWorld/index.m3u8"
     ],
-    "reachable": 2
+    "reachable": 4
   },
   {
     "name": "TRT Arabi",
@@ -1393,7 +1393,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Al Iraqia Sport",
