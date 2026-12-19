@@ -16,7 +16,7 @@ final class Directory {
   countries.put("turkey","tr");countries.put("turkiye","tr");countries.put("greatbritain","gb");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
  }
  static String key(String name){
-  String n=Feeds.norm(name).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
+  String n=Feeds.norm(name.replaceFirst("(?i)^(EN|AR|FR):\\s*(?=beIN)","")).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
   n=n.replaceFirst("^beinsportshd([0-9]+)$","beinsports$1").replaceFirst("^beinsports([0-9]+)(turkey|turk|france)$","beinsports$1");
   if(n.equals("iribbaran"))return "barantv";
   if(n.equals("iribvarzesh"))return "varzeshtv";
@@ -67,6 +67,7 @@ final class Directory {
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){
+    l=l.split("#",2)[0];
     if(!name.isEmpty()){if(h>0)heights.put(l,h);add(name,code,id,l);}
     name="";
    }

@@ -322,6 +322,13 @@ public class Main extends Activity {
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
+    if(selectedGame!=null&&!stopped&&!LiveGate.fullHd(vh)){
+     int token=playId;
+     timer.post(()->{
+      if(token==playId&&!stopped&&selectedGame!=null&&!LiveGate.fullHd(vh))nextMatchSource();
+     });
+     return;
+    }
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
@@ -341,18 +348,21 @@ public class Main extends Activity {
   playId++;stopped=true;ready=false;paused=false;engine.stop();engine.clearMediaItems();pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
  }
  void qualityMenu(){
+  if(selectedGame!=null){
+   new AlertDialog.Builder(this).setTitle("Maç kalitesi · 1080p+")
+    .setMessage("En yüksek çözünürlük seçilir. Mobil veri kullanımı artabilir.")
+    .setPositiveButton("Kaynaklar",(d,i)->sources(selectedGame))
+    .setNegativeButton("Kapat",null).show();
+   return;
+  }
   String[] choices={"Otomatik · Uyarlanabilir","En yüksek · Daha fazla veri","En fazla 1080p","En fazla 720p","En fazla 480p"};
-  new AlertDialog.Builder(this).setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",selectedGame==null?0:1),(d,i)->{
+  new AlertDialog.Builder(this).setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",0),(d,i)->{
    prefs.edit().putInt("resolution",i).apply();configure(i);d.dismiss();
-  }).setNeutralButton(prefs.getBoolean("turkishFirst",false)?"Önce kalite":"Önce Türkçe",(d,i)->{
-   boolean tr=!prefs.getBoolean("turkishFirst",false);
-   prefs.edit().putBoolean("turkishFirst",tr).apply();cachedStreams.clear();refresh();
-   Toast.makeText(this,tr?"Sonraki seçimde Türkçe öncelikli":"Sonraki seçimde çözünürlük öncelikli",Toast.LENGTH_SHORT).show();
   }).show();
  }
  void configure(int i){
   int h=i==2?1080:i==3?720:i==4?480:Integer.MAX_VALUE;
-  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
+  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,selectedGame==null?0:LiveGate.MIN_HEIGHT).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
  void start(){
@@ -363,7 +373,7 @@ public class Main extends Activity {
   stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Auto");info.setText(label);reveal();refresh();
   int token=++playId;stopped=false;
-  configure(prefs.getInt("resolution",selectedGame==null?0:1));
+  configure(selectedGame==null?prefs.getInt("resolution",0):1);
   if(Feeds.supported(playing)){
    String link=playing;
    String route=selectedGame==null?"":selectedGame.routes.getOrDefault(link,"");
@@ -461,7 +471,7 @@ public class Main extends Activity {
    boolean busy=scanning||probe!=null||!resolving.isEmpty()||eventResults.size()<requestedEvents.size();
    String msg="Türkiye "+trCount+"    Dünya "+worldRows.size()+(busy?"    Yayınlar taranıyor…":"");
    if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
-   if(shown.isEmpty())msg=busy?"Yayın aranıyor · "+eventResults.size()+"/"+requestedEvents.size()+" maç tarandı":!q.isEmpty()?"Eşleşen yayın yok":available?(fixtures.isEmpty()?"Seçili liglerde canlı maç bulunamadı":resolved.isEmpty()?"Yayın adresi bulunamadı · Tarama sürecek":"Bu ağda görüntü alınamadı · Tarama sürecek"):"Kaynaklara erişilemedi · Yenile";
+   if(shown.isEmpty())msg=busy?"1080p+ aranıyor · "+eventResults.size()+"/"+requestedEvents.size()+" maç tarandı":!q.isEmpty()?"Eşleşen yayın yok":available?(fixtures.isEmpty()?"Seçili liglerde canlı maç bulunamadı":"1080p+ yayın bulunamadı · Tarama sürecek"):"Kaynaklara erişilemedi · Yenile";
    notice.setText(msg);
   }else{
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
@@ -521,10 +531,10 @@ public class Main extends Activity {
     // Media3 first-frame check instead of completing an unmeasured probe.
     if(height>0){
      if(estimate>0)bitrates.put(stream,estimate);
-     scan.measured(link,height);heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
+     scan.measured(link,height);heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,LiveGate.fullHd(height));
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
-    if(height>0)rememberSource(stream);
+    if(LiveGate.fullHd(height))rememberSource(stream);
     debounce();
    });
   });
@@ -584,7 +594,8 @@ public class Main extends Activity {
     check.setVolume(0);
     check.setTrackSelectionParameters(check.getTrackSelectionParameters().buildUpon()
       .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO,true)
-      .setForceLowestBitrate(true).build());
+      .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true)
+      .setMinVideoSize(0,LiveGate.MIN_HEIGHT).setForceHighestSupportedBitrate(true).build());
     check.setVideoSurface(surface);
     check.addListener(this);
     check.setMediaItem(MediaItem.fromUri(media));
@@ -596,17 +607,11 @@ public class Main extends Activity {
   void finish(boolean frame){
    if(probe!=this||ticket!=seq)return;
    if(frame&&check!=null){
-    int max=0,fps=0,kbps=0;
-    for(androidx.media3.common.Tracks.Group group:check.getCurrentTracks().getGroups()){
-     if(group.getType()!=androidx.media3.common.C.TRACK_TYPE_VIDEO)continue;
-     for(int i=0;i<group.length;i++)if(group.isTrackSupported(i)){
-      androidx.media3.common.Format f=group.getTrackFormat(i);
-      int rate=Math.max(0,Math.round(f.frameRate)),bits=Math.max(0,f.bitrate/1000);
-      if(f.height>max||f.height==max&&(rate>fps||rate==fps&&bits>kbps)){
-       max=f.height;fps=rate;kbps=bits;
-      }
-     }
-    }
+    androidx.media3.common.Format f=check.getVideoFormat();
+    int max=check.getVideoSize().height;
+    int fps=f==null?0:Math.max(0,Math.round(f.frameRate));
+    int kbps=f==null?0:Math.max(0,f.bitrate/1000);
+    frame=LiveGate.fullHd(max);
     if(max>0){
      heights.put(link,max);frameRates.put(link,fps);bitrates.put(link,kbps);
      for(Map.Entry<String,String> route:resolved.entrySet())if(link.equals(route.getValue()))scan.measured(route.getKey(),max);
@@ -630,6 +635,7 @@ public class Main extends Activity {
   LinkedHashMap<String,String> measured=new LinkedHashMap<>();
   for(Map.Entry<String,String> entry:visible.entrySet()){
    int h=heights.getOrDefault(entry.getValue(),0);
+   if(!LiveGate.fullHd(h))continue;
    String label=entry.getKey();
    int fps=frameRates.getOrDefault(entry.getValue(),0),rate=bitrates.getOrDefault(entry.getValue(),0);
    if(rate>0)label=Scout.RATE.matcher(label).replaceAll("").trim();
@@ -640,11 +646,11 @@ public class Main extends Activity {
   if(measured.isEmpty()){
    LinkedHashMap<String,String> prior=recent.options(m,System.currentTimeMillis());
    prior.values().removeIf(u->gate.conflicts.contains(u)||gate.attempted.contains(u)&&!gate.passed.containsKey(u)&&!(probe!=null&&probe.link.equals(u))||
-    Feeds.supported(u)&&(resolved.containsKey(u)&&resolved.get(u).isEmpty()||
+    Feeds.supported(u)&&(resolved.containsKey(u)&&(resolved.get(u).isEmpty()||heights.containsKey(resolved.get(u))&&!LiveGate.fullHd(heights.get(resolved.get(u))))||
     eventResults.containsKey(m.eventId)&&!eventResults.get(m.eventId).web.isEmpty()&&!m.web.containsValue(u)));
    return prior;
   }
-  return Scout.order(measured,domestic,prefs.getBoolean("turkishFirst",false));
+  return Scout.order(measured,domestic,false);
  }
  LinkedHashMap<String,String> candidates(Feeds.Match m){
   if(cachedStreams.containsKey(m))return cachedStreams.get(m);
@@ -671,7 +677,7 @@ public class Main extends Activity {
   int n=0;
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+(e.height>0?e.height+"p · ":"")+e.label+(e.iso.isEmpty()?"":" · "+e.iso.toUpperCase(Locale.ROOT))+" · "+(++n),e.url);
 
-  LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,prefs.getBoolean("turkishFirst",false));
+  LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,false);
   cachedStreams.put(m,ordered);return ordered;
  }
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();
@@ -694,7 +700,7 @@ public class Main extends Activity {
    if(opts.isEmpty())return;
    String name=opts.keySet().iterator().next(),next=playbackLink(current,opts.get(name));
    int h=heights.getOrDefault(opts.get(name),0);
-   if(next.equals(playing)||!LiveScan.upgrade(prefs.getInt("resolution",1),Math.max(vh,highestTried),h))return;
+   if(next.equals(playing)||!LiveScan.upgrade(1,Math.max(vh,highestTried),h))return;
    highestTried=h;
    matchQueue.addFirst(new String[]{label,playing});
    Toast.makeText(this,h+"p yayın bulundu",Toast.LENGTH_SHORT).show();
@@ -924,7 +930,7 @@ public class Main extends Activity {
       if(!url.equals(Feeds.INDEX))return;
       for(Feeds.Match game:combined){
        Feeds.Match old=eventResults.get(game.eventId);
-       if(old==null||game.event.isEmpty()||!direct(game).isEmpty())continue;
+       if(old==null||game.event.isEmpty()||direct(game).keySet().stream().anyMatch(k->Scout.height(k)>=2160))continue;
        if(fresh.stream().noneMatch(row->row.eventId.equals(game.eventId)))continue;
        for(String link:game.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
        requestedEvents.remove(game.eventId);eventResults.remove(game.eventId);

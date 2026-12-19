@@ -31,19 +31,18 @@ def probe(url,depth=0,stats=None):
         s=b.decode('utf-8-sig').strip()
         if not s.startswith('#EXTM3U') or '#EXT-X-ENDLIST' in s:return False,[]
         variants=[]
+        layers=[]
         for meta,path in re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',s):
             size=re.search(r'RESOLUTION=\d+x(\d+)',meta)
+            layers.append((int(size[1]) if size else 0,urljoin(base,path.strip())))
+            # A separate audio group requires the master playlist for playback.
             if size and 'AUDIO=' not in meta:
                 variants.append((int(size[1]),urljoin(base,path.strip())))
         if '#EXT-X-STREAM-INF:' in s and depth<2:
-            paths=[v for _,v in sorted(variants,reverse=True)] or [urljoin(base,v.strip()) for v in re.findall(r'#EXT-X-STREAM-INF:[^\n]+\n([^\n]+)',s)]
-            for v in paths[:3]:
+            for height,v in sorted(layers,reverse=True)[:3]:
                 if probe(v,depth+1)[0]:
-                    if stats is not None:
-                        for meta,path in re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',s):
-                            size=re.search(r'RESOLUTION=\d+x(\d+)',meta)
-                            if size and urljoin(base,path.strip())==v:
-                                stats['height']=int(size[1])
+                    if stats is not None and height:
+                        stats['height']=height
                     return True,[item for _,item in sorted(variants,reverse=True) if stable(item) and item.startswith('https://')]
             return False,[]
         segments=[l.strip() for l in s.splitlines() if l.strip() and not l.startswith('#')]

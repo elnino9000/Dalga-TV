@@ -16,6 +16,15 @@ class TestCheck(unittest.TestCase):
             self.assertEqual(stats,{'height':720})
             data['https://tv.example/tv/sample.ts']=b'not a video'
             self.assertFalse(check.probe(fresh)[0])
+    def test_separate_audio(self):
+        base='https://tv.example/'
+        data={'master.m3u8':b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\nsd.m3u8\n#EXT-X-STREAM-INF:RESOLUTION=2560x1440,AUDIO="tr"\nhd.m3u8',
+              'hd.m3u8':b'#EXTM3U\n#EXTINF:4,\nvideo.ts','video.ts':(b'G'+b'0'*187)*6}
+        stats={}
+        with patch.object(check,'read',side_effect=lambda url,*args:(url,data[url[len(base):]])):
+            self.assertEqual(check.probe(base+'master.m3u8',stats=stats),(True,[base+'sd.m3u8']))
+        self.assertEqual(stats,{'height':1440})
+
     def test_safety(self):
         self.assertFalse(check.stable('https://example.org/channel.m3u8?token=temporary'))
         with self.assertRaises(ValueError):check.safe("https://127.0.0.1/file")

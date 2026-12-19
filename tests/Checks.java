@@ -45,6 +45,11 @@ class Checks {
   testMatch.stations.clear();testMatch.stations.put("beIN Sports 2 · France","");
   check(Feeds.sportOptions(testMatch,sports).isEmpty());
   check(!Feeds.validSport("http://edge01.cdn.omxx.net.example/a.m3u8"));
+  testMatch.stations.clear();testMatch.stations.put("AR: beIN SPORTS 4 HD · Qatar","");
+  check(Feeds.sportOptions(testMatch,sports).size()==1);
+  check(Feeds.sportOptions(testMatch,sports).values().iterator().next().contains("/qa/"));
+  testMatch.stations.clear();
+  check(!LiveGate.fullHd(720)&&!LiveGate.fullHd(0)&&LiveGate.fullHd(1080)&&LiveGate.fullHd(2160));
   testMatch.eventId="749001559";
   check(Feeds.sportOptions(testMatch,sports).size()==1);
   String playlist="#EXTINF:-1 tvg-id=\"TV1.tr@HD\",TV1\nhttps://sample.example/a.m3u8\n";
@@ -82,7 +87,7 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==21&&registry.catalogs.size()==8);
+  check(registry.guides.size()==21&&registry.catalogs.size()==12&&new HashSet<>(registry.catalogs).size()==12);
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
@@ -253,7 +258,7 @@ class Checks {
   RecentLive reopened=new RecentLive();reopened.read(persisted,202000L);
   check(reopened.restore(202000L).size()==1);
   Feeds.Match returned=reopened.restore(202000L).get(0);
-  check(reopened.options(returned,202000L).size()==2&&returned.web.containsValue(altLink));
+  check(reopened.options(returned,202000L).size()==1&&returned.web.containsValue(altLink));
   reopened.remember(returned,known,289000L);
   check(reopened.restore(290000L).isEmpty()&&reopened.restore(199999L).isEmpty());
   watched.time="FT";check(history.options(watched,203000L).isEmpty());

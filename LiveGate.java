@@ -4,6 +4,8 @@ import java.util.*;
 
 // One refresh generation. A URL shared by several listings is probed only once.
 final class LiveGate {
+ static final int MIN_HEIGHT=1080;
+ static boolean fullHd(int h){return h>=MIN_HEIGHT;}
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
  void index(List<? extends Map<String,String>> rows){
@@ -52,7 +54,7 @@ final class LiveGate {
    for(String media:visible(row).values())playing=Math.max(playing,heights.getOrDefault(media,0));
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
-    if(conflicts.contains(url)||attempted.contains(url))continue;
+    if(conflicts.contains(url)||attempted.contains(url)||heights.containsKey(url)&&!fullHd(heights.get(url)))continue;
     int h=Scout.height(entry.getKey());
     if(h>=1080&&h>playing&&h>highest){upgrade=url;highest=h;}
    }
@@ -63,7 +65,7 @@ final class LiveGate {
    for(Map<String,String> row:rows){
     if(visible(row).isEmpty()==backup)continue;
     for(String url:row.values()){
-     if(conflicts.contains(url)||attempted.contains(url))continue;
+     if(conflicts.contains(url)||attempted.contains(url)||heights.containsKey(url)&&!fullHd(heights.get(url)))continue;
      long age=lastAttempt.getOrDefault(url,0L);
      if(age<oldest){oldest=age;best=url;}
      if(oldest==0)break;

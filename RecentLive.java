@@ -24,7 +24,7 @@ final class RecentLive {
   try{
    JSONArray options=new JSONArray();
    for(Map.Entry<String,String> entry:links.entrySet()){
-    if(!safe(entry.getValue(),m.eventId))continue;
+    if(!LiveGate.fullHd(Scout.height(entry.getKey()))||!safe(entry.getValue(),m.eventId))continue;
     options.put(new JSONArray().put(entry.getKey()).put(entry.getValue()));
     if(options.length()==5)break;
    }
@@ -67,7 +67,7 @@ final class RecentLive {
   for(int i=0;i<pairs.length();i++){
    JSONArray pair=pairs.optJSONArray(i);if(pair==null)continue;
    String url=pair.optString(1);
-   if(safe(url,m.eventId))result.put(pair.optString(0),url);
+   if(LiveGate.fullHd(Scout.height(pair.optString(0)))&&safe(url,m.eventId))result.put(pair.optString(0),url);
   }
   return result;
  }

@@ -475,15 +475,16 @@ class Feeds {
    String url=row.optString("url"),name=row.optString("name");
    if(!validSport(url)||name.isEmpty()||result.containsValue(url))continue;
    boolean matches=!game.eventId.isEmpty()&&game.eventId.equals(row.optString("event"));
+   String region=row.optString("region","tr");
    for(String station:game.stations.keySet()){
     String[] parts=station.split(" · ",2);
-    String channel=norm(parts[0]);
-    if(parts.length>1&&!norm(parts[1]).matches("turkey|turkiye"))continue;
-    if(parts.length==1&&!game.turkish()&&!channel.endsWith("turkey"))continue;
-    if(channel.replaceFirst("(turkey|turkiye|turk)$","").equals(norm(name)))matches=true;
+    if(parts.length>1){
+     if(!region.equals(Directory.countries.get(norm(parts[1]))))continue;
+    }else if(!region.equals("tr")||(!game.turkish()&&!norm(parts[0]).endsWith("turkey")))continue;
+    if(Directory.key(parts[0]).equals(Directory.key(name)))matches=true;
    }
    int h=row.optInt("height");
-   if(matches&&h>=1080&&h<=4320)result.put("▶ "+h+"p · TR · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS"),url);
+   if(matches&&h>=1080&&h<=4320)result.put("▶ "+h+"p · "+region.toUpperCase(Locale.ROOT)+" · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS"),url);
   }
   return result;
  }
