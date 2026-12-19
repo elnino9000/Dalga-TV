@@ -555,7 +555,12 @@ class Feeds {
     if(Directory.key(parts[0]).equals(Directory.key(name)))matches=true;
    }
    int h=row.optInt("height");
-   if(matches&&h>=1080&&h<=4320)result.put("▶ "+h+"p · "+region.toUpperCase(Locale.ROOT)+" · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS"),url);
+   if(matches&&h>=1080&&h<=4320){
+    String title="▶ "+h+"p · "+region.toUpperCase(Locale.ROOT)+" · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS");
+    String label=title;
+    for(int n=2;result.containsKey(label);n++)label=title+" · "+n;
+    result.put(label,url);
+   }
   }
   return result;
  }
@@ -868,6 +873,12 @@ class Feeds {
     }
    }catch(Exception ignored){}
   }
+ }
+ static List<String[]> mergeLists(List<String[]> prior,List<String[]> incoming){
+  Map<String,String[]> rows=new LinkedHashMap<>();
+  for(String[] row:prior)rows.put(row[1],row);
+  for(String[] row:incoming)rows.put(row[1],row);
+  return new ArrayList<>(rows.values());
  }
  static List<String[]> playlist(String raw){
   List<String[]> links=new ArrayList<>();String name="",id="";

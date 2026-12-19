@@ -4,6 +4,16 @@ import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
+  String baseUri="http://edge01.cdn.omxx.net/live/index.fmp4.m3u8";
+  String sampleBody="#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.fmp4\n#EXTINF:6,\nb.fmp4\n#EXTINF:6,\nc.fmp4\n#EXTINF:6,\nd.fmp4\n";
+  List<String> parts=LiveWindow.parse(baseUri,sampleBody);
+  check(parts.size()==4&&LiveWindow.after(parts,parts.get(0)).equals(parts.subList(1,3)));
+  check(LiveWindow.after(parts,parts.get(3)).isEmpty()&&LiveWindow.after(parts,"missing").isEmpty());
+  for(String suffix:new String[]{"#EXT-X-KEY:METHOD=AES-128","#EXT-X-ENDLIST","#EXT-X-BYTERANGE:1","#EXT-X-DISCONTINUITY"})
+   check(LiveWindow.parse(baseUri,sampleBody+suffix).isEmpty());
+  check(LiveWindow.parse(baseUri,sampleBody.replace("b.fmp4","http://example.org/b.fmp4")).isEmpty());
+  List<String[]> merged=Feeds.mergeLists(Feeds.playlist("#EXTINF:-1,A\nhttps://test.org/a.m3u8"),Feeds.playlist("#EXTINF:-1,B\nhttps://test.org/a.m3u8\n#EXTINF:-1,C\nhttps://test.org/c.mpd"));
+  check(merged.size()==2&&merged.get(0)[0].equals("B"));
   Catalog c=new Catalog(new String(Files.readAllBytes(Paths.get("channels.json")),"UTF-8"));
   check(c.rows.size()>=120);
   for(String[] row:c.rows){

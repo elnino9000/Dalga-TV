@@ -25,6 +25,7 @@ final class Directory {
  static String key(String name){
   String n=Feeds.norm(name.replaceFirst("(?i)^(EN|AR|FR):\\s*(?=beIN)","")).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
   n=n.replaceFirst("^beinsportshd([0-9]+)$","beinsports$1").replaceFirst("^beinsports([0-9]+)(turkey|turk|france)$","beinsports$1");
+  if(n.equals("beinsportsxtraespanol"))return "beinsportsxtraenespanol";
   if(n.equals("iribbaran"))return "barantv";
   if(n.equals("iribvarzesh"))return "varzeshtv";
   if(n.equals("trtsporyildiz"))return "trtspor2";
