@@ -797,3 +797,8 @@
 /competitions/international/ofc-womens-nations-cup/
 /competitions/new-zealand/premiership/
 /competitions/new-zealand/womens-national-league/
+/competitions/belgium/challenger-pro-league/
+/competitions/holland/eerste-divisie/
+/competitions/holland/eredivisie/
+/competitions/spain/laliga-2/
+/competitions/spain/laliga/
