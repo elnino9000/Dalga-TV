@@ -54,3 +54,25 @@ class TestBein(unittest.TestCase):
         self.assertEqual(len({r['group'] for r in rows}),2)
         self.assertFalse(rows[1]['matchOnly'])
         self.assertNotEqual(rows[0]['group'],rows[-1]['group'])
+
+    def test_dynamic_catalogs(self):
+        from tools import catalog_discovery as discovery
+        repo = dict(full_name='sports/sample',private=False)
+        self.assertTrue(discovery.feed(repo,'tr/list.m3u'))
+        self.assertIsNone(discovery.feed(dict(repo,private=True),'list.m3u'))
+        for name in ('../list.m3u','a.m3u?token=x','a.py','a//list.m3u'):
+            self.assertIsNone(discovery.feed(repo,name))
+        previous={'old':1,'offline':5,'active':2}
+        observed={'old':set(),'offline':set(),'active':{'a'},'same':{'a'},'fixed':{'b'},'fresh':{'c'}}
+        self.assertEqual(discovery.choose(previous,observed,{'b'},8),{'active':8,'offline':5,'fresh':8})
+
+    def test_public_repository_fallback(self):
+        from tools import catalog_discovery as discovery
+        def mock_api(endpoint):
+            if endpoint.startswith('search/code'):
+                return {}
+            if endpoint.startswith('search/repositories'):
+                return {'items':[dict(private=False,full_name='test/test')]}
+            return {'tree':[dict(path='sample.m3u',size=1234,type='blob')]}
+        with patch.object(discovery,'api',side_effect=mock_api):
+            self.assertEqual(len(discovery.search(0)),1)

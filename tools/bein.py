@@ -194,9 +194,11 @@ def config():
     return json.loads(Path('tools/bein_sources.json').read_text())
 
 
-def catalogs():
+def catalogs(dynamic=True):
+    state = Path("tools/bein_dynamic.json")
+    extra = json.loads(state.read_text()) if dynamic and state.exists() else {}
     feeds = json.loads(Path('assets/sources.json').read_text())['catalogs']
-    return sorted(set(CATALOGS).union(config()["feeds"]).union(x for x in feeds if x.startswith('https://')))
+    return sorted(set(CATALOGS).union(extra).union(config()["feeds"]).union(x for x in feeds if x.startswith('https://')))
 
 
 def main():

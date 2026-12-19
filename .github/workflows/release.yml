@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
     branches: [main]
-    paths-ignore: ['bein.json', 'sports.m3u', 'channels.json', 'live.json', 'tools/World.java', '.github/workflows/world.yml', 'README.md']
+    paths-ignore: ['tools/bein_dynamic.json', 'bein.json', 'sports.m3u', 'channels.json', 'live.json', 'tools/World.java', '.github/workflows/world.yml', 'README.md']
 permissions:
   contents: write
 jobs:
