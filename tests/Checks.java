@@ -63,6 +63,17 @@ class Checks {
   check(Feeds.embed("<iframe src='https://ads.example/test'></iframe><iframe src='https://aliez.click/tv/news.php'></iframe>").equals("https://aliez.click/tv/news.php"));
   check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
   org.json.JSONObject sports=new org.json.JSONObject(new String(Files.readAllBytes(Paths.get("events.json")),"UTF-8"));
+  List<String> fixedTr=Catalog.fixed(sports,Collections.emptyList());
+  check(!fixedTr.isEmpty()&&fixedTr.size()<=5);
+  List<String[]> extras=new ArrayList<>();
+  extras.add(new String[]{"beIN Sports 1 France","https://example.org/fr.m3u8"});
+  extras.add(new String[]{"beIN Sports XTRA","https://example.org/xtra.m3u8"});
+  check(Catalog.fixed(sports,extras).equals(fixedTr));
+  for(int k=0;k<7;k++)extras.add(new String[]{"TR | beIN Sports 1 HD","https://example.org/"+k+".m3u8"});
+  check(Catalog.fixed(sports,extras).size()==5);
+  extras.add(new String[]{"beIN Sports 1 TR","https://example.org/0.m3u8?second"});
+  check(Catalog.fixed(new org.json.JSONObject(),extras.subList(2,3)).size()==1);
+  check(Catalog.fixed(new org.json.JSONObject(),Arrays.asList(extras.get(2),extras.get(9))).size()==1);
   org.json.JSONArray direct=sports.getJSONArray("sports");
   Set<String> uniqueUrls=new HashSet<>();
   for(int i=0;i<direct.length();i++){

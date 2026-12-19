@@ -65,7 +65,7 @@ public class Main extends Activity {
   int id=Integer.parseInt(shown.get(pos)[3]);
   if(!sports){
    if(!menu)play(id);
-   else{String key="fav"+id;prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();refresh();}
+   else{String key=favoriteKey(id);prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();refresh();}
    return;
   }
   Feeds.Match game=fixtures.get(id);Map<String,String> opts=direct(game);
@@ -158,10 +158,10 @@ public class Main extends Activity {
      if(!tv){more.setContentDescription("Yayın kaynakları");more.setOnClickListener(v->sources(game));}
      actions.addView(more,dp(90),dp(42));card.addView(actions);
     }else{
-     card.addView(text(id==active?"▶":String.format(Locale.US,"%02d",id+1),14,mint),dp(52),dp(56));
+     card.addView(text(id==active?"▶":row.length>4?row[4]:String.format(Locale.US,"%02d",id+1),14,mint),dp(52),dp(56));
      LinearLayout col=line(true);TextView n=text(row[0],17,Color.WHITE);n.setSingleLine();n.setEllipsize(TextUtils.TruncateAt.END);
-     col.addView(n);col.addView(text(row[1],12,gray));flex(card,col,62);
-     TextView fav=text(prefs.getBoolean("fav"+id,false)?"★":"☆",25,mint);fav.setGravity(Gravity.CENTER);
+     col.addView(n);col.addView(text(row.length>4?"Spor · 1080p+ · "+(row[2].startsWith("http:")?"HTTP":"HTTPS"):row[1],12,gray));flex(card,col,62);
+     TextView fav=text(prefs.getBoolean(favoriteKey(id),false)?"★":"☆",25,mint);fav.setGravity(Gravity.CENTER);
      if(!tv)fav.setOnClickListener(v->launchRow(i,true));card.addView(fav,dp(56),dp(56));
     }
     wrap.addView(card,-1,-2);
@@ -219,10 +219,36 @@ public class Main extends Activity {
   emptyMatches=text("",15,gray);emptyMatches.setGravity(Gravity.CENTER);
   emptyMatches.setVisibility(View.GONE);controls.addView(emptyMatches,new LinearLayout.LayoutParams(-1,0,1));
   installList();
-  tab(true);resize();loadPersonal(null,false);loadCatalog();if(tv)football.requestFocus();
+  tab(true);resize();loadPersonal(null,false);loadCatalog();loadFixed();if(tv)football.requestFocus();
  }
  Map<String,List<String>> backups=new HashMap<>();
  String catalogStatus="Liste indiriliyor…";
+ JSONObject tvRules=new JSONObject();
+ List<String> fixedUrls=new ArrayList<>();
+ boolean fixedPlaying;
+ String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[4]:"fav"+id;}
+ void loadFixed(){
+  try{tvRules=new JSONObject(prefs.getString("tvRules","{}"));rebuildFixed();}catch(Exception ignored){}
+  new Thread(()->{
+   try{
+    JSONObject data=new JSONObject(Feeds.get(Feeds.RULES));
+    if(!data.has("sports"))return;
+    JSONObject saved=new JSONObject().put("sports",data.getJSONArray("sports"));
+    runOnUiThread(()->{if(isDestroyed())return;tvRules=saved;prefs.edit().putString("tvRules",saved.toString()).apply();rebuildFixed();refresh();});
+   }catch(Exception ignored){}
+  }).start();
+ }
+ void rebuildFixed(){
+  all.removeIf(row->row.length>4);
+  fixedUrls=Catalog.fixed(tvRules,personal);
+  if(fixedPlaying)active=-1;
+  for(int i=0;i<fixedUrls.size();i++){
+   String letter=String.valueOf((char)('A'+i)),url=fixedUrls.get(i);
+   if(fixedPlaying&&url.equals(playing))active=all.size();
+   all.add(new String[]{Catalog.TR1+" · "+letter,"Spor",url,""+all.size(),letter});
+  }
+ }
+ boolean fullHdOnly(){return fixedPlaying||selectedGame!=null;}
  void applyCatalog(Catalog cat,String status){
   runOnUiThread(()->{if(isDestroyed())return;
    all=cat.rows;intl=cat.international;backups=cat.backups;catalogStatus=status;
@@ -230,6 +256,7 @@ public class Main extends Activity {
    for(String[] row:all)for(String link:backups.get(row[2])){index(row[0],link);domestic.add(link);}
    for(String row:intl){String[] fields=row.split("\t",2);index(fields[0],fields[1]);}
    cachedStreams.clear();
+   rebuildFixed();
    if(active>=0){active=-1;for(String[] row:all)if(row[0].equals(label))active=Integer.parseInt(row[3]);}
    refresh();
   });
@@ -349,12 +376,12 @@ public class Main extends Activity {
  void setupPlayer(){
 
   aspect=prefs.getInt("aspect",0);video=new ScreenVideo();player.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-  again=button("▶  İlk kanalı aç",v->{if(playing==null)play(0);else start();});
+  again=button("▶  İlk kanalı aç",v->{if(playing==null)play(fixedUrls.isEmpty()?0:all.size()-fixedUrls.size());else start();});
   player.addView(again,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
   strip=line(false);
   strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00000000,0x78000000,0xb8000000}));
   pause=new Icon("pause","Duraklat veya oynat",v->{
-   if(stopped){if(playing==null)play(0);else start();return;}
+   if(stopped){if(playing==null)play(fixedUrls.isEmpty()?0:all.size()-fixedUrls.size());else start();return;}
    if(!ready)return;
    if(paused){engine.play();paused=false;}else{engine.pause();paused=true;}
    reveal();
@@ -397,10 +424,10 @@ public class Main extends Activity {
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
-    if(selectedGame!=null&&!stopped&&!LiveGate.fullHd(vh)){
+    if(fullHdOnly()&&!stopped&&!LiveGate.fullHd(vh)){
      int token=playId;
      timer.post(()->{
-      if(token==playId&&!stopped&&selectedGame!=null&&!LiveGate.fullHd(vh)){playbackFrame();nextMatchSource();}
+      if(token==playId&&!stopped&&fullHdOnly()&&!LiveGate.fullHd(vh)){playbackFrame();nextMatchSource();}
      });
      return;
     }
@@ -435,7 +462,7 @@ public class Main extends Activity {
   engine.addListener(playbackListener);
   if(PlaybackService.active&&engine.getCurrentMediaItem()!=null){
    stopped=false;paused=!engine.getPlayWhenReady();ready=engine.getPlaybackState()==Player.STATE_READY;
-   label=PlaybackService.title;info.setText(label);again.setVisibility(View.GONE);
+   label=PlaybackService.title;fixedPlaying=label.startsWith(Catalog.TR1+" · ");info.setText(label);again.setVisibility(View.GONE);
    if(engine.getCurrentMediaItem().localConfiguration!=null)
     playing=preparedStream=engine.getCurrentMediaItem().localConfiguration.uri.toString();
   }
@@ -444,6 +471,9 @@ public class Main extends Activity {
   stoppedUi();engine.stop();engine.clearMediaItems();PlaybackService.end(this);
  }
  void qualityMenu(){
+  if(fixedPlaying){
+   new AlertDialog.Builder(this).setTitle(Catalog.TR1).setMessage("Bu kanalda yalnızca 1080p ve üzeri görüntü kabul edilir.").setPositiveButton("Tamam",null).show();return;
+  }
   if(selectedGame!=null){
    new AlertDialog.Builder(this).setTitle("Maç kalitesi · 1080p+")
     .setMessage("Bağlantı hızına göre 1080p ve üzeri seçenekler arasında geçiş yapılır. Mobil veri kullanımı artabilir.")
@@ -458,7 +488,7 @@ public class Main extends Activity {
  }
  void configure(int i){
   int h=i==2?1080:i==3?720:i==4?480:Integer.MAX_VALUE;
-  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,selectedGame==null?0:LiveGate.MIN_HEIGHT).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
+  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,fullHdOnly()?LiveGate.MIN_HEIGHT:0).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
  void start(){
@@ -469,9 +499,9 @@ public class Main extends Activity {
   quiet();stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Auto");info.setText(label);reveal();
   int token=++playId;stopped=false;preparedStream="";reused=false;
-  configure(selectedGame==null?prefs.getInt("resolution",0):0);
-  if(foreground)PlaybackService.begin(this,selectedGame==null?label:selectedGame.name(),selectedGame!=null&&playing.startsWith("http:")&&Feeds.validSport(playing));
-  else if(PlaybackService.ahead!=null)PlaybackService.ahead.reset(selectedGame!=null&&playing.startsWith("http:")&&Feeds.validSport(playing));
+  configure(fullHdOnly()?0:prefs.getInt("resolution",0));
+  if(foreground)PlaybackService.begin(this,selectedGame==null?label:selectedGame.name(),fullHdOnly()&&playing.startsWith("http:")&&Feeds.validSport(playing));
+  else if(PlaybackService.ahead!=null)PlaybackService.ahead.reset(fullHdOnly()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   if(Feeds.supported(playing)){
    String link=playing;
    String cached=resolved.get(link);
@@ -502,7 +532,7 @@ public class Main extends Activity {
  void prepareStream(String stream,int token){
   preparedStream=stream;
   MediaItem.Builder media=new MediaItem.Builder().setUri(stream);
-  if(selectedGame!=null)media.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
+  if(fullHdOnly())media.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
     .setTargetOffsetMs(19000).setMinPlaybackSpeed(0.98f).setMaxPlaybackSpeed(1.01f).build());
   engine.setMediaItem(media.build());engine.prepare();engine.play();
   timer.postDelayed(()->{if(token==playId&&!stopped&&!paused&&!ready&&engine.getPlaybackState()!=Player.STATE_READY)nextMatchSource();},30000);
@@ -510,7 +540,12 @@ public class Main extends Activity {
  void play(int i){
   if(i<0||i>=all.size()){Toast.makeText(this,catalogStatus,0).show();return;}
   matchQueue.clear();selectedGame=null;active=i;label=all.get(i)[0];playing=all.get(i)[2];
-  for(String url:backups.getOrDefault(playing,Collections.emptyList()))if(!playing.equals(url))matchQueue.add(new String[]{label,url});
+  fixedPlaying=all.get(i).length>4;
+  if(fixedPlaying){
+   automatic=true;
+   for(int j=0;j<fixedUrls.size();j++)if(!playing.equals(fixedUrls.get(j)))
+    matchQueue.add(new String[]{Catalog.TR1+" · "+(char)('A'+j),fixedUrls.get(j)});
+  }else for(String url:backups.getOrDefault(playing,Collections.emptyList()))if(!playing.equals(url))matchQueue.add(new String[]{label,url});
   start();
  }
  void toggle(){
@@ -578,7 +613,8 @@ public class Main extends Activity {
    }
   }else{
    notice.setVisibility(View.VISIBLE);
-   for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
+   for(String[] a:all)if((!only||prefs.getBoolean(favoriteKey(Integer.parseInt(a[3])),false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
+   shown.sort((a,b)->Integer.compare(b.length,a.length));
    notice.setText(shown.size()+" kanal · "+(filter.isEmpty()?catalogStatus:filter));
   }
   boolean empty=sports&&shown.isEmpty();
@@ -888,7 +924,7 @@ public class Main extends Activity {
   }
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
-  selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
+  fixedPlaying=false;selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
   Set<String> seen=new HashSet<>();seen.add(options.get(name));
   for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
   playSource(name,playbackLink(game,options.get(name)));
@@ -924,6 +960,7 @@ public class Main extends Activity {
   if(selectedGame!=null)info.setText("Kaynaklar yanıt vermedi · Yenile veya başka bir kaynak seç");
  }
  void playSource(String name,String url){
+  if(fixedPlaying)active=fixedUrls.contains(url)?all.size()-fixedUrls.size()+fixedUrls.indexOf(url):-1;
   if(selectedGame!=null)active=-1;label=name;playing=url;start();
  }
  void enrich(List<Feeds.Match> rows,int ticket,boolean complete){
@@ -968,7 +1005,7 @@ public class Main extends Activity {
  void chooseList(){
   new AlertDialog.Builder(this).setTitle("Listeler · "+personal.size()+" yayın")
    .setItems(new String[]{"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"},(d,i)->{
-    if(i==2){personal.clear();cachedStreams.clear();deleteFile("local.m3u");refresh();return;}
+    if(i==2){personal.clear();rebuildFixed();cachedStreams.clear();deleteFile("local.m3u");refresh();return;}
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     try{startActivityForResult(pick,73+i);}catch(Exception ignored){Toast.makeText(this,"Dosya yöneticisi açılamadı",0).show();}
    }).setNegativeButton("Vazgeç",null).show();
@@ -1001,7 +1038,7 @@ public class Main extends Activity {
       file.finishWrite(output);
      }catch(Exception error){file.failWrite(output);throw error;}
     }
-    runOnUiThread(()->{personal=entries;cachedStreams.clear();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
+    runOnUiThread(()->{personal=entries;rebuildFixed();cachedStreams.clear();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
    }catch(Exception e){if(uri!=null)runOnUiThread(()->Toast.makeText(this,"Geçerli HLS, DASH veya JSON listesi bulunamadı · En çok 5 MB",1).show());}
   }).start();
  }

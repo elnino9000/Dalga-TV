@@ -25,6 +25,26 @@ final class Catalog {
   }
   if(rows.isEmpty())throw new IllegalArgumentException();
  }
+ static final String TR1="beIN Sports 1 TR";
+ static List<String> fixed(JSONObject rules,List<String[]> local){
+  Map<String,String> unique=new LinkedHashMap<>();
+  JSONArray items=rules.optJSONArray("sports");
+  if(items!=null)for(int i=0;i<items.length();i++){
+   JSONObject r=items.optJSONObject(i);
+   if(r==null||!r.optBoolean("fixedTV")||!r.optString("region","tr").equals("tr")||
+      !r.optString("name").equalsIgnoreCase("beIN Sports 1")||r.optInt("height")<1080)continue;
+   String url=r.optString("url");
+   if(Feeds.validSport(url))addFixed(unique,url);
+  }
+  for(String[] row:local){
+   String name=Feeds.norm(row[0]).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
+   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))addFixed(unique,row[1]);
+  }
+  return new ArrayList<>(unique.values());
+ }
+ private static void addFixed(Map<String,String> urls,String url){
+  if(urls.size()<5)urls.putIfAbsent(url.split("[?#]",2)[0],url);
+ }
  static String fallback(String playlist)throws Exception{
   Map<String,JSONArray> names=new LinkedHashMap<>();
   for(String[] row:Feeds.playlist(playlist)){
