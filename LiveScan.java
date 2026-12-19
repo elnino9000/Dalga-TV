@@ -58,7 +58,7 @@ final class LiveScan {
   return changed;
  }
  static int signals(Feeds.Match m){
-  return m.stations.size()+m.web.size()+m.checked.size()+m.evidence.size()+m.routes.size()+m.videoHeights.size()+m.alternatePages.size()+
+  return m.airIds.size()+m.stations.size()+m.web.size()+m.checked.size()+m.evidence.size()+m.routes.size()+m.videoHeights.size()+m.alternatePages.size()+
     (m.event.isEmpty()?0:1)+(m.eventId.isEmpty()?0:1)+(m.url.isEmpty()?0:1)+(m.start>0?1:0);
  }
  static List<Feeds.Match> incoming(String url,String html,List<String> leagues,long now)throws Exception{
@@ -92,12 +92,34 @@ final class LiveScan {
   if(!current.isEmpty()){previous.clear();previous.putAll(current);current.clear();}
   if(last.size()>4000)last.clear();
  }
+ // Alternate between untested providers using actual measurements, never
+ // treating a provider's earlier successes as proof of this link's quality.
+ static String provider(String url){
+  int start=url.indexOf("?t=");
+  if(start<0)return "";
+  int end=url.indexOf('&',start);
+  return url.substring(start+3,end<0?url.length():end);
+ }
+ static int affinity(Map<String,int[]> history,String url){
+  int[] counts=history.get(provider(url));
+  if(counts==null||counts[0]<3)return 0;
+  return 50-100*counts[1]/counts[0];
+ }
  Map<String,String> batch(List<Feeds.Match> games,Set<String> done,Set<String> running,int slots,long now){
   Map<String,String> pending=new LinkedHashMap<>();
   if(slots<=0)return pending;
   List<List<String>> choices=new ArrayList<>();
   Map<String,Integer> tried=new HashMap<>(),priority=new HashMap<>(),verified=new HashMap<>();
   Map<String,String> routes=new HashMap<>();
+  Map<String,int[]> history=new HashMap<>();
+  Map<String,Integer> observations=new HashMap<>(previous);
+  for(Feeds.Match game:games)observations.putAll(game.videoHeights);
+  observations.putAll(current);
+  observations.forEach((url,h)->{
+   if(h<=0||!Feeds.supported(url))return;
+   int[] counts=history.computeIfAbsent(provider(url),k->new int[2]);
+   counts[0]++;if(LiveGate.fullHd(h))counts[1]++;
+  });
   for(Feeds.Match game:games){
    if(game.web.isEmpty()||!LiveGate.eligible(game,now))continue;
    int count=0;
@@ -121,13 +143,14 @@ final class LiveScan {
    links.sort(Comparator.<String>comparingInt(k->countForRanking(verified.get(k)))
      .thenComparingInt(k->countForRanking(sizes.get(k)))
      .thenComparingInt(k->last.containsKey(k)?1:0)
+     .thenComparingInt(k->affinity(history,k))
      .thenComparingInt(k->routes.containsKey(k)?0:1)
      .thenComparingInt(k->-rates.get(k))
      .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparingLong(k->last.getOrDefault(k,0L)));
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));
    choices.add(links);
   }
-  choices.sort(Comparator.<List<String>>comparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:1).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
+  choices.sort(Comparator.<List<String>>comparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:verified.get(row.get(0))==0?1:2).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->affinity(history,row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
   for(int i=0;!choices.isEmpty();i++){
    boolean more=false;
    for(List<String> row:choices){

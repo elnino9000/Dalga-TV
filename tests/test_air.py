@@ -19,3 +19,12 @@ class AirTest(unittest.TestCase):
         self.assertEqual(rows(xml.replace('Bursaspor - Ümraniyespor','A / B'))[0][-1],'A / B')
         self.assertEqual(rows(xml.replace('Bursaspor - Ümraniyespor','A x B - Ao Vivo'))[0][-1],'A x B')
         self.assertFalse(rows(xml.replace('Bursaspor','VT - Bursaspor')))
+
+    def test_subtitle_identity_and_replay(self):
+        xml = """<tv><channel id="sports.2.tr"><display-name>Sports</display-name></channel>
+        <programme start="20261218200000 +0300" stop="20261218220000 +0300" channel="sports.2.tr">
+        <title>Live football</title><sub-title>Team One vs Team Two</sub-title></programme></tv>"""
+        def parse(raw):
+            return list(air.parse(gzip.compress(raw.encode()),'Turkey',1797613200,with_id=True))
+        self.assertEqual(parse(xml)[0][-2:],['Team One vs Team Two','sports.2.tr'])
+        self.assertFalse(parse(xml.replace('</programme>','<previously-shown/></programme>')))

@@ -36,8 +36,9 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
+  final Map<String,Long> airIds=new LinkedHashMap<>();
   Map<String,String> alternatePages=new HashMap<>();
   Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
@@ -99,6 +100,11 @@ class Feeds {
    if(!m.pair(away,home))m.alias(home,away);
    JSONArray stations=stale&&sameLiveId?new JSONArray():row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
+   JSONObject onAir=stale?null:row.optJSONObject("airIds");
+   if(onAir!=null)for(Iterator<String> iter=onAir.keys();iter.hasNext();){
+    String channel=iter.next();long stop=onAir.optLong(channel);
+    if(stop>now&&stop-now<=18000000&&channel.matches("[a-z0-9._@+-]{3,120}"))m.airIds.put(channel,stop);
+   }
    JSONArray verified=stale&&sameLiveId?null:row.optJSONArray("checked");
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
@@ -173,7 +179,8 @@ class Feeds {
  }
  static {
   group("Bayer Leverkusen","Bayer 04 Leverkusen","Leverkusen","Байер Леверкузен");
-  group("Eintracht Frankfurt","Eintracht","Айнтрахт Франкфурт");
+  group("Parma","Parma Calcio","Parma Calcio 1913");
+  group("Eintracht Frankfurt","Eintracht","E. Frankfurt","Eintracht Francoforte","Айнтрахт Франкфурт");
   group("Mainz 05","1. FSV Mainz 05","FSV Mainz","Mainz","Mainz 05 FSV");
   group("FC Cologne","1. FC Köln","FC Köln","Cologne","Köln","Koeln");
   group("Augsburg","FC Augsburg","FC Augsbourg");
@@ -218,6 +225,15 @@ class Feeds {
   group("Charlton Athletic","Charlton");
   group("West Bromwich Albion","West Bromwich","West Brom","WBA");
   group("Sheffield Utd","Sheffield United");
+  group("Leeds United","Leeds Utd","Leeds","Лидс Юнайтед","Лидс");
+  group("Wolverhampton Wanderers","Wolverhampton","Wolves");
+  group("Queens Park Rangers","QPR");
+  group("Blackburn Rovers","Blackburn");
+  group("Coventry City","Coventry");
+  group("Hull City","Hull");
+  group("AFC Bournemouth","Bournemouth");
+  group("Sheffield Wednesday","Sheff Wed","Sheffield Wed");
+  group("Nottingham Forest","Nottm Forest","Notts Forest");
   group("Manchester City","Man City","Манчестер Сити","مانشستر سيتي");
   group("Atlético Madrid","Atletico de Madrid","Atlético de Madrid","Atleti");
   group("Athletic Bilbao","Athletic Club");
@@ -466,8 +482,11 @@ class Feeds {
   return w>=3840&&h>=2160?"UHD":w>=2560&&h>=1440?"QHD":w>=1920&&h>=1080?"Full HD":w>=1280&&h>=720?"HD":"SD";
  }
  static List<Level> variants(String base,String manifest)throws Exception{
+  return variants(base,manifest,false);
+ }
+ private static List<Level> variants(String base,String manifest,boolean sampleOnly)throws Exception{
   List<Level> out=new ArrayList<>();
-  if(!manifest.startsWith("#EXTM3U")||manifest.contains("TYPE=AUDIO")||manifest.contains("#EXT-X-DEFINE"))return out;
+  if(!manifest.startsWith("#EXTM3U")||(!sampleOnly&&manifest.contains("TYPE=AUDIO"))||manifest.contains("#EXT-X-DEFINE"))return out;
   String[] lines=manifest.split("\\r?\\n");
   for(int i=0;i+1<lines.length;i++){
    if(!lines[i].startsWith("#EXT-X-STREAM-INF:"))continue;
@@ -583,6 +602,7 @@ class Feeds {
  static final class Sample{
   final byte[] data;
   final int kbps;
+  boolean fromMaster;
   Sample(byte[] bytes,long length,double seconds){
    data=bytes;
    double rate=seconds>0?length*0.008/seconds:0;
@@ -594,8 +614,20 @@ class Feeds {
   return liveSample(media);
  }
  // For direct HLS, probe only same-origin unencrypted media playlists.
- // Adaptive, encrypted, redirected or unfamiliar formats go to Media3.
- static Sample liveSample(String media)throws Exception{
+ // Keep the master URL for playback, including external audio renditions.
+ static String bestLayer(String base,String manifest)throws Exception{
+  URL root=new URL(base);
+  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||root.getPort()!=-1)return "";
+  List<Level> layers=variants(base,manifest,true);
+  for(Level layer:layers){
+   URL child=new URL(layer.url);
+   if(layer.h>=1080&&layer.h<=4320&&child.getHost().equalsIgnoreCase(root.getHost())&&
+      child.getUserInfo()==null&&child.getPort()==-1&&!layer.url.equals(base))return layer.url;
+  }
+  return "";
+ }
+ static Sample liveSample(String media)throws Exception{return liveSample(media,true);}
+ private static Sample liveSample(String media,boolean master)throws Exception{
   URL root=new URL(media);
   if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||root.getPort()!=-1||
      !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
@@ -615,7 +647,15 @@ class Feeds {
     body=new String(bytes,0,used,"UTF-8");
    }
   }finally{manifest.disconnect();}
-  if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-STREAM-INF")||body.contains("#EXT-X-BYTERANGE"))return null;
+  if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
+  if(body.contains("#EXT-X-STREAM-INF")){
+   if(!master)return null;
+   String layer=bestLayer(media,body);
+   if(layer.isEmpty())return null;
+   Sample measured=liveSample(layer,false);
+   if(measured!=null)measured.fromMaster=true;
+   return measured;
+  }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
   double seconds=0,previous=0,pending=0;
@@ -759,7 +799,7 @@ class Feeds {
    for(String pair:path.substring(path.indexOf('?')+1).split("&")){
     String[] parts=pair.split("=",2);if(parts.length==2)q.put(parts[0],parts[1]);
    }
-   if(!id.equals(q.get("eid"))||!(m.multi?q.getOrDefault("si","").matches("[1-9][0-9]{0,3}"):"1".equals(q.get("si")))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(q.get("lid")))continue;
+   if(!id.equals(q.get("eid"))||!(m.multi?q.getOrDefault("si","").matches("[1-9][0-9]{0,3}"):"1".equals(q.get("si")))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(path))continue;
    if("acestream".equals(q.get("t"))){
     String hash=q.get("c");
     if(hash!=null&&hash.matches("[A-Fa-f0-9]{40}"))m.web.put("Ace Stream · "+q.get("lid")+" ↗","acestream://"+hash);
@@ -770,7 +810,11 @@ class Feeds {
    if(row!=null&&!row.select("img[src$=/linkflag/10.png]").isEmpty())lang="Türkçe";
    String rate=row==null?"":row.select(".bitrate").text();
    if(!rate.matches("[0-9]{3,5}kbps"))rate="";
-   if(!m.web.containsValue(LIVE+path))m.web.put("LiveTV · "+lang+" · "+q.get("lid")+(rate.isEmpty()?"":" · "+rate)+" ↗",LIVE+path);
+   if(m.web.containsValue(LIVE+path))continue;
+   String label="LiveTV · "+lang+" · "+q.get("lid")+(rate.isEmpty()?"":" · "+rate)+" ↗";
+   String key=label;
+   for(int j=2;m.web.containsKey(key);j++)key=label+" · "+j;
+   m.web.put(key,LIVE+path);
   }
  }
  static void telegram(Match m,String raw,String channel,long now){
@@ -791,11 +835,11 @@ class Feeds {
   }
  }
  static List<String[]> playlist(String raw){
-  List<String[]> links=new ArrayList<>();String name="";
+  List<String[]> links=new ArrayList<>();String name="",id="";
   for(String line:raw.split("\\r?\\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
-    name="";boolean quoted=false;
+    name="";id=Directory.channelId(line);boolean quoted=false;
     for(int i=8;i<line.length();i++){
      char ch=line.charAt(i);
      if(ch=='"')quoted=!quoted;
@@ -806,7 +850,7 @@ class Feeds {
     try{
      URI u=URI.create(line);
      if(!name.isEmpty()&&"https".equals(u.getScheme())&&u.getHost()!=null&&u.getUserInfo()==null&&u.getPath().matches("(?i).*\\.(m3u8|mpd)"))
-      links.add(new String[]{name,line});
+      links.add(new String[]{name,line,id});
     }catch(Exception ignored){}
     name="";
    }
@@ -818,6 +862,10 @@ class Feeds {
     .replaceFirst("(?i)(?:[ |._-]+|^)(?:TR|TUR|Türkiye|Turkey)$","");
   String key=norm(clean).replaceFirst("(?:fhd|fullhd|uhd|hd|sd|4k|(?:360|480|540|576|720|1080|1440|2160)[pi](?:[0-9]{2})?|[0-9]{2}fps)+$","");
   return Directory.key(key);
+ }
+ static boolean listed(Match m,String[] row,long now){
+  if(row.length>2&&!row[2].isEmpty()&&m.airIds.getOrDefault(row[2],0L)>now)return true;
+  return listed(m,row[0]);
  }
  static boolean listed(Match m,String name){
   if(m.inTitle(norm(name)))return true;

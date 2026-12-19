@@ -197,10 +197,25 @@ final class Scout {
    long start=slot.getLong(0);
    if(start>now||slot.getLong(1)<=now)continue;
    String title=slot.getString(4).replaceFirst("^.*?: +","").replaceFirst("(?i) +[(](live|canlı)[)]$","");
+   title=title.replaceFirst("(?iu)^(?:bundesliga|premier league|serie [ab]|la liga|ligue [12])(?: [0-9/]+)? +[-–] +","")
+    .replaceFirst("(?iu), +[0-9]+[.] +(spieltag|jornada|round).*$","")
+    .replaceFirst("(?iu) +[(](direto|live|ao vivo|direct|kick-off [^)]*)[)]$","");
    String[] pair=Directory.VERSUS.split(title,2);
    if(pair.length!=2)continue;
-   Feeds.Match match=Feeds.lookup(games,pair[0],pair[1],null,start);
-   if(match==null||match.start==0||match.evidence.isEmpty()||match.scheduled)continue;
+   Feeds.Match match=null;
+   for(Feeds.Match game:games){
+    if(!game.live(now))continue;
+    // Broadcasts can start before kick-off. Require both teams, reject ambiguity.
+    if(game.start>0&&(game.start-start>2700000L||start-game.start>900000L))continue;
+    if(!((equivalent(game.home,pair[0],game.country)&&equivalent(game.away,pair[1],game.country))
+      ||(equivalent(game.home,pair[1],game.country)&&equivalent(game.away,pair[0],game.country))
+      ||game.pair(pair[0],pair[1])||game.pair(pair[1],pair[0])))continue;
+    if(match!=null){match=null;break;}
+    match=game;
+   }
+   if(match==null)continue;
+   String id=slot.optString(5,"").toLowerCase(Locale.ROOT);
+   if(id.matches("[a-z0-9._@+-]{3,120}"))match.airIds.put(id,slot.getLong(1));
    String label=slot.getString(2)+" · "+slot.getString(3);
    if(match.stations.putIfAbsent(label,"")==null)count++;
   }

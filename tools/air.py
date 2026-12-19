@@ -24,7 +24,7 @@ FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra)\s+', re.I)
 REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|VT|a venir|reprise|repetición)\b', re.I)
 
 
-def parse(data, region, now):
+def parse(data, region, now, with_id=False):
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
         xml = stream.read(80_000_001)
     if len(xml)>80_000_000 or b'<!ENTITY' in xml:
@@ -38,8 +38,13 @@ def parse(data, region, now):
             names[node.get('id')] = re.sub(r'\s+(?:HD|SD)$','',name,flags=re.I)
             node.clear()
         elif node.tag == 'programme':
-            name = names.get(node.get('channel'))
-            title = node.findtext('title','').strip()
+            channel = node.get('channel','')
+            name = names.get(channel)
+            titles = [part.text.strip() for part in node if part.tag in ('title','sub-title') and part.text]
+            if node.find('previously-shown') is not None or any(REPEAT.search(t) for t in titles):
+                node.clear()
+                continue
+            title = next((t for t in titles if FIXTURE.search(t)), '')
             title = re.sub(r'(?i)\s+[-–]\s+(?:ao vivo|live|en direct)$', '', title)
             start, stop = node.get('start',''), node.get('stop','')
             node.clear()
@@ -50,13 +55,13 @@ def parse(data, region, now):
             except ValueError:
                 continue
             if a <= now < b and 1800 <= b-a <= 18000:
-                yield [a*1000,b*1000,name,region,title]
+                yield [a*1000,b*1000,name,region,title] + ([channel] if with_id else [])
 
 
 def feed(key):
     try:
         _, body = read('https://epgshare01.online/epgshare01/epg_ripper_'+key+'.xml.gz',10_000_000)
-        return list(parse(body,REGIONS[key],time.time()))
+        return list(parse(body,REGIONS[key],time.time(),with_id=True))
     except Exception as err:
         print(key,type(err).__name__)
         return []

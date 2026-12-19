@@ -85,6 +85,7 @@ public class World {
    }
    JSONObject row=new JSONObject().put("sport",m.sport).put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
    row.put("evidence",new JSONArray(m.evidence));
+   row.put("airIds",new JSONObject(m.airIds));
    row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();

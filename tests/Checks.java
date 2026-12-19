@@ -375,6 +375,34 @@ class Checks {
   check(parallel.passed.isEmpty()&&parallel.sampling.isEmpty()&&parallel.sampled.isEmpty());
   parallel.index(Arrays.asList(primary,primary));
   check(parallel.samples(checks,Collections.emptyMap(),2).equals(Collections.singletonList(bUrl)));
+  Feeds.Match broadcast=new Feeds.Match();broadcast.home="Leeds United";broadcast.away="Fulham";
+  broadcast.country="england";broadcast.league="Premier League";broadcast.evidence.add("Footlive");
+  long clock=System.currentTimeMillis();broadcast.start=clock-2400000;
+  org.json.JSONArray programme=new org.json.JSONArray().put(new org.json.JSONArray()
+    .put(clock-3300000).put(clock+3000000).put("Different brand").put("Germany").put("Leeds Utd – FC Fulham, 16. Spieltag").put("Channel.1.DE"));
+  check(Scout.air(Collections.singletonList(broadcast),programme,clock)==1);
+  String epgList="#EXTINF:-1 tvg-id=\"Channel.1.de\",Stream 007\nhttps://video.example/match.m3u8";
+  check(Feeds.listed(broadcast.copy(),Feeds.playlist(epgList).get(0),clock));
+  check(!Feeds.listed(broadcast,Feeds.playlist(epgList).get(0),clock+3000000));
+  check(Directory.build(Arrays.asList(epgList)).find(broadcast).size()==1);
+  check(Scout.air(Arrays.asList(broadcast,broadcast.copy()),programme,clock)==0);
+  String master="#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=audio\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1280x720\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080\nhigh.m3u8";
+  String root="https://video.example/master.m3u8";
+  check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
+  check(Feeds.highest(root,master).equals(root));
+  check(Feeds.bestLayer(root,master.replace("high.m3u8","https://other.example/high.m3u8")).isEmpty());
+  check(Feeds.bestLayer(root,master.replace("1920x1080","1280x720")).isEmpty());
+  Feeds.Match alternates=new Feeds.Match();alternates.event=Feeds.LIVE+"/enx/eventinfo/1234_test/";
+  String playerTag="<a href='/webplayer.php?t=ifr&eid=1234&lid=1&si=1'></a>";
+  Feeds.players(alternates,playerTag+playerTag+playerTag.replace("t=ifr","t=alieztv"));
+  check(alternates.web.size()==2);
+  LiveScan learned=new LiveScan();
+  for(int i=11;i<=14;i++)learned.measured(firstLink.replace("lid=1","lid="+i),720);
+  Feeds.Match testRow=qualityGame.copy();testRow.web.clear();testRow.videoHeights.clear();
+  testRow.web.put("one",firstLink);testRow.web.put("two",firstLink.replace("t=ifr","t=tvope"));
+  check(!learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
+  testRow.videoHeights.put(firstLink,1080);
+  check(learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

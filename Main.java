@@ -617,7 +617,8 @@ public class Main extends Activity {
     }catch(Exception ignored){}
    }
    final String stream=result;
-   final int height=sample==null?0:VideoHeight.read(sample.data);
+   int size=sample==null?0:VideoHeight.read(sample.data);
+   final int height=sample!=null&&sample.fromMaster&&!LiveGate.fullHd(size)?0:size;
    final int estimate=sample==null?0:sample.kbps;
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
@@ -644,7 +645,10 @@ public class Main extends Activity {
    int value=0;
    try{
     Feeds.Sample sample=Feeds.liveSample(url);
-    if(sample!=null)value=VideoHeight.read(sample.data);
+    if(sample!=null){
+     value=VideoHeight.read(sample.data);
+     if(sample.fromMaster&&!LiveGate.fullHd(value))value=0;
+    }
    }catch(Exception ignored){}
    int height=value;
    timer.post(()->{
@@ -754,10 +758,12 @@ public class Main extends Activity {
   return Scout.order(measured,domestic,false);
  }
  LinkedHashMap<String,String> candidates(Feeds.Match m){
+  if(m.airIds.values().removeIf(stop->stop<=System.currentTimeMillis()))cachedStreams.remove(m);
   if(cachedStreams.containsKey(m))return cachedStreams.get(m);
   LinkedHashMap<String,String> opts=new LinkedHashMap<>();
   int slot=0;
-  for(String[] row:personal)if(Feeds.listed(m,row[0])&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
+  long now=System.currentTimeMillis();
+  for(String[] row:personal)if(Feeds.listed(m,row,now)&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
   Map<String,String> hd=Feeds.sportOptions(m,sportsCatalog);
   opts.putAll(hd);
   opts.putAll(m.checked);
@@ -768,7 +774,9 @@ public class Main extends Activity {
    String media=resolved.get(link);
    if(media.isEmpty())continue;
    String title=item.getKey().replace("LiveTV · ","").replace(" ↗","");
-   opts.put("▶ "+title,media);
+   String key="▶ "+title;
+   for(int n=2;opts.containsKey(key);n++)key="▶ "+title+" · "+n;
+   opts.put(key,media);
   }
   for(String channel:m.stations.keySet()){
    String k=Feeds.norm(channel.split(" · ")[0]).replaceFirst("turkey$","");
@@ -908,7 +916,7 @@ public class Main extends Activity {
     List<String[]> entries=Feeds.playlist(raw);
     if(entries.isEmpty())throw new IOException();
     if(uri!=null)try(FileOutputStream output=openFileOutput("local.m3u",MODE_PRIVATE)){
-     for(String[] row:entries)output.write(("#EXTINF:-1,"+row[0]+"\n"+row[1]+"\n").getBytes("UTF-8"));
+     for(String[] row:entries)output.write(("#EXTINF:-1 tvg-id=\""+row[2]+"\","+row[0]+"\n"+row[1]+"\n").getBytes("UTF-8"));
     }
     runOnUiThread(()->{personal=entries;cachedStreams.clear();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" yayın eklendi",0).show();});
    }catch(Exception e){if(uri!=null)runOnUiThread(()->Toast.makeText(this,"Geçerli HLS, DASH veya JSON listesi bulunamadı · En çok 5 MB",1).show());}

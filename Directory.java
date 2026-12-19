@@ -8,6 +8,12 @@ final class Directory {
  static final String[] URLS={"https://iptv-org.github.io/iptv/categories/sports.m3u","https://iptv-org.github.io/iptv/categories/general.m3u","https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
  "https://iptv-org.github.io/iptv/categories/undefined.m3u","https://iptv-org.github.io/iptv/categories/entertainment.m3u",
  "https://iptv-org.github.io/iptv/categories/news.m3u"};
+ static final Pattern TVG=Pattern.compile("(?i)\\btvg-id\\s*=\\s*[\"\']([a-z0-9._@+-]{3,120})[\"\']");
+ static String channelId(String line){
+  Matcher found=TVG.matcher(line);
+  return found.find()?found.group(1).toLowerCase(Locale.ROOT):"";
+ }
+ final Map<String,List<Entry>> channels=new HashMap<>();
  static final Pattern ID=Pattern.compile("tvg-id=\"([^\"]+)\\.([a-zA-Z]{2})(?:@[^\"]*)?\"");
  static final Pattern PAREN=Pattern.compile("\\s*(?:\\[.*?\\]|\\([0-9]+[pi]\\))");
  static final Map<String,String> countries=new HashMap<>();
@@ -53,28 +59,35 @@ final class Directory {
   }catch(Exception ignored){}
  }
  void parse(String text){
-  String name="",code="",id="";int h=0;boolean spanish=text.startsWith("#EXTM3U @LaQuay");
+  String name="",code="",id="",channel="";int h=0;boolean spanish=text.startsWith("#EXTM3U @LaQuay");
   for(String l:text.split("\\r?\\n")){
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
-    name="";h=Scout.height(l);Matcher m=ID.matcher(l);
+    name="";channel=channelId(l);h=Scout.height(l);Matcher m=ID.matcher(l);
     if(!l.contains(","))continue;
     id="";code="";
     if(m.find()){id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);if(code.equals("uk"))code="gb";}
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
     if(spanish)code="es";
-    if(code.isEmpty()&&!VERSUS.matcher(name).find())name="";
+    if(code.isEmpty()&&channel.isEmpty()&&!VERSUS.matcher(name).find())name="";
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){
     l=l.split("#",2)[0];
-    if(!name.isEmpty()){if(h>0)heights.put(l,h);add(name,code,id,l);}
+    if(!name.isEmpty()){if(h>0)heights.put(l,h);add(name,code,id,l);
+     if(!channel.isEmpty()&&urls.contains(l)){
+      Entry e=new Entry(name,code,l);e.height=h;
+      channels.computeIfAbsent(channel,k->new ArrayList<>()).add(e);
+     }}
     name="";
    }
   }
  }
  Map<String,Entry> find(Feeds.Match game){
   Map<String,Entry> result=new LinkedHashMap<>();
+  long now=System.currentTimeMillis();
+  for(Map.Entry<String,Long> slot:game.airIds.entrySet())if(slot.getValue()>now)
+   for(Entry e:channels.getOrDefault(slot.getKey(),Collections.emptyList()))result.put(e.url,e);
   for(Entry entry:events)if(matches(game,entry.label))result.put(entry.url,entry);
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
