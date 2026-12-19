@@ -1,4 +1,4 @@
-# Lydia Live 6.2
+# Lydia Live 6.3
 
 ## Maç ve kanal eşleştirme
 
@@ -38,13 +38,13 @@ TV Kanalları açık ve oynatıcı durmuşken cihaz adayları sessizce sırayla 
 
 Ana ekrana dönünce ses devam eder. Bildirimden duraklatın, devam ettirin veya durdurun. Son uygulamalar ekranından kaldırınca oynatma sona erer. Arka planda yayın veri tüketmeye devam eder.
 
-Oynatma başlayınca otomatik maç taraması durur. Dengeli mod maçlarda ve sabit spor kanallarında yayın penceresinin sonundan 12 saniye geriyi hedefler. Oynatma yeniden hazır olduğunda 15 saniyeyi aşan gecikme için ileri sarılır. Yayıncının kendi gecikmesi bu hesaba dahil değildir. Aynı kaynağın tekrar takılması durumunda kullanılabilir diğer kaynaklar denenir. Kesilen ağ geri geldiğinde yayın yeniden açılır. Desteklenen tek kaliteli fMP4 yayınlarında sıradaki iki parça belleğe alınır. Otomatik seçimde 45 saniye içinde iki takılmada yedek varsa denenir. Sorunlu adres iki dakika boyunca yedekler arasında son sıraya alınır. 1080p altına geçilmez.
+Oynatma başlayınca yoğun yayın taraması durur, maç ekranında skor takibi devam eder. Dengeli mod maçlarda ve sabit spor kanallarında yayın penceresinin sonundan 12 saniye geriyi hedefler. Oynatma yeniden hazır olduğunda 15 saniyeyi aşan gecikme için ileri sarılır. Yayıncının kendi gecikmesi bu hesaba dahil değildir. Aynı kaynağın tekrar takılması durumunda kullanılabilir diğer kaynaklar denenir. Kesilen ağ geri geldiğinde yayın yeniden açılır. Desteklenen tek kaliteli fMP4 yayınlarında sıradaki iki parça belleğe alınır. Otomatik seçimde 45 saniye içinde iki takılmada yedek varsa denenir. Sorunlu adres iki dakika boyunca yedekler arasında son sıraya alınır. Sabit spor kanallarının kalite sınırı korunur.
 
 Listeler menüsünde M3U ekle seçeneği farklı listeleri birleştirir. Aynı adresin son kaydı korunur. Birleşik dosya en fazla 5 MB olabilir.
 
 ## Yayın kontrolü
 
-Uygulama her yenilemede önce güncel canlı maçları belirler. Her maç için kaynaklar hemen kontrol edilir. Cihazda canlı video örneği veya ilk kare üzerinden en az 1080p doğrulanınca maç kartı görünür. Sunucu ölçümleri yalnızca kontrol sırasını etkiler. Eski maçlar açılışta veya yenilemede gösterilmez. Maç kartı en yüksek doğrulanmış çözünürlüğü açar. Video ölçümü sahada doğru takımların olduğunu ya da bağlantının kesintisiz süreceğini garanti etmez.
+Canlı Maçlar açıkken liste 45 saniyede bir güncellenir. İlk dolu skor kaynağındaki tüm canlı futbol maçları lig, takım, dakika ve skorla gösterilir. Yayın durumu kartta güncellenir. Listeler menüsündeki “Sadece yayını olan maçları göster” seçeneği varsayılan olarak kapalıdır. Doğrulanmış yayınlar çözünürlüğe göre sıralanır. 720p dahil düşük çözünürlükler de kullanılabilir. Video kontrolü sahada doğru takımların olduğunu ya da bağlantının kesintisiz süreceğini garanti etmez.
 
 ## Maç ve yayın eşleştirme
 
@@ -66,7 +66,7 @@ Canlı etkinlikler bölgesel rehberlerle eşzamanlı taranır. Sunucunun 25 daki
 
 ## Canlı Maçlar
 
-Türkiye’de Süper Lig ve 1., 2., 3. Lig, İngiltere, İspanya, Almanya, İtalya, Fransa, Hollanda, Portekiz, Belçika, Arjantin, Brezilya ve Rusya’da en üst iki lig, bu 12 ülkenin ulusal kupaları, lig kupaları ve süper kupaları ile UEFA Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi taranır. Türkiye maçlarından sonra Şampiyonlar Ligi önceliklidir. Hem cihaz hem sunucu ortak dizinlerden gelen sonuçları maç sayfasını ve yayınları sorgulamadan önce süzer. Yurt dışındaki yayıncılar da bu maçlarla eşleştirilebilir.
+Yayın rehberi kapsamı maç listesinden bağımsızdır. Türkiye’de Süper Lig ve 1., 2., 3. Lig, İngiltere, İspanya, Almanya, İtalya, Fransa, Hollanda, Portekiz, Belçika, Arjantin, Brezilya ve Rusya’da en üst iki lig, bu 12 ülkenin ulusal kupaları, lig kupaları ve süper kupaları ile UEFA Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi taranır. Türkiye maçlarından sonra Şampiyonlar Ligi önceliklidir. Hem cihaz hem sunucu ortak dizinlerden gelen sonuçları maç sayfasını ve yayınları sorgulamadan önce süzer. Yurt dışındaki yayıncılar da bu maçlarla eşleştirilebilir.
 
 Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçülen seçenekler yeniden kontrol edilir. Her yenilemede video kontrolü tekrarlanır. Çözünürlük ve dil eşitse bilinen yüksek kare hızı, ardından yüksek bit hızı tercih edilir. Tek katmanlı HLS yayınlarında yaklaşık bit hızı, medya parçasının boyutu ve süresi biliniyorsa bu değerlerden hesaplanır. Media3 ilk karedeki görüntü boyutunu bildirir. Oynatma bağlantıya göre değişebilir.
 
@@ -93,7 +93,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v6.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v6.3 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.
@@ -102,13 +102,13 @@ Türk maçları önce gösterilir. Erişilebilir maç kaynaklarında önce yüks
 
 ## Canlı maç teyidi
 
-LiveScore, Footlive, Flashscore ve SoccerStats247 canlı futbol kayıtları önce karşılaştırılır. Bir program satırı tek başına maç oluşturmaz. Canlı işareti taşıyan etkinlik sayfaları ek kanıt sağlayabilir. Aynı sitenin farklı dil sürümleri ve GitHub kopyası tek kez sayılır. Maç listesinde skor veya teyit sayısı gösterilmez. Canlı maçla eşleşen kaynaklar cihazda sessizce denenir. Desteklenen canlı HLS akışlarında cihaz bir medya parçasından MPEG-TS video paketlerini kontrol eder. Diğer durumlarda Media3 ile canlı ve dinamik akışın ilk video karesi denenir. Aynı bağlantı eşzamanlı iki maça atanmışsa gösterilmez. Bu kontrol yayındaki takımları görüntüden tanımaz. Veri tüketimini azaltmak için denemede en düşük bit hızı seçilir. Oynatmada kullanıcının kalite tercihi geçerlidir.
+LiveScore yanıt vermezse veya boş dönerse sırayla Flashscore, Footlive ve SoccerStats247 denenir. Başarısız kaynakların isimleri gösterilir. Geçerli boş sonuç, tüm kaynakların hata vermesi ve bağlantı olmaması ayrı durumlar olarak gösterilir. Yayın rehberleri listeye maç ekleyemez. Cihazda HLS medya örneği veya Media3 ilk karesi kontrol edilir.
 
 Başlama zamanları UTC olarak karşılaştırılır. Saat bilgisi olan iki karşılaşma arasında en fazla 10 dakika fark kabul edilir. Tek harf hatasında diğer takım eşleşmeli, ayrıca zaman veya ülke desteği olmalıdır. Ters takım sırası yalnızca iki takım da eşleştiğinde kullanılabilir.
 
 ## Her yenilemede arama
 
-Canlı Maçlar açıldığında ve Yenile seçildiğinde cihaz önce canlı maçları yeniden sorgular. Ardından etkinlik sayfalarını, bölgesel rehberleri ve M3U listelerini tekrar ister. Değişmeyen kataloglar sunucu onayıyla yeniden kullanılabilir. Oynatma yokken Canlı Maçlar ön plandaysa 10 saniyede bir futbol dizini ve dönüşümlü iki ek kaynak kontrol edilir. Geç gelen yayın bağlantıları aynı maçla birleştirilir. Henüz doğrulanmış yayını olmayan maçlar önceliklidir. Başarısız kontroller ilk 10 saniyeden sonra 20 saniyede bir tekrar sıraya alınabilir. 90 saniyede bir tam tarama başlar. Yenile düğmesi beklemeden aynı işlemi başlatır. İki genel dizin, üç dilde futbol dizini ve sunucu kaydı paralel sorgulanır. İlk sonuçlar bölgesel rehberleri beklemez. Altı eşzamanlı bağlantı denemesi maçlar arasında paylaştırılır. Yeni doğrulanan seçenekler kartın kalite sıralamasına girer. Varsayılan en yüksek kalite modunda daha yüksek bir 1080p veya üstü kaynak doğrulanırsa oynatıcı geçişi dener. Geçişte kısa bir kesinti olabilir. Elle seçilen kaynak değiştirilmez. Otomatik taramalar mobil veri kullanır. Canlı dizinlerden sonuç alınamadığında maç listesi boş kalır. Cihazda canlı video kontrolü yine gereklidir. İki takımın adıyla yayımlanan HLS girişleri kanal kimliği olmadan da eşleştirilebilir. Bu eşleşme, görüntünün açıldığını veya sahada doğru maçın olduğunu garanti etmez.
+Yenile düğmesi skor ve yayın taramasını tekrar başlatır. Yayın dizinleri 10 saniyede bir, tam yayın taraması 90 saniyede bir çalışır. Mevcut maç kartlarında skor ve yayın durumu yerinde güncellenir. Kart açıldığında en yüksek ölçülen çözünürlük tercih edilir. Otomatik taramalar mobil veri kullanır.
 
 ## Lig sayfaları ve TV programları
 

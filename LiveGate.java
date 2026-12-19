@@ -10,7 +10,7 @@ final class LiveGate {
  LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
   if(!eligible(game,now))return new LinkedHashMap<>();
   LinkedHashMap<String,String> result=visible(candidates);
-  result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
+  result.values().removeIf(media->heights.getOrDefault(media,0)<=0);
   return result;
  }
  final Set<String> unavailable=new HashSet<>();
@@ -34,7 +34,7 @@ final class LiveGate {
   sampling.remove(url);
   if(height<0){unavailable.add(url);passed.remove(url);}
   else if(height==0)attempted.remove(url);
-  else finish(url,url,true,fullHd(height));
+  else finish(url,url,true,true);
  }
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
@@ -82,7 +82,7 @@ final class LiveGate {
    for(String media:visible(row).values())playing=Math.max(playing,heights.getOrDefault(media,0));
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
-    if(conflicts.contains(url)||attempted.contains(url)||heights.containsKey(url)&&!fullHd(heights.get(url)))continue;
+    if(conflicts.contains(url)||attempted.contains(url))continue;
     int h=Scout.height(entry.getKey());
     long age=lastAttempt.getOrDefault(url,0L);
     if(fullHd(h)&&h>playing&&(h>highest||h==highest&&age<oldestUpgrade)){
@@ -96,7 +96,7 @@ final class LiveGate {
    for(Map<String,String> row:rows){
     if(visible(row).isEmpty()==backup)continue;
     for(String url:row.values()){
-     if(conflicts.contains(url)||attempted.contains(url)||heights.containsKey(url)&&!fullHd(heights.get(url)))continue;
+     if(conflicts.contains(url)||attempted.contains(url))continue;
      long age=lastAttempt.getOrDefault(url,0L);
      if(age<oldest){oldest=age;best=url;}
      if(oldest==0)break;

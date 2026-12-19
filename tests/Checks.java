@@ -295,6 +295,19 @@ class Checks {
   FixtureFeeds.append(game52,Collections.singletonList(FixtureFeeds.index(offers)),picks,stamp);
   check(picks.isEmpty());
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
+  ScoreBoard fallback=ScoreBoard.load(u->{
+   if(u.equals(Scout.FLASH))return flash;
+   throw new java.io.IOException();
+  },Collections.emptyList());
+  check(fallback.success&&fallback.rows.size()==1&&fallback.errors.equals(Arrays.asList("LiveScore")));
+  check(fallback.rows.get(0).score.equals("0 : 0")&&fallback.rows.get(0).time.equals("31'"));
+  ScoreBoard offline=ScoreBoard.load(u->"bad response",Collections.emptyList());
+  check(!offline.success&&offline.errors.size()==4&&offline.message(true).equals("İnternet bağlantısı yok"));
+  check(offline.message(false).equals("Canlı maç verisi alınamadı"));
+  ScoreBoard none=ScoreBoard.load(u->u.equals(Scout.SCORES)?unknown.replace("1H","FT"):"",Collections.emptyList());
+  check(none.success&&none.message(false).equals("Şu an canlı maç yok"));
+  check(Feeds.same("Çığlıkspor Kulübü","FK Ciglik SK")&&TeamNames.similar("Yıldırım FK","Yildrim FC"));
+  check(!TeamNames.similar("Yıldırım U19","Yıldırım U21"));
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
   Scout.flash(combined,flash);
@@ -547,7 +560,7 @@ class Checks {
    check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
   }
   progressGate.finish(french,french,true,true);
-  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,720),1420000L).isEmpty());
+  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,720),1420000L).size()==1);
   check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,1080),1420000L).size()==1);
   guide.time="FT";
   check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
@@ -576,7 +589,7 @@ class Checks {
   parallel.sampled(aUrl,1080);parallel.sampled(bUrl,0);
   check(parallel.visible(primary).containsValue(aUrl)&&parallel.next(checks).equals(bUrl));
   parallel.sampled(bUrl,720);
-  check(!parallel.passed.containsKey(bUrl));
+  check(parallel.passed.containsKey(bUrl));
   parallel.reset();
   check(parallel.passed.isEmpty()&&parallel.sampling.isEmpty()&&parallel.sampled.isEmpty());
   parallel.index(Arrays.asList(primary,primary));
@@ -595,20 +608,20 @@ class Checks {
   String master="#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=audio\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1280x720\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080\nhigh.m3u8";
   String root="https://video.example/master.m3u8";
   check(Feeds.bestLayer(testHttp,master).equals("http://media.example:8080/high.m3u8"));
-  check(Feeds.bestLayer(testHttp,master.replace("high.m3u8","http://media.example:8008/high.m3u8")).isEmpty());
-  check(Feeds.bestLayer(root,master.replace("high.m3u8","http://video.example/high.m3u8")).isEmpty());
+  check(Feeds.bestLayer(testHttp,master.replace("high.m3u8","http://media.example:8008/high.m3u8")).endsWith("/low.m3u8"));
+  check(Feeds.bestLayer(root,master.replace("high.m3u8","http://video.example/high.m3u8")).endsWith("/low.m3u8"));
   check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
   String adaptive=master+"\n#EXT-X-STREAM-INF:BANDWIDTH=10000000,RESOLUTION=3840x2160\nutra.m3u8";
-  check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8")));
-  check(Feeds.hdLayers(root.replace(".example/",".example:443/"),adaptive).size()==2);
+  check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8","https://video.example/low.m3u8")));
+  check(Feeds.hdLayers(root.replace(".example/",".example:443/"),adaptive).size()==3);
   check(Feeds.hdLayers(root.replace(".example/",".example:8443/"),adaptive).isEmpty());
   LiveGate deniedGate=new LiveGate();
   deniedGate.samples(checks,Collections.emptyMap(),2);deniedGate.sampled(aUrl,-1);
   deniedGate.retryFailures("");check(deniedGate.attempted.contains(aUrl));
   deniedGate.reset();check(!deniedGate.attempted.contains(aUrl)&&deniedGate.unavailable.isEmpty());
   check(Feeds.highest(root,master).equals(root));
-  check(Feeds.bestLayer(root,master.replace("high.m3u8","https://other.example/high.m3u8")).isEmpty());
-  check(Feeds.bestLayer(root,master.replace("1920x1080","1280x720")).isEmpty());
+  check(Feeds.bestLayer(root,master.replace("high.m3u8","https://other.example/high.m3u8")).endsWith("/low.m3u8"));
+  check(Feeds.bestLayer(root,master.replace("1920x1080","1280x720")).endsWith("/low.m3u8"));
   Feeds.Match alternates=new Feeds.Match();alternates.event=Feeds.LIVE+"/enx/eventinfo/1234_test/";
   String playerTag="<a href='/webplayer.php?t=ifr&eid=1234&lid=1&si=1'></a>";
   Feeds.players(alternates,playerTag+playerTag+playerTag.replace("t=ifr","t=alieztv"));

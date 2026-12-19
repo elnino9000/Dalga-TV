@@ -62,6 +62,7 @@ final class Scout {
  }
  // A single misspelling is considered only with an exact opponent and a second signal.
  static boolean typo(String a,String b){
+  if(TeamNames.similar(a,b))return true;
   String x=Feeds.team(a),y=Feeds.team(b);
   if(Math.min(x.length(),y.length())<7||Math.abs(x.length()-y.length())>1)return false;
   if(!x.replaceAll("[^0-9]","").equals(y.replaceAll("[^0-9]","")))return false;

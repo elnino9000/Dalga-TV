@@ -17,7 +17,9 @@ final class FixtureFeeds {
   Item(String a,String b,String link,long time){home=a;away=b;url=link;start=time;}
   boolean matches(Feeds.Match m){
    if(start>0&&m.start>0&&Math.abs(start-m.start)>600000)return false;
-   return pair(m,home,away)||pair(m,away,home);
+   if(pair(m,home,away)||pair(m,away,home))return true;
+   return start>0&&m.start>0&&(Feeds.same(m.home,home)&&TeamNames.similar(m.away,away)
+     ||Feeds.same(m.away,away)&&TeamNames.similar(m.home,home));
   }
   static boolean pair(Feeds.Match m,String a,String b){
    return m.pair(a,b)||Scout.equivalent(a,m.home,m.country)&&Scout.equivalent(b,m.away,m.country);
@@ -68,7 +70,7 @@ final class FixtureFeeds {
  static Map<String,List<Item>> index(List<Item> rows){
   Map<String,List<Item>> result=new HashMap<>();
   for(Item row:rows)for(String team:new String[]{row.home,row.away}){
-   for(String key:new HashSet<>(Arrays.asList(Feeds.team(team),TeamNames.key(team),Feeds.norm(team))))
+   for(String key:new HashSet<>(Arrays.asList(Feeds.team(team),TeamNames.key(team),TeamNames.simplified(team),Feeds.norm(team))))
     if(key.length()>=2)result.computeIfAbsent(key,k->new ArrayList<>()).add(row);
   }
   return result;
@@ -79,7 +81,7 @@ final class FixtureFeeds {
   Set<String> found=new HashSet<>(out.values());
   Set<String> keys=new LinkedHashSet<>(game.left);keys.addAll(game.right);
   for(String team:new String[]{game.home,game.away}){
-   keys.add(Feeds.team(team));keys.add(TeamNames.key(team));keys.add(Feeds.norm(team));
+   keys.add(Feeds.team(team));keys.add(TeamNames.key(team));keys.add(TeamNames.simplified(team));keys.add(Feeds.norm(team));
   }
   for(Map<String,List<Item>> catalog:catalogs){
    for(String key:keys){

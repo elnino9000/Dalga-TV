@@ -19,7 +19,34 @@ final class TeamNames {
      .replaceAll("\\butd\\b","united").replaceAll("\\bst\\b","saint");
   return Feeds.norm(s);
  }
+ static String simplified(String name){
+  String clean=Normalizer.normalize(name.toLowerCase(Locale.ROOT).replace('ı','i'),Normalizer.Form.NFD)
+    .replaceAll("\\p{M}","").replaceAll("[^\\p{L}0-9]+"," ").trim()
+    .replaceAll("\\b(?:afc|fc|fk|cf|sc|sk|sv|spor|kulubu|klubu)\\b","").trim();
+  return Feeds.norm(clean.replaceFirst("(?<=.{4})spor$",""));
+ }
+ static boolean similar(String a,String b){
+  if(!squad(a).equals(squad(b)))return false;
+  String x=simplified(a),y=simplified(b);
+  if(x.equals(y))return x.length()>=3;
+  int n=x.length(),m=y.length(),limit=Math.max(n,m);
+  if(Math.min(n,m)<7||limit>96||Math.abs(n-m)>limit/8||
+     !x.replaceAll("[^0-9]","").equals(y.replaceAll("[^0-9]","")))return false;
+  int[] costs=new int[m+1];
+  for(int j=0;j<=m;j++)costs[j]=j;
+  for(int i=1;i<=n;i++){
+   int diag=costs[0];costs[0]=i;
+   for(int j=1;j<=m;j++){
+    int old=costs[j];
+    costs[j]=Math.min(Math.min(old,costs[j-1])+1,diag+(x.charAt(i-1)==y.charAt(j-1)?0:1));
+    diag=old;
+   }
+  }
+  return 1.0-costs[m]/(double)limit>=0.875;
+ }
  static boolean equivalent(String a,String b){
+  String left=simplified(a);
+  if(left.length()>=3&&left.equals(simplified(b))&&squad(a).equals(squad(b)))return true;
   String x=key(a),y=key(b);
   if(x.length()<5||y.length()<5)return false;
   if(x.equals(y))return true;

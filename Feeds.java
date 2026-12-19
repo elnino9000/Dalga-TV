@@ -457,7 +457,7 @@ class Feeds {
     if(Directory.key(parts[0]).equals(Directory.key(name)))matches=true;
    }
    int h=row.optInt("height");
-   if(matches&&h>=1080&&h<=4320){
+   if(matches&&h>0&&h<=4320){
     String title="▶ "+h+"p · "+region.toUpperCase(Locale.ROOT)+" · "+name+" · "+(url.startsWith("http:")?"HTTP":"HTTPS");
     String label=title;
     for(int n=2;result.containsKey(label);n++)label=title+" · "+n;
@@ -542,7 +542,7 @@ class Feeds {
   if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>=1080&&layer.h<=4320&&sameOrigin(root,child)&&!layer.url.equals(base))choices.add(layer.url);
+    if(layer.h>0&&layer.h<=4320&&sameOrigin(root,child)&&!layer.url.equals(base))choices.add(layer.url);
    }
   }
   return new ArrayList<>(choices);
