@@ -4,7 +4,7 @@ Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokunun
 
 ## Sabit spor yayınları
 
-TV Kanalları başında beIN Sports 1 TR için en çok beş ayrı adres A–E sırasıyla gösterilir. Uygulama GitHub events.json dosyasındaki fixedTV işaretli Türkiye kaynaklarını maç saatinden bağımsız yükler. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler de kullanılabilir. Aynı yolun farklı sorgu parametreleri yeni seçenek sayılmaz. Oynatıcı 1080p altındaki görüntüyü algıladığında varsa sıradaki adresi dener. Kaynakların kesintisiz çalışması garanti edilmez.
+TV Kanalları başında beIN Sports 1 TR için en çok beş ayrı adres A–E sırasıyla gösterilir. Uygulama GitHub events.json dosyasındaki fixedTV işaretli Türkiye kaynaklarını maç saatinden bağımsız yükler. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler de kullanılabilir. Aynı alan adındaki farklı yollar ve alt alan adları tek kaynak sayılır. Farklı alan adları da aynı altyapıyı kullanabilir. Oynatıcı 1080p altındaki görüntüyü algıladığında varsa sıradaki adresi dener. Kaynakların kesintisiz çalışması garanti edilmez.
 
 ## Oynatma ve arka plan
 

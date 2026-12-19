@@ -43,7 +43,15 @@ final class Catalog {
   return new ArrayList<>(unique.values());
  }
  private static void addFixed(Map<String,String> urls,String url){
-  if(urls.size()<5)urls.putIfAbsent(url.split("[?#]",2)[0],url);
+  if(urls.size()>=5)return;
+  String host=URI.create(url).getHost();
+  if(host==null)return;
+  // Treat mirrors on the same domain as one source, even with different paths.
+  String[] labels=host.toLowerCase(Locale.ROOT).split("[.]");
+  if(labels.length<2)return;
+  int i=labels.length-2;
+  if(i>0&&labels[i+1].length()==2&&labels[i].matches("com|org|net|co|gov|edu"))i--;
+  urls.putIfAbsent(String.join(".",Arrays.copyOfRange(labels,i,labels.length)),url);
  }
  static String fallback(String playlist)throws Exception{
   Map<String,JSONArray> names=new LinkedHashMap<>();

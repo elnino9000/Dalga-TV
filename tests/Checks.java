@@ -69,11 +69,13 @@ class Checks {
   extras.add(new String[]{"beIN Sports 1 France","https://example.org/fr.m3u8"});
   extras.add(new String[]{"beIN Sports XTRA","https://example.org/xtra.m3u8"});
   check(Catalog.fixed(sports,extras).equals(fixedTr));
-  for(int k=0;k<7;k++)extras.add(new String[]{"TR | beIN Sports 1 HD","https://example.org/"+k+".m3u8"});
+  for(int k=0;k<7;k++)extras.add(new String[]{"TR | beIN Sports 1 HD","https://example"+k+".org/live.m3u8"});
   check(Catalog.fixed(sports,extras).size()==5);
-  extras.add(new String[]{"beIN Sports 1 TR","https://example.org/0.m3u8?second"});
+  extras.add(new String[]{"beIN Sports 1 TR","https://example0.org/live.m3u8?second"});
   check(Catalog.fixed(new org.json.JSONObject(),extras.subList(2,3)).size()==1);
   check(Catalog.fixed(new org.json.JSONObject(),Arrays.asList(extras.get(2),extras.get(9))).size()==1);
+  extras.add(new String[]{"beIN Sports 1 TR","https://mirror.example0.org/alias.m3u8"});
+  check(Catalog.fixed(new org.json.JSONObject(),Arrays.asList(extras.get(2),extras.get(10))).size()==1);
   org.json.JSONArray direct=sports.getJSONArray("sports");
   Set<String> uniqueUrls=new HashSet<>();
   for(int i=0;i<direct.length();i++){
