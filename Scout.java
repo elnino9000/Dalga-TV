@@ -247,7 +247,7 @@ final class Scout {
   }
   return n;
  }
- static final Pattern SIZE=Pattern.compile("(?i)(2160|1440|1080|720|576|540|480|360)p\\b");
+ static final Pattern SIZE=Pattern.compile("(?i)(?<![0-9])([1-9][0-9]{2,3})p\\b");
  static int height(String label){
   Matcher m=SIZE.matcher(label);return m.find()?Integer.parseInt(m.group(1)):0;
  }
@@ -259,9 +259,14 @@ final class Scout {
   return label.contains(" · TR · ")||label.contains(" · TR ")||Feeds.norm(label).matches(".*(turkce|turkish|турецкий).*");
  }
  static LinkedHashMap<String,String> order(Map<String,String> opts,Set<String> domestic){
+  return order(opts,domestic,true);
+ }
+ static LinkedHashMap<String,String> order(Map<String,String> opts,Set<String> domestic,boolean turkishFirst){
   List<String> labels=new ArrayList<>(opts.keySet());
-  labels.sort(Comparator.<String>comparingInt(k->local(k)||domestic.contains(opts.get(k))?0:1)
-    .thenComparingInt(k->-height(k)).thenComparingInt(k->-rate(k)).thenComparingInt(k->k.startsWith("▶ Listem")?0:1));
+  Comparator<String> quality=Comparator.comparingInt(k->-height(k));
+  Comparator<String> language=Comparator.comparingInt(k->local(k)||domestic.contains(opts.get(k))?0:1);
+  labels.sort((turkishFirst?language.thenComparing(quality):quality.thenComparing(language))
+    .thenComparingInt(k->-rate(k)).thenComparingInt(k->k.startsWith("▶ Listem")?0:1));
   LinkedHashMap<String,String> ordered=new LinkedHashMap<>();
   Set<String> seen=new HashSet<>();
   for(String k:labels)if(seen.add(opts.get(k)))ordered.put(k,opts.get(k));

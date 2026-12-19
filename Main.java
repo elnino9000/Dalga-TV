@@ -119,7 +119,7 @@ public class Main extends Activity {
      String first=links.isEmpty()?"":links.keySet().iterator().next();
      int h=Scout.height(first);
      LinearLayout actions=line(true);
-     TextView play=text(h>=1080?"▶  "+h+"p":"▶  İzle",14,bg);
+     TextView play=text(h>0?"▶  "+h+"p":"▶  İzle",14,bg);
      play.setGravity(Gravity.CENTER);play.setPadding(0,0,0,0);
      play.setBackground(surface(0xff96ffde,mint,mint,11));
      play.setTextColor(bg);play.setTypeface(Typeface.DEFAULT_BOLD);
@@ -343,6 +343,10 @@ public class Main extends Activity {
   String[] choices={"Otomatik · Uyarlanabilir","En yüksek · Daha fazla veri","En fazla 1080p","En fazla 720p","En fazla 480p"};
   new AlertDialog.Builder(this).setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",selectedGame==null?0:1),(d,i)->{
    prefs.edit().putInt("resolution",i).apply();configure(i);d.dismiss();
+  }).setNeutralButton(prefs.getBoolean("turkishFirst",false)?"Önce kalite":"Önce Türkçe",(d,i)->{
+   boolean tr=!prefs.getBoolean("turkishFirst",false);
+   prefs.edit().putBoolean("turkishFirst",tr).apply();cachedStreams.clear();refresh();
+   Toast.makeText(this,tr?"Sonraki seçimde Türkçe öncelikli":"Sonraki seçimde çözünürlük öncelikli",Toast.LENGTH_SHORT).show();
   }).show();
  }
  void configure(int i){
@@ -496,13 +500,14 @@ public class Main extends Activity {
    String result="";
    try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
    final String stream=result;
-   boolean sample=false;
+   byte[] sample=null;
    if(ticket==seq&&!stream.isEmpty())try{sample=Feeds.videoSample(stream);}catch(Exception ignored){}
-   final boolean verified=sample;
+   final boolean verified=sample!=null;
+   final int height=VideoHeight.read(sample);
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
     resolving.remove(link);resolved.put(link,stream);
-    if(verified){gate.attempted.add(stream);gate.finish(stream,stream,true,true);}
+    if(verified){if(height>0)heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);}
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
     debounce();
    });
@@ -586,7 +591,7 @@ public class Main extends Activity {
    if(measured.containsKey(label))label+=" · "+(measured.size()+1);
    measured.put(label,entry.getValue());
   }
-  return Scout.order(measured,domestic);
+  return Scout.order(measured,domestic,prefs.getBoolean("turkishFirst",false));
  }
  LinkedHashMap<String,String> candidates(Feeds.Match m){
   if(cachedStreams.containsKey(m))return cachedStreams.get(m);
@@ -616,7 +621,7 @@ public class Main extends Activity {
   int n=0;
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+(e.height>0?e.height+"p · ":"")+e.label+(e.iso.isEmpty()?"":" · "+e.iso.toUpperCase(Locale.ROOT))+" · "+(++n),e.url);
 
-  LinkedHashMap<String,String> ordered=Scout.order(opts,domestic);
+  LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,prefs.getBoolean("turkishFirst",false));
   cachedStreams.put(m,ordered);return ordered;
  }
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();

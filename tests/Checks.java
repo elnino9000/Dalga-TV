@@ -70,6 +70,10 @@ class Checks {
   sources.put("▶ 2160p · ES · 1","a");sources.put("▶ 480p · Türkçe","b");
   sources.put("▶ 1080p · TR · 1","c");sources.put("▶ 720p · TR · 2","d");
   check(new ArrayList<>(Scout.order(sources,Collections.emptySet()).values()).equals(Arrays.asList("c","d","b","a")));
+  sources.put("▶ 1080p · ES · 2","e");
+  sources.put("▶ 900p · DE","f");
+  check(new ArrayList<>(Scout.order(sources,Collections.emptySet(),false).values()).equals(Arrays.asList("a","c","e","f","d","b")));
+  check(Feeds.same("Batman P.","Batman Petrolspor"));
   check(Feeds.same("FC Bayern","Bayern München"));
   String fixture="<div class='compTitle'><a class='compLink' href='/competition/spain/test/'>Spain</a></div><div class='feedGame' data-team1='Nice' data-team2='Toulouse' data-status='1T' data-date='1797631200' data-minute='12'></div>";
   List<Feeds.Match> fixtures=new ArrayList<>();

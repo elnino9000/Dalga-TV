@@ -145,7 +145,7 @@ class Feeds {
  static {
   group("Konyaspor","Konyaspor SK","Коньяспор");
   group("Eyupspor","Eyüpspor","Эюпспор");
-  group("Batman Petrolspor","Batman Petrol","Batman","Batman Petrol Spor");
+  group("Batman Petrolspor","Batman Petrol","Batman P.","Batman","Batman Petrol Spor");
   group("Antalyaspor","Antalya Spor","Антальяспор");
   group("Saint-Ouen-l’Aumône","Saint Ouen I Aumone","St Ouen l'Aumone","St Ouen");
   group("Rudes","NK Rudeš");
@@ -514,25 +514,24 @@ class Feeds {
   }
   return false;
  }
- static boolean videoSample(String media)throws Exception{
-  if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return false;
+ static byte[] videoSample(String media)throws Exception{
+  if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
   URL root=new URL(media);
   String body=get(media);
-  if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return false;
+  if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
   for(String line:body.split("\\r?\\n"))if(!line.trim().isEmpty()&&!line.startsWith("#"))segments.add(line.trim());
-  if(segments.size()<2)return false;
+  if(segments.size()<2)return null;
   URL part=new URL(root,segments.get(segments.size()-2));
-  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return false;
+  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(3500);c.setReadTimeout(4000);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   try(InputStream in=c.getInputStream()){
    byte[] buf=new byte[188*350];int n=0;
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
-    if(n>=188*4&&videoPackets(buf,n))return true;
    }
-   return false;
+   return videoPackets(buf,n)?Arrays.copyOf(buf,n):null;
   }finally{c.disconnect();}
  }
  static String resolve(String link,String page)throws Exception{
