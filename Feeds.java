@@ -31,8 +31,10 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.evidence.addAll(evidence);m.routes.putAll(routes);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
+  Map<String,String> alternatePages=new HashMap<>();
+  Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
   boolean turkish(){
@@ -113,10 +115,18 @@ class Feeds {
     if(!label.isEmpty()&&u.matches("https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
      m.checked.put("▶ "+(entry.optInt("height")>0?entry.optInt("height")+"p · ":"")+label+" · "+(m.checked.size()+1),u);
    }
+   JSONObject hints=stale?null:row.optJSONObject("videoHeights");
    JSONObject links=row.getJSONObject("players");
    for(Iterator<String> it=links.keys();it.hasNext();){
     String name=it.next(),link=links.getString(name);
     if(name.startsWith("▶"))continue;
+    if(hints!=null&&supported(link)&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")){
+     int measured=hints.optInt(link);
+     if(measured>=120&&measured<=4320)m.videoHeights.put(link,measured);
+     JSONObject originals=row.optJSONObject("routes"),alternates=row.optJSONObject("alternatePages");
+     if(measured>=1080&&originals!=null&&alternates!=null&&playerRedirect(originals.optString(link),alternates.optString(link)))
+      m.alternatePages.put(link,alternates.optString(link));
+    }
     if(m.web.containsValue(link)){
      JSONObject routes=row.optJSONObject("routes");
      if(routes!=null&&playerPage(routes.optString(link)))m.routes.put(link,routes.optString(link));
@@ -509,8 +519,13 @@ class Feeds {
  static boolean supported(String link){
   return link.matches("https://livetv[.]sx/webplayer[0-9]*[.]php[?]t=(ifr|alieztv|tvope)&[A-Za-z0-9_=&.-]+");
  }
+ static boolean playerRedirect(String original,String redirect){
+  if(!original.startsWith("https://emb.apl")||!playerPage(original))return false;
+  String id=original.split("[?]id=")[1].split("&")[0];
+  return redirect.equals(original.replace("://emb.","://embx"+id+"."));
+ }
  static boolean playerPage(String url){
-  return url.matches("https://(aliez[.]click/((tv|sx)/[a-zA-Z0-9_-]+[.]php|aliez-player[.]php[?]id=[0-9]+)|emb[.]tvp[0-9]+[.]xyz/p2p/[?]id=[0-9]+|emb[.]apl[0-9]+[.]xyz/player/live[.]php[?]id=[0-9]+(&w=[0-9]+&h=[0-9]+)?)");
+  return url.matches("https://(aliez[.]click/((tv|sx)/[a-zA-Z0-9_-]+[.]php|aliez-player[.]php[?]id=[0-9]+)|emb[.]tvp[0-9]+[.]xyz/p2p/[?]id=[0-9]+|emb(?:x[0-9]+)?[.]apl[0-9]+[.]xyz/player/live[.]php[?]id=[0-9]+(&w=[0-9]+&h=[0-9]+)?)");
  }
  static String embed(String html){
   for(Element frame:Jsoup.parse(html,LIVE).select("iframe[allowfullscreen][src]")){

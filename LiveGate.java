@@ -6,6 +6,28 @@ import java.util.*;
 final class LiveGate {
  static final int MIN_HEIGHT=1080;
  static boolean fullHd(int h){return h>=MIN_HEIGHT;}
+ enum State { CHECKING, QUEUED, LOW, FAILED, NONE }
+ State status(Feeds.Match game,Map<String,String> options,Map<String,String> resolved,
+    Set<String> resolving,String probe,boolean fetching,Map<String,Integer> heights){
+  boolean waiting=false,failed=false,low=false;
+  for(String url:game.web.values()){
+   if(!Feeds.supported(url))continue;
+   if(resolving.contains(url))return State.CHECKING;
+   if(!resolved.containsKey(url))waiting=true;
+   else if(resolved.get(url).isEmpty())failed=true;
+  }
+  for(String url:options.values()){
+   if(url.equals(probe))return State.CHECKING;
+   if(conflicts.contains(url)){failed=true;continue;}
+   if(heights.containsKey(url)&&!fullHd(heights.get(url))){low=true;continue;}
+   if(!attempted.contains(url))waiting=true;
+   else if(!passed.containsKey(url))failed=true;
+  }
+  if(waiting)return State.QUEUED;
+  if(low)return State.LOW;
+  if(failed)return State.FAILED;
+  return fetching?State.CHECKING:State.NONE;
+ }
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
  void index(List<? extends Map<String,String>> rows){
@@ -48,7 +70,7 @@ final class LiveGate {
  String next(List<? extends Map<String,String>> rows,Map<String,Integer> heights){
   // A quick 720p success should not place a known Full HD alternative behind
   // every unlabelled channel in every other fixture.
-  String upgrade=null;int highest=0;
+  String upgrade=null;int highest=0;long oldestUpgrade=Long.MAX_VALUE;
   for(Map<String,String> row:rows){
    int playing=0;
    for(String media:visible(row).values())playing=Math.max(playing,heights.getOrDefault(media,0));
@@ -56,7 +78,10 @@ final class LiveGate {
     String url=entry.getValue();
     if(conflicts.contains(url)||attempted.contains(url)||heights.containsKey(url)&&!fullHd(heights.get(url)))continue;
     int h=Scout.height(entry.getKey());
-    if(h>=1080&&h>playing&&h>highest){upgrade=url;highest=h;}
+    long age=lastAttempt.getOrDefault(url,0L);
+    if(fullHd(h)&&h>playing&&(h>highest||h==highest&&age<oldestUpgrade)){
+     upgrade=url;highest=h;oldestUpgrade=age;
+    }
    }
   }
   if(upgrade!=null){attempted.add(upgrade);lastAttempt.put(upgrade,++turn);return upgrade;}

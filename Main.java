@@ -215,7 +215,7 @@ public class Main extends Activity {
    ArrayList<String> g=new ArrayList<>();g.add("Tümü");for(String[] a:all)if(!g.contains(a[1]))g.add(a[1]);
    new AlertDialog.Builder(this).setTitle("Kategoriler").setItems(g.toArray(new String[0]),(d,i)->{filter=i==0?"":g.get(i);refresh();}).show();
   });bar.addView(groups,-2,dp(40));groups.setId(1234);
-  notice=text("",13,gray);notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
+  notice=text("",13,gray);notice.setOnClickListener(v->{if(sports)scanDetails();});notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setIndeterminate(true);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(mint));
   controls.addView(progress,-1,dp(4));
@@ -411,10 +411,12 @@ public class Main extends Activity {
   if(Feeds.supported(playing)){
    String link=playing;
    String route=selectedGame==null?"":selectedGame.routes.getOrDefault(link,"");
+   String alternate=selectedGame==null?"":selectedGame.alternatePages.getOrDefault(link,"");
    resolver.execute(()->{
     if(token!=playId)return;
     String result="";
-    try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
+    if(!alternate.isEmpty())try{result=Feeds.resolve(link,alternate);}catch(Exception ignored){}
+    if(result.isEmpty())try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
     if(result.isEmpty()&&Feeds.playerPage(route)&&token==playId)
      try{result=Feeds.resolve(link,"");}catch(Exception ignored){}
     final String stream=result;
@@ -489,35 +491,61 @@ public class Main extends Activity {
  }
  public void onBackPressed(){if(full)toggle();else super.onBackPressed();}
  public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);full=c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}
+ final List<String> diagnostics=new ArrayList<>();
+ void scanDetails(){
+  if(diagnostics.isEmpty())return;
+  new AlertDialog.Builder(this).setTitle("Yayın kontrolü")
+   .setMessage(TextUtils.join("\n\n",diagnostics)).setPositiveButton("Kapat",null).show();
+ }
  void refresh(){if(list==null)return;shown.clear();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
    pump();
    considerUpgrade();
-   List<String[]> worldRows=new ArrayList<>();int detected=0;
+   List<String[]> worldRows=new ArrayList<>();int checking=0,queuedCount=0,unavailable=0;
+   diagnostics.clear();
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
     if(m.evidence.contains("Son kontrol")&&recent.options(m,System.currentTimeMillis()).isEmpty())continue;
     if(!LiveGate.eligible(m,System.currentTimeMillis()))continue;
-    if(!m.evidence.contains("Son kontrol"))detected++;
-    if(direct(m).isEmpty())continue;
+    Map<String,String> readyLinks=direct(m);
+    if(readyLinks.isEmpty()){
+     if(m.evidence.contains("Son kontrol"))continue;
+     LiveGate.State state=gate.status(m,candidates(m),resolved,resolving,probe==null?"":probe.link,
+       requestedEvents.contains(m.eventId)&&!eventResults.containsKey(m.eventId),heights);
+     String reason;
+     switch(state){
+      case CHECKING:checking++;reason="Bağlantı kontrol ediliyor";break;
+      case QUEUED:queuedCount++;reason="Kontrol sırasına alındı";break;
+      case LOW:unavailable++;reason="Ölçülen görüntü 1080p altında";break;
+      case FAILED:unavailable++;reason="Yayın doğrulanamadı";break;
+      default:unavailable++;reason="Uygun oynatıcı bağlantısı yok";
+     }
+     diagnostics.add(m.name()+"\n"+reason);
+     continue;
+    }
+    diagnostics.add(m.name()+"\n"+Scout.height(readyLinks.keySet().iterator().next())+"p · "+readyLinks.size()+" yayın");
     if(m.turkish())shown.add(row);else worldRows.add(row);
    }
    shown.addAll(worldRows);
-   boolean busy=scanning||probe!=null||!resolving.isEmpty()||eventResults.size()<requestedEvents.size();
+   int detected=shown.size()+checking+queuedCount+unavailable;
+   boolean busy=checking>0||queuedCount>0||detected==0&&scanning;
    progress.setVisibility(busy?View.VISIBLE:View.INVISIBLE);
-   String msg=Math.max(detected,shown.size())+" canlı maç   ·   "+shown.size()+" izlenebilir";
-   if(detected>shown.size())msg+="   ·   "+(detected-shown.size())+(busy?" taranıyor":" uygun yayın yok");
-   if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
-   if(shown.isEmpty()){
-    if(detected>0)msg=detected+" canlı maç   ·   "+(busy?"1080p+ yayın aranıyor":"1080p+ bulunamadı, tekrar denenecek");
-    else if(!q.isEmpty())msg="Eşleşen yayın yok";
-    else if(busy)msg="Canlı maçlar taranıyor…";
-    else msg=available?"Seçili liglerde canlı maç bulunamadı":"Kaynaklara erişilemedi · Yenile";
+   notice.setFocusable(tv&&detected>0);
+   String msg=detected+" maç  ·  "+shown.size()+" izlenebilir  ·  Detaylar ›";
+   if(checking+queuedCount+unavailable>0){
+    List<String> counts=new ArrayList<>();
+    if(checking>0)counts.add(checking+" kontrol ediliyor");
+    if(queuedCount>0)counts.add(queuedCount+" sırada");
+    if(unavailable>0)counts.add(unavailable+" yayın yok");
+    msg+="\n"+TextUtils.join("  ·  ",counts);
    }
+   if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
+   if(detected==0)msg=!q.isEmpty()?"Eşleşen yayın yok":busy?"Canlı maçlar taranıyor…":
+     available?"Seçili liglerde canlı maç bulunamadı":"Kaynaklara erişilemedi · Yenile";
    notice.setText(msg);
   }else{
-   progress.setVisibility(View.GONE);
+   notice.setFocusable(false);progress.setVisibility(View.GONE);
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
    notice.setText(shown.size()+" kanal · "+(filter.isEmpty()?catalogStatus:filter));
   }
@@ -564,22 +592,37 @@ public class Main extends Activity {
  final java.util.concurrent.ExecutorService indexes=java.util.concurrent.Executors.newFixedThreadPool(6);
  final LiveGate gate=new LiveGate();
  final java.util.concurrent.ExecutorService lookup=java.util.concurrent.Executors.newFixedThreadPool(LiveScan.SLOTS);
- final Set<String> resolving=new HashSet<>();
+ final Set<String> resolving=new HashSet<>(),lateHints=new HashSet<>();
  final Map<String,String> resolved=new HashMap<>();
  final Map<String,Integer> heights=new HashMap<>(),frameRates=new HashMap<>(),bitrates=new HashMap<>();
  void resolveCandidate(String link,String route){
   if(!resolving.add(link))return;
   int ticket=seq;
+  String alternate="";
+  boolean hd=false;
+  for(Feeds.Match game:fixtures)if(LiveGate.fullHd(game.videoHeights.getOrDefault(link,0))){
+   hd=true;alternate=game.alternatePages.getOrDefault(link,"");break;
+  }
+  final String second=alternate;
+  final boolean confirmed=hd;
   lookup.execute(()->{
    if(ticket!=seq)return;
    String result="";
-   try{result=Feeds.resolve(link,route,true);}catch(Exception ignored){}
+   if(!second.isEmpty())try{result=Feeds.resolve(link,second,true);}catch(Exception ignored){}
+   if(result.isEmpty())try{result=Feeds.resolve(link,route,!confirmed);}catch(Exception ignored){}
    // The provider can replace the embedded player between index updates.
    if(ticket==seq&&result.isEmpty()&&Feeds.playerPage(route))
     try{result=Feeds.resolve(link,"",true);}catch(Exception ignored){}
-   final String stream=result;
    Feeds.Sample sample=null;
-   if(ticket==seq&&!stream.isEmpty())try{sample=Feeds.videoSample(stream);}catch(Exception ignored){}
+   if(ticket==seq&&!result.isEmpty())try{sample=Feeds.videoSample(result);}catch(Exception ignored){}
+   // Signed media may expire after resolving the player. Get one fresh copy.
+   if(confirmed&&sample==null&&ticket==seq&&!result.isEmpty()){
+    try{
+     String retry=Feeds.resolve(link,route,true);
+     if(!retry.isEmpty()){result=retry;sample=Feeds.videoSample(retry);}
+    }catch(Exception ignored){}
+   }
+   final String stream=result;
    final int height=sample==null?0:VideoHeight.read(sample.data);
    final int estimate=sample==null?0:sample.kbps;
    timer.post(()->{
@@ -618,7 +661,7 @@ public class Main extends Activity {
  void resetProbe(){
   polling.clear();guideRequests.clear();pulseRound=0;
   if(probe!=null)probe.close();
-  timer.removeCallbacks(pulse);timer.removeCallbacks(expireRecent);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
+  timer.removeCallbacks(pulse);timer.removeCallbacks(expireRecent);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();lateHints.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
  void pump(){
   if(!sports||!foreground||isDestroyed())return;
@@ -909,6 +952,11 @@ public class Main extends Activity {
  final Map<String,Feeds.Match> eventResults=new HashMap<>();
  int finalTicket=-1;
  void mergeEvent(Feeds.Match item,Feeds.Match result){
+  // Partial event responses must not evict a locally measured working stream.
+  for(String link:item.web.values()){
+   String media=resolved.get(link);
+   if(media!=null&&gate.passed.containsKey(media))item.videoHeights.put(link,heights.getOrDefault(media,0));
+  }
   LiveScan.reconcile(item,result);
   for(String link:result.checked.values())if(!item.checked.containsValue(link))
    item.checked.put("▶ Etkinlik · "+(item.checked.size()+1),link);
@@ -1191,7 +1239,13 @@ public class Main extends Activity {
    for(Feeds.Match m:ms)if(LiveGate.eligible(m,System.currentTimeMillis()))activeIds.add(RecentLive.key(m));
    recent.saved.keySet().retainAll(activeIds);
   }
-  for(Feeds.Match item:ms)Feeds.correct(item,sportsCatalog);
+  for(Feeds.Match item:ms){
+   Feeds.correct(item,sportsCatalog);
+   for(String link:item.videoHeights.keySet()){
+    if(!LiveGate.fullHd(item.videoHeights.get(link))||!item.routes.containsKey(link))continue;
+    if("".equals(resolved.get(link))&&lateHints.add(link))resolved.remove(link);
+   }
+  }
   cachedStreams.clear();available=ok;fixtures=new ArrayList<>(ms);games.clear();int i=0;
 
   for(Feeds.Match m:fixtures){

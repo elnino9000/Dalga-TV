@@ -1,6 +1,12 @@
-# Lydia Live 4.5
+# Lydia Live 4.6
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
+
+## Yayın kontrolü
+
+Maç sayısına dokunarak Detaylar bölümünü açabilirsiniz. Sıradaki bağlantılar, süren kontroller, düşük çözünürlüklü sonuçlar ve açılamayan yayınlar ayrı gösterilir. 1080p altındaki sonuçlar oynatma listesine girmez.
+
+Sunucu her dizin güncellemesinde en çok 96 oynatıcıyı 36 saniyelik süre içinde örnekler. Geçici HLS adreslerini kaydetmeden video yüksekliğini ve varsa aynı oynatıcı kimliğine ait doğrulanmış alternatif sayfayı bildirir. Bunlar deneme sırasını belirler. Cihaz ayrıca canlı görüntüyü kontrol eder. Başarılı bir ölçüm yayının kesintisiz süreceğini veya doğru maçın ekranda olduğunu garanti etmez.
 
 ## Yeniden açma
 
@@ -45,7 +51,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v4.5 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v4.6 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.

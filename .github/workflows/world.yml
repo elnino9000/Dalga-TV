@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
   push:
-    paths: ['Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tools/air.py', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tools/Quality.java', 'VideoHeight.java', 'tools/air.py', 'tools/streams.py', 'Feeds.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write
@@ -26,6 +26,17 @@ jobs:
           python3 tools/air.py
           java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
           python3 tools/streams.py
+      - name: Measure live video samples
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 tools/deps.py
+          sha256sum -c deps.sha256
+          sdk=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          test -f "$sdk"
+          cp="out/index:jsoup.jar:tools/json-20240303.jar:deps/*"
+          javac -proc:none -cp "$cp" -d out/index VideoHeight.java tools/Quality.java
+          java -cp "$cp:$sdk" app.dalgatv.izle.Quality
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

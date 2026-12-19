@@ -317,6 +317,25 @@ class Checks {
   check(hdGate.attempted.contains(firstLink)&&hdGate.attempted.contains(secondLink)&&!hdGate.attempted.contains("second"));
   hdGate.retryFailures("");check(!hdGate.attempted.contains(secondLink));
   scan.reset();scan.measured(altLink,1080);scan.reset();scan.reset();check(scan.previous.get(altLink)==1080);
+  String origin="https://emb.apl73.xyz/player/live.php?id=123&w=700&h=480";
+  String alternate=origin.replace("emb.","embx123.");
+  check(Feeds.playerRedirect(origin,alternate)&&Feeds.playerPage(alternate));
+  check(!Feeds.playerRedirect(origin,alternate.replace("embx123","embx124")));
+  check(!Feeds.playerRedirect(origin,alternate.replace(".xyz/",".xyz.example/")));
+  Feeds.Match candidate=updated.get(0).copy();
+  candidate.web.clear();candidate.web.put("one",french);candidate.web.put("two",altLink);
+  candidate.videoHeights.put(french,1080);candidate.routes.put(french,origin);
+  candidate.videoHeights.put(altLink,720);
+  LiveScan.reconcile(candidate,freshEvent);
+  check(candidate.web.containsValue(french)&&candidate.routes.containsKey(french));
+  check(new LiveScan().batch(Arrays.asList(candidate),empty,empty,1,190000L).containsKey(french));
+  LiveGate progressGate=new LiveGate();
+  Map<String,String> unavailable=new HashMap<>();unavailable.put(french,"");unavailable.put(altLink,"");
+  check(progressGate.status(candidate,one,unavailable,Collections.singleton(french),"",false,Collections.emptyMap())==LiveGate.State.CHECKING);
+  check(progressGate.status(candidate,Collections.emptyMap(),unavailable,empty,"",false,Collections.emptyMap())==LiveGate.State.FAILED);
+  check(progressGate.status(candidate,Collections.emptyMap(),Collections.emptyMap(),empty,"",false,Collections.emptyMap())==LiveGate.State.QUEUED);
+  check(progressGate.status(candidate,Collections.singletonMap("sample","test"),unavailable,empty,"",false,Collections.singletonMap("test",720))==LiveGate.State.LOW);
+  check(progressGate.visible(candidate.web).isEmpty());
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

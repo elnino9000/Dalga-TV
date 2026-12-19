@@ -73,7 +73,7 @@ final class LiveScan {
   return changed;
  }
  static int signals(Feeds.Match m){
-  return m.stations.size()+m.web.size()+m.checked.size()+m.evidence.size()+m.routes.size()+
+  return m.stations.size()+m.web.size()+m.checked.size()+m.evidence.size()+m.routes.size()+m.videoHeights.size()+m.alternatePages.size()+
     (m.event.isEmpty()?0:1)+(m.eventId.isEmpty()?0:1)+(m.url.isEmpty()?0:1)+(m.start>0?1:0);
  }
  static List<Feeds.Match> incoming(String url,String html,List<String> leagues,long now)throws Exception{
@@ -89,8 +89,11 @@ final class LiveScan {
  }
  static void reconcile(Feeds.Match game,Feeds.Match fresh){
   if(!game.eventId.equals(fresh.eventId)||!fresh.web.values().stream().anyMatch(Feeds::supported))return;
-  game.web.values().removeIf(url->Feeds.supported(url)&&!fresh.web.containsValue(url));
-  game.routes.keySet().retainAll(fresh.web.values());
+  // A partial language-specific page can omit a route sampled by the server.
+  // Keep it as a candidate only. Local playback still requires a fresh check.
+  game.web.values().removeIf(url->Feeds.supported(url)&&!fresh.web.containsValue(url)
+    &&!LiveGate.fullHd(game.videoHeights.getOrDefault(url,0)));
+  game.routes.keySet().retainAll(game.web.values());
  }
  static boolean upgrade(int mode,int playing,int best){
   return playing>0&&best>=1080&&best>playing&&(mode==1||mode==2&&playing<1080);
@@ -108,7 +111,7 @@ final class LiveScan {
   Map<String,String> pending=new LinkedHashMap<>();
   if(slots<=0)return pending;
   List<List<String>> choices=new ArrayList<>();
-  Map<String,Integer> tried=new HashMap<>(),priority=new HashMap<>();
+  Map<String,Integer> tried=new HashMap<>(),priority=new HashMap<>(),verified=new HashMap<>();
   Map<String,String> routes=new HashMap<>();
   for(Feeds.Match game:games){
    if(game.web.isEmpty()||!LiveGate.eligible(game,now))continue;
@@ -118,6 +121,8 @@ final class LiveScan {
     if(done.contains(link)||running.contains(link)){count++;continue;}
     if(!Feeds.supported(link))continue;
     valid.add(link);
+    int hint=game.videoHeights.getOrDefault(link,previous.getOrDefault(link,0));
+    verified.put(link,hint);
     if(game.routes.containsKey(link)&&Feeds.playerPage(game.routes.get(link)))routes.put(link,game.routes.get(link));
    }
    if(valid.isEmpty())continue;
@@ -128,7 +133,7 @@ final class LiveScan {
    ranked.forEach((label,url)->{rates.put(url,Scout.rate(label));sizes.put(url,Scout.height(label));});
    // Probe a high bitrate alternative early, even when the default feed responds first.
    // Reported rates are hints only. Playback still requires a fresh video check.
-   links.sort(Comparator.<String>comparingInt(k->countForRanking(previous.getOrDefault(k,0)))
+   links.sort(Comparator.<String>comparingInt(k->countForRanking(verified.get(k)))
      .thenComparingInt(k->countForRanking(sizes.get(k)))
      .thenComparingInt(k->last.containsKey(k)?1:0)
      .thenComparingInt(k->routes.containsKey(k)?0:1)
@@ -137,7 +142,7 @@ final class LiveScan {
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));
    choices.add(links);
   }
-  choices.sort(Comparator.<List<String>>comparingInt(row->tried.get(row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
+  choices.sort(Comparator.<List<String>>comparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:1).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
   for(int i=0;!choices.isEmpty();i++){
    boolean more=false;
    for(List<String> row:choices){

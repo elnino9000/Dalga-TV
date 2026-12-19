@@ -1,0 +1,110 @@
+package app.dalgatv.izle;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+
+// Store only measured heights against existing player keys. Never persist signed media URLs.
+public class Quality {
+ static byte[] fetch(String url,int limit)throws Exception{
+  Process process=new ProcessBuilder("curl","-fsS","--max-time","6","--proto","=https","--",url)
+   .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+  try(java.io.InputStream stream=process.getInputStream()){
+   return stream.readNBytes(limit);
+  }finally{process.destroyForcibly();}
+ }
+ static final Map<String,String> finalPages=new ConcurrentHashMap<>();
+ static String followPlayer(String route)throws Exception{
+  Process process=new ProcessBuilder("curl","-fsS","--max-time","6","--proto","=https","-o","/dev/null",
+      "-w","%{redirect_url}","--",route).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+  String redirect;
+  try(java.io.InputStream stream=process.getInputStream()){
+   redirect=new String(stream.readNBytes(1024),java.nio.charset.StandardCharsets.UTF_8);
+  }finally{process.destroyForcibly();}
+  return Feeds.playerRedirect(route,redirect)?redirect:route;
+ }
+ static int inspect(String link,String route){
+  try{
+   if(!Feeds.supported(link)||!Feeds.playerPage(route))return 0;
+   String page=new String(fetch(route,800000),java.nio.charset.StandardCharsets.UTF_8);
+   String actual=route;
+   if(page.isEmpty()&&route.startsWith("https://emb.apl")){
+    actual=followPlayer(route);
+    page=new String(fetch(actual,800000),java.nio.charset.StandardCharsets.UTF_8);
+   }
+   if(route.startsWith("https://aliez.click/")){
+    String child=org.jsoup.Jsoup.parse(page,route).select("iframe[src^=/aliez-player.php]").attr("abs:src");
+    if(Feeds.playerPage(child))page=new String(fetch(child,150000),java.nio.charset.StandardCharsets.UTF_8);
+   }
+   String media=Feeds.media(page);
+   if(media.isEmpty())return 0;
+   String manifest=new String(fetch(media,100000),java.nio.charset.StandardCharsets.UTF_8);
+   if(!manifest.startsWith("#EXTM3U")||manifest.contains("#EXT-X-ENDLIST")||
+      !manifest.contains("#EXT-X-MEDIA-SEQUENCE")||!manifest.contains("#EXTINF:"))return 0;
+   List<String> parts=new ArrayList<>();
+   for(String l:manifest.split("\n")){
+    String t=l.trim();
+    if(!t.isEmpty()&&!t.startsWith("#"))parts.add(t);
+   }
+   if(parts.size()<2)return 0;
+   java.net.URI root=java.net.URI.create(media),part=root.resolve(parts.get(parts.size()-2));
+   if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
+     part.getUserInfo()!=null||part.getPort()!=-1)return 0;
+   byte[] data=fetch(part.toASCIIString(),188*350);
+   int height=Feeds.videoPackets(data,data.length)?VideoHeight.read(data):0;
+   if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
+   return height;
+  }catch(Exception failure){return 0;}
+ }
+ public static void main(String[] args)throws Exception{
+  Path file=Paths.get(args.length==0?"live.json":args[0]);
+  JSONObject data=new JSONObject(Files.readString(file));
+  JSONArray matches=data.getJSONArray("matches");
+  List<Deque<String>> queues=new ArrayList<>();
+  for(int i=0;i<matches.length();i++){
+   JSONObject routes=matches.getJSONObject(i).getJSONObject("routes");
+   List<String> links=new ArrayList<>(routes.keySet());
+   links.removeIf(link->!Feeds.supported(link)||!Feeds.playerPage(routes.optString(link)));
+   links.sort(Comparator.comparingInt(k->k.contains("t=alieztv&")?0:1));
+   queues.add(new ArrayDeque<>(links));
+  }
+  ExecutorService pool=Executors.newFixedThreadPool(8,r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
+  Map<String,Future<Integer>> jobs=new LinkedHashMap<>();
+  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(36);
+  boolean more=true;
+  while(more&&jobs.size()<96){
+   more=false;
+   for(int i=0;i<queues.size()&&jobs.size()<96;i++){
+    String link=queues.get(i).poll();
+    if(link==null)continue;
+    more=true;
+    String route=matches.getJSONObject(i).getJSONObject("routes").getString(link);
+    jobs.computeIfAbsent(link,k->pool.submit(()->{
+     int height=inspect(k,route);
+     if(height==0&&k.contains("t=alieztv&")&&System.nanoTime()<until)return inspect(k,route);
+     return height;
+    }));
+   }
+  }
+  pool.shutdown();
+  pool.awaitTermination(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
+  pool.shutdownNow();
+  int measured=0,hd=0;
+  for(int i=0;i<matches.length();i++){
+   JSONObject row=matches.getJSONObject(i),sizes=new JSONObject();
+   for(String link:row.getJSONObject("routes").keySet()){
+    Future<Integer> job=jobs.get(link);
+    if(job==null||!job.isDone()||job.isCancelled())continue;
+    int h=job.get();
+    if(h>0){sizes.put(link,h);measured++;if(h>=1080)hd++;}
+   }
+   if(sizes.length()>0)row.put("videoHeights",sizes);
+   JSONObject alternates=new JSONObject();
+   for(String link:sizes.keySet())if(finalPages.containsKey(link))alternates.put(link,finalPages.get(link));
+   if(alternates.length()>0)row.put("alternatePages",alternates);
+  }
+  System.out.println("Video samples "+measured+" of "+jobs.size()+", 1080p+ "+hd);
+  Files.writeString(file,data.toString());
+ }
+}

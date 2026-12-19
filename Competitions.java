@@ -75,7 +75,7 @@ final class Competitions {
  static void combine(Feeds.Match a,Feeds.Match b){
   a.alias(b.home,b.away);a.left.addAll(b.left);a.right.addAll(b.right);
   a.evidence.addAll(b.evidence);a.stations.putAll(b.stations);
-  append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);
+  append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);a.videoHeights.putAll(b.videoHeights);a.alternatePages.putAll(b.alternatePages);
   if(a.start==0)a.start=b.start;
   if(a.eventId.isEmpty())a.eventId=b.eventId;
   if(a.event.isEmpty())a.event=b.event;
