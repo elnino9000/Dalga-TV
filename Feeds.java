@@ -116,7 +116,12 @@ class Feeds {
    JSONObject links=row.getJSONObject("players");
    for(Iterator<String> it=links.keys();it.hasNext();){
     String name=it.next(),link=links.getString(name);
-    if(name.startsWith("▶")||m.web.containsValue(link))continue;
+    if(name.startsWith("▶"))continue;
+    if(m.web.containsValue(link)){
+     JSONObject routes=row.optJSONObject("routes");
+     if(routes!=null&&playerPage(routes.optString(link)))m.routes.put(link,routes.optString(link));
+     continue;
+    }
     if(!link.matches("acestream://[a-fA-F0-9]{40}")&&
       !(link.startsWith(LIVE+"/webplayer")&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")))continue;
     if(m.web.containsKey(name))name+=" · "+(m.web.size()+1);
@@ -147,6 +152,11 @@ class Feeds {
   for(String name:names){String k=norm(name);set.add(k);aliases.put(k,set);}
  }
  static {
+  group("Padova","Calcio Padova");
+  group("Vicenza","Vicenza Virtus","L.R. Vicenza","Vicenza Calcio");
+  group("Südtirol","Suedtirol","FC Südtirol");
+  group("Avellino","AS Avellino","US Avellino");
+  group("Mantova","Mantova 1911");
   group("Konyaspor","Konyaspor SK","Коньяспор");
   group("Eyupspor","Eyüpspor","Эюпспор");
   group("Batman Petrolspor","Batman Petrol","Batman P.","Batman","Batman Petrol Spor");

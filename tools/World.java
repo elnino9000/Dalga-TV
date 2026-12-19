@@ -23,7 +23,7 @@ public class World {
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
   List<String> leagues=Files.readAllLines(Paths.get("assets/leagues.txt"));
-  List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),leagues,stamp);
+  List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),leagues,stamp,true);
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
   Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));

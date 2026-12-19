@@ -29,6 +29,7 @@ final class Scout {
  static String dated(long now,int offset){
   return Feeds.TV+"/schedules/"+Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().plusDays(offset)+"/";
  }
+ static final String SCORES="https://prod-public-api.livescore.com/v1/api/app/live/soccer/0";
  static final String FLASH="https://www.flashscore.mobi/?d=0&s=2";
  static final String STATS="https://www.soccerstats247.com/";
  static String countryKey(String s){
@@ -99,7 +100,8 @@ final class Scout {
   if(found.country.isEmpty())found.country=fresh.country;
   if(found.score.isEmpty()&&!reverse)found.score=fresh.score;
  }
- static void flash(List<Feeds.Match> games,String html){
+ static void flash(List<Feeds.Match> games,String html){flash(games,html,false);}
+ static void flash(List<Feeds.Match> games,String html,boolean scoped){
   String league="",country="";
   for(Element node:Jsoup.parse(html).select("#score-data h4, #score-data span.live")){
    if(node.tagName().equals("h4")){
@@ -112,10 +114,11 @@ final class Scout {
    if(pair.length!=2||pair[0].isEmpty()||pair[1].isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=pair[0];m.away=pair[1];m.league=league;m.country=country;
    m.time=node.text();m.score=score.text().replace("-", " : ");
-   record(games,m,"Flashscore");
+   if(!scoped||Competitions.includes(m))record(games,m,"Flashscore");
   }
  }
- static void stats(List<Feeds.Match> games,String html){
+ static void stats(List<Feeds.Match> games,String html){stats(games,html,false);}
+ static void stats(List<Feeds.Match> games,String html,boolean scoped){
   String country="",league="";
   for(Element node:Jsoup.parse(html).select(".league-header__country, .match-row--live")){
    if(node.hasClass("league-header__country")){
@@ -126,18 +129,22 @@ final class Scout {
    Feeds.Match m=new Feeds.Match();m.home=names.get(0).text();m.away=names.get(1).text();
    m.country=country;m.league=league;m.time=node.select(".status-badge--live").text();
    m.score=scores.get(0).text()+" : "+scores.get(1).text();
-   record(games,m,"SoccerStats247");
+   if(!scoped||Competitions.includes(m))record(games,m,"SoccerStats247");
   }
  }
  static List<Feeds.Match> detect(String scores,String foot,String flash,String stats,List<String> leagues,long now){
+  return detect(scores,foot,flash,stats,leagues,now,false);
+ }
+ static List<Feeds.Match> detect(String scores,String foot,String flash,String stats,List<String> leagues,long now,boolean scoped){
   List<Feeds.Match> games=new ArrayList<>();
-  try{games=Feeds.live(scores,leagues);}catch(Exception ignored){}
-  try{foot(games,foot,now);}catch(Exception ignored){}
-  try{flash(games,flash);}catch(Exception ignored){}
-  try{stats(games,stats);}catch(Exception ignored){}
+  try{games=Feeds.live(scores,leagues);if(scoped)Competitions.filter(games);}catch(Exception ignored){}
+  try{foot(games,foot,now,scoped);}catch(Exception ignored){}
+  try{flash(games,flash,scoped);}catch(Exception ignored){}
+  try{stats(games,stats,scoped);}catch(Exception ignored){}
   return games;
  }
- static void foot(List<Feeds.Match> games,String html,long now){
+ static void foot(List<Feeds.Match> games,String html,long now){foot(games,html,now,false);}
+ static void foot(List<Feeds.Match> games,String html,long now,boolean scoped){
   String country="",league="Futbol";
   for(Element e:Jsoup.parse(html).select(".compTitle a.compLink, .feedGame[data-date][data-team1][data-team2]")){
    if(e.hasClass("compLink")){
@@ -152,7 +159,7 @@ final class Scout {
    if(a.isEmpty()||b.isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=a;m.away=b;m.league=league;m.country=country;m.start=start;
    m.time=e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
-   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");record(games,m,"Footlive");
+   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");if(!scoped||Competitions.includes(m))record(games,m,"Footlive");
   }
  }
  // Score feeds often have no competition URL. Use the local directory as well

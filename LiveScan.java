@@ -5,7 +5,7 @@ import java.util.*;
 // Each refresh builds a new list. Never carry a live flag forward from a previous scan.
 final class LiveScan {
  static final int SLOTS=6;
- static final long PULSE_MS=20000;
+ static final long PULSE_MS=10000;
  static final long INTERVAL_MS=90000;
  static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
  static List<Feeds.Match> preview(String[] pages,long now){
@@ -56,18 +56,36 @@ final class LiveScan {
    Feeds.Match match=null;
    for(Feeds.Match old:active)if(!game.eventId.isEmpty()&&game.eventId.equals(old.eventId)){match=old;break;}
    if(match==null)match=Feeds.lookup(active,game.home,game.away,null,game.start);
-   if(match==null){active.add(game);changed=true;}
-   else if(match!=game&&match.eventId.equals(game.eventId)&&!game.evidence.contains("Son kontrol")){
-    int before=match.stations.size()+match.web.size()+match.checked.size()+match.evidence.size();
-    Competitions.combine(match,game);
-    if(before!=match.stations.size()+match.web.size()+match.checked.size()+match.evidence.size())changed=true;
-   }else if(match.eventId.isEmpty()&&!game.eventId.isEmpty()){
-    match.eventId=game.eventId;match.event=game.event;match.evidence.addAll(game.evidence);
-    match.alias(game.home,game.away);changed=true;
+   if(match==null){
+    // Keep the pulse snapshot independent of UI mutations and later feeds.
+    active.add(game.copy());changed=true;continue;
    }
+   if(match==game||game.evidence.contains("Son kontrol"))continue;
+   if(!match.eventId.isEmpty()&&!game.eventId.isEmpty()&&!match.eventId.equals(game.eventId))continue;
+   if(match.start>0&&game.start>0&&Math.abs(match.start-game.start)>600000)continue;
+   boolean restored=match.evidence.contains("Son kontrol");
+   int before=signals(match);
+   match.evidence.remove("Son kontrol");
+   Competitions.combine(match,game);
+   if(restored||before!=signals(match))changed=true;
   }
   if(changed)active.sort(Comparator.comparingInt(Competitions::priority));
   return changed;
+ }
+ static int signals(Feeds.Match m){
+  return m.stations.size()+m.web.size()+m.checked.size()+m.evidence.size()+m.routes.size()+
+    (m.event.isEmpty()?0:1)+(m.eventId.isEmpty()?0:1)+(m.url.isEmpty()?0:1)+(m.start>0?1:0);
+ }
+ static List<Feeds.Match> incoming(String url,String html,List<String> leagues,long now)throws Exception{
+  List<Feeds.Match> rows=new ArrayList<>();
+  if(url.equals(Feeds.INDEX)||url.equals(Feeds.TURKISH)||url.equals(Feeds.RUSSIAN))Feeds.events(rows,html);
+  else if(url.equals(Feeds.SPORTS)||url.equals(Feeds.NOW))Feeds.allSports(rows,html);
+  else if(url.equals(Scout.SCORES))rows=Feeds.live(html,leagues);
+  else if(url.equals(Scout.FOOT))Scout.foot(rows,html,now,true);
+  else if(url.equals(Scout.FLASH))Scout.flash(rows,html,true);
+  else if(url.equals(Scout.STATS))Scout.stats(rows,html,true);
+  Competitions.filter(rows);
+  return rows;
  }
  static void reconcile(Feeds.Match game,Feeds.Match fresh){
   if(!game.eventId.equals(fresh.eventId)||!fresh.web.values().stream().anyMatch(Feeds::supported))return;

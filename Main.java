@@ -503,11 +503,11 @@ public class Main extends Activity {
     if(direct(m).isEmpty())continue;
     if(m.turkish())shown.add(row);else worldRows.add(row);
    }
-   int trCount=shown.size();shown.addAll(worldRows);
+   shown.addAll(worldRows);
    boolean busy=scanning||probe!=null||!resolving.isEmpty()||eventResults.size()<requestedEvents.size();
    progress.setVisibility(busy?View.VISIBLE:View.INVISIBLE);
-   String msg=shown.size()+" izlenebilir   ·   "+trCount+" Türkiye   ·   "+worldRows.size()+" Dünya";
-   if(busy&&detected>shown.size())msg+="   ·   "+(detected-shown.size())+" aranıyor";
+   String msg=Math.max(detected,shown.size())+" canlı maç   ·   "+shown.size()+" izlenebilir";
+   if(detected>shown.size())msg+="   ·   "+(detected-shown.size())+(busy?" taranıyor":" uygun yayın yok");
    if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
    if(shown.isEmpty()){
     if(detected>0)msg=detected+" canlı maç   ·   "+(busy?"1080p+ yayın aranıyor":"1080p+ bulunamadı, tekrar denenecek");
@@ -616,6 +616,7 @@ public class Main extends Activity {
  boolean foreground;
  Probe probe;
  void resetProbe(){
+  polling.clear();guideRequests.clear();pulseRound=0;
   if(probe!=null)probe.close();
   timer.removeCallbacks(pulse);timer.removeCallbacks(expireRecent);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
@@ -624,8 +625,14 @@ public class Main extends Activity {
   List<Map<String,String>> rows=new ArrayList<>();
   for(Feeds.Match m:fixtures)if(LiveGate.eligible(m,System.currentTimeMillis())){Map<String,String> options=candidates(m);if(!options.isEmpty())rows.add(options);}
   gate.index(rows);
-  if(resolving.size()<LiveScan.SLOTS)
-   scan.batch(fixtures,resolved.keySet(),resolving,LiveScan.SLOTS-resolving.size(),System.currentTimeMillis()).forEach(this::resolveCandidate);
+  if(resolving.size()<LiveScan.SLOTS){
+   List<Feeds.Match> missing=new ArrayList<>();
+   for(Feeds.Match m:fixtures)if(!m.web.isEmpty()&&gate.visible(candidates(m)).isEmpty())missing.add(m);
+   long now=System.currentTimeMillis();
+   scan.batch(missing,resolved.keySet(),resolving,LiveScan.SLOTS-resolving.size(),now).forEach(this::resolveCandidate);
+   if(resolving.size()<LiveScan.SLOTS)
+    scan.batch(fixtures,resolved.keySet(),resolving,LiveScan.SLOTS-resolving.size(),now).forEach(this::resolveCandidate);
+  }
   if(probe!=null)return;
   String link=gate.next(rows,heights);
   if(link==null)return;
@@ -800,7 +807,7 @@ public class Main extends Activity {
   if(selectedGame!=null)active=-1;label=name;playing=url;start();
  }
  boolean scanning;
- void enrich(List<Feeds.Match> rows,int ticket){
+ void enrich(List<Feeds.Match> rows,int ticket,boolean complete){
   Map<String,List<Feeds.Match>> groups=new LinkedHashMap<>();
   for(Feeds.Match m:rows)groups.computeIfAbsent(m.url.isEmpty()?m.path:"",k->new ArrayList<>()).add(m);
   List<java.util.concurrent.Future<?>> pending=new ArrayList<>();
@@ -825,7 +832,7 @@ public class Main extends Activity {
    }
   }
   for(java.util.concurrent.Future<?> f:pending)try{f.get(15,java.util.concurrent.TimeUnit.SECONDS);}catch(Exception ignored){}
-  runOnUiThread(()->{if(ticket==seq&&!isDestroyed()){scanning=false;refresh();}});
+  if(complete)runOnUiThread(()->{if(ticket==seq&&!isDestroyed()){scanning=false;refresh();}});
  }
  final Runnable repaint=()->{queued=false;refresh();};
  boolean queued;
@@ -869,7 +876,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if(code==73&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData());
  }
- protected void onDestroy(){seq++;resetProbe();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){seq++;resetProbe();discovery.shutdownNow();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -949,23 +956,31 @@ public class Main extends Activity {
    for(int i=0;i<pages.length;i++){
     final int slot=i;
     jobs.submit(()->{
-     if(ticket==seq)try{responses[slot]=Feeds.get(LiveScan.INDEXES[slot]);}catch(Exception ignored){}
+     if(ticket==seq)try{
+      String url=LiveScan.INDEXES[slot];
+      responses[slot]=Feeds.get(url);
+      if(slot<5){
+       List<Feeds.Match> live=LiveScan.incoming(url,responses[slot],leagues,now);
+       timer.post(()->acceptLive(live,ticket,false));
+      }
+     }catch(Exception ignored){}
      return slot;
     });
    }
    long deadline=SystemClock.elapsedRealtime()+16500;
-   boolean preview=false;
+
    for(int n=0;n<pages.length&&ticket==seq;n++){
     java.util.concurrent.Future<Integer> job=jobs.poll(Math.max(0,deadline-SystemClock.elapsedRealtime()),java.util.concurrent.TimeUnit.MILLISECONDS);
     if(job==null)break;
     int i=job.get();pages[i]=responses[i];
-    if((!preview||i==5||i==2)&&pages[i]!=null&&!pages[i].isEmpty()){
-     preview=publishIndex(ticket,pages,now)||preview;
+    if(i==5&&pages[i]!=null){
+     String[] serverOnly=new String[pages.length];serverOnly[i]=pages[i];
+     publishIndex(ticket,serverOnly,now);
     }
    }
   }catch(InterruptedException stop){Thread.currentThread().interrupt();}
    catch(java.util.concurrent.ExecutionException|java.util.concurrent.RejectedExecutionException closed){}
-  if(ticket==seq)publishIndex(ticket,pages,now);
+
   return pages;
  }
  boolean publishIndex(int ticket,String[] pages,long now){
@@ -988,45 +1003,86 @@ public class Main extends Activity {
    timer.postDelayed(this,5000);
   }
  };
+ int pulseRound;
+ final Set<String> polling=new HashSet<>();
+ final Set<String> guideRequests=new HashSet<>();
+ final java.util.concurrent.ExecutorService discovery=java.util.concurrent.Executors.newFixedThreadPool(4);
+ // A new fixture can arrive after the full scan has already read its guides.
+ void matchGuides(List<Feeds.Match> added,int ticket){
+  if(added.isEmpty())return;
+  discovery.execute(()->{
+   if(ticket!=seq)return;
+   try{Feeds.tr(added,Feeds.quick("https://www.sporekrani.com/"));}catch(Exception ignored){}
+   if(ticket!=seq)return;
+   try{Feeds.detect(added,Feeds.quick(Feeds.TV+"/schedules/"),"");}catch(Exception ignored){}
+   timer.post(()->{
+    if(ticket!=seq||!sports||!foreground)return;
+    List<Feeds.Match> targets=new ArrayList<>();
+    for(Feeds.Match guide:added){
+     Feeds.Match current=Feeds.lookup(fixtures,guide.home,guide.away,"",guide.start);
+     if(current==null)continue;
+     current.stations.putAll(guide.stations);
+     if(current.url.isEmpty())current.url=guide.url;
+     if(!current.url.isEmpty())targets.add(current);
+     cachedStreams.remove(current);
+    }
+    debounce();
+    if(!targets.isEmpty())new Thread(()->enrich(targets,ticket,false)).start();
+   });
+  });
+ }
+ void acceptLive(List<Feeds.Match> fresh,int ticket,boolean midScan){
+  if(ticket!=seq||!foreground||!sports||isDestroyed()||fresh.isEmpty())return;
+  long now=System.currentTimeMillis();
+  List<Feeds.Match> combined=new ArrayList<>(fixtures);
+  if(midScan)LiveScan.addNew(pulseGames,fresh,now);
+  if(!LiveScan.addNew(combined,fresh,now))return;
+  requestEvents(combined,ticket);
+  if(midScan){
+   List<Feeds.Match> added=new ArrayList<>();
+   for(Feeds.Match game:combined)if(!fixtures.contains(game)&&game.stations.isEmpty()&&
+       guideRequests.add(RecentLive.key(game)))added.add(game.copy());
+   matchGuides(added,ticket);
+  }
+  showGames(combined,true);
+ }
+ void pollLive(String url,int ticket){
+  if(!polling.add(url))return;
+  discovery.execute(()->{
+   if(ticket!=seq)return;
+   List<Feeds.Match> fresh=new ArrayList<>();
+   try{fresh=LiveScan.incoming(url,Feeds.quick(url),leagues,System.currentTimeMillis());}catch(Exception ignored){}
+   final List<Feeds.Match> found=fresh;
+   timer.post(()->{
+    if(ticket!=seq)return;
+    polling.remove(url);acceptLive(found,ticket,true);
+   });
+  });
+ }
  final Runnable pulse=new Runnable(){
   public void run(){
    if(!foreground||!sports||isDestroyed())return;
    int ticket=seq;
-   if(shown.isEmpty()){
-    gate.retryFailures(probe==null?"":probe.link);
-    resolved.values().removeIf(String::isEmpty);
-    cachedStreams.clear();refresh();
-   }
    timer.postDelayed(this,LiveScan.PULSE_MS);
-   for(String url:new String[]{Feeds.INDEX,Scout.FOOT}){
-    indexes.execute(()->{
-     if(ticket!=seq)return;
-     List<Feeds.Match> fresh=new ArrayList<>();
-     try{
-      String html=Feeds.get(url);
-      if(url.equals(Feeds.INDEX))Feeds.events(fresh,html);
-      else Scout.foot(fresh,html,System.currentTimeMillis());
-      Competitions.filter(fresh);
-     }catch(Exception ignored){return;}
-     timer.post(()->{
-      if(ticket!=seq||!sports||!foreground||isDestroyed())return;
-      List<Feeds.Match> combined=new ArrayList<>(fixtures);
-      LiveScan.addNew(pulseGames,fresh,System.currentTimeMillis());
-      boolean changed=LiveScan.addNew(combined,fresh,System.currentTimeMillis());
-      if(changed){
-       requestEvents(combined,ticket);showGames(combined,true);
-      }
-      if(!url.equals(Feeds.INDEX))return;
-      for(Feeds.Match game:combined){
-       Feeds.Match old=eventResults.get(game.eventId);
-       if(old==null||game.event.isEmpty()||direct(game).keySet().stream().anyMatch(k->Scout.height(k)>=2160))continue;
-       if(fresh.stream().noneMatch(row->row.eventId.equals(game.eventId)))continue;
-       for(String link:game.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
-       requestedEvents.remove(game.eventId);eventResults.remove(game.eventId);
-       requestEvents(Collections.singletonList(game),ticket);
-      }
-     });
-    });
+   int round=pulseRound++;
+   pollLive(Feeds.INDEX,ticket);
+   pollLive(round%2==0?Scout.FLASH:Scout.FOOT,ticket);
+   pollLive(new String[]{Feeds.SPORTS,Scout.SCORES,Feeds.NOW,Scout.STATS}[round%4],ticket);
+   if(round%2==0){
+    gate.retryFailures(probe==null?"":probe.link);
+    for(Feeds.Match game:fixtures){
+     if(!LiveGate.eligible(game,System.currentTimeMillis()))continue;
+     Map<String,String> links=direct(game);
+     if(links.isEmpty()){
+      for(String link:game.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
+      cachedStreams.remove(game);
+     }
+     if(game.event.isEmpty()||!eventResults.containsKey(game.eventId))continue;
+     if(!links.isEmpty()&&(round%4!=0||Scout.height(links.keySet().iterator().next())>=2160))continue;
+     requestedEvents.remove(game.eventId);eventResults.remove(game.eventId);
+     requestEvents(Collections.singletonList(game),ticket);
+    }
+    refresh();
    }
   }
  };
@@ -1045,26 +1101,31 @@ public class Main extends Activity {
    long now=System.currentTimeMillis();
    java.util.concurrent.FutureTask<String[]> currentPages=new java.util.concurrent.FutureTask<>(()->fastIndex(ticket,now));
    new Thread(currentPages).start();
-   java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),
-    foot=read(scout==null?Scout.FOOT:scout.scores),flash=read(Scout.FLASH),stats=read(Scout.STATS);
+   List<java.util.concurrent.Future<List<Feeds.Match>>> scores=new ArrayList<>();
+   for(String url:new String[]{Scout.SCORES,Scout.FOOT,Scout.FLASH,Scout.STATS}){
+    if(ticket!=seq)return;
+    scores.add(pool.submit(()->{
+     if(ticket!=seq)return Collections.emptyList();
+     List<Feeds.Match> fresh=LiveScan.incoming(url,Feeds.get(url),leagues,System.currentTimeMillis());
+     timer.post(()->acceptLive(fresh,ticket,false));
+     return fresh;
+    }));
+   }
    java.util.concurrent.Future<String> rules=read(Feeds.RULES);
+   java.util.concurrent.Future<String> tr=read("https://www.sporekrani.com/");
+   java.util.concurrent.Future<String> global=read(Feeds.TV+"/schedules/");
+   java.util.concurrent.Future<String> utc=read(Scout.dated(now,0)),previous=read(Scout.dated(now,-1));
    Thread directoryScan=new Thread(()->{loadDirectory(ticket);runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});});
    directoryScan.start();
-   String scoreBody=result(scores);
-   List<Feeds.Match> rows=Scout.detect(scoreBody,result(foot),result(flash),result(stats),leagues,now);
-   if(ticket!=seq)return;
-   List<Feeds.Match> detected=new ArrayList<>();
-   for(Feeds.Match m:rows)if(Competitions.includes(m))detected.add(m.copy());
-   timer.post(()->{
-    if(ticket!=seq||finalTicket==ticket||detected.isEmpty())return;
-    List<Feeds.Match> merged=new ArrayList<>(fixtures);
-    if(LiveScan.addNew(merged,detected,now))showGames(merged,true);
-   });
-   boolean ok=scoreBody.contains("\"Stages\"");
-
-   java.util.concurrent.Future<String> tr=read("https://www.sporekrani.com/");
-   java.util.concurrent.Future<String> utc=read(Scout.dated(now,0)),previous=read(Scout.dated(now,-1));
-   java.util.concurrent.Future<String> global=read(Feeds.TV+"/schedules/");
+   List<Feeds.Match> rows=new ArrayList<>();
+   boolean ok=false;
+   for(java.util.concurrent.Future<List<Feeds.Match>> source:scores){
+    if(ticket!=seq)return;
+    try{
+     List<Feeds.Match> fresh=source.get(16,java.util.concurrent.TimeUnit.SECONDS);
+     LiveScan.addNew(rows,fresh,now);ok=true;
+    }catch(Exception ignored){}
+   }
    String[] livePages;
    try{livePages=currentPages.get();}catch(Exception failure){livePages=new String[LiveScan.INDEXES.length];}
    if(ticket!=seq)return;
@@ -1112,7 +1173,7 @@ public class Main extends Activity {
    supplement(snapshot,guideCopies,ticket,scout);
    if(ticket!=seq)return;
    // Guide enrichment does not depend on all catalogues completing.
-   enrich(snapshot,ticket);
+   enrich(snapshot,ticket,true);
   }).start();
  }
  boolean available;
