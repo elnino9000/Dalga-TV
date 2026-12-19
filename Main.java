@@ -507,12 +507,15 @@ public class Main extends Activity {
    final String stream=result;
    byte[] sample=null;
    if(ticket==seq&&!stream.isEmpty())try{sample=Feeds.videoSample(stream);}catch(Exception ignored){}
-   final boolean verified=sample!=null;
    final int height=VideoHeight.read(sample);
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
     resolving.remove(link);resolved.put(link,stream);
-    if(verified){if(height>0)heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);}
+    // A segment can start between keyframes. Leave unknown sizes for the
+    // Media3 first-frame check instead of completing an unmeasured probe.
+    if(height>0){
+     heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
+    }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
     debounce();
    });
