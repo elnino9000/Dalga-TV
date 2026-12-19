@@ -1,4 +1,5 @@
 <resources>
+ <color name="lydia_backdrop">#302E35</color>
  <style name="LydiaDialog" parent="@android:style/Theme.Material.Dialog.Alert">
   <item name="android:colorAccent">#FF5446</item>
   <item name="android:colorBackground">#181514</item>

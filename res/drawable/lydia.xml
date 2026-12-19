@@ -1,5 +1,25 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
- <path android:fillColor="#54F5D0" android:pathData="M26,8H70Q90,8 90,28V68Q90,88 70,88H26Q6,88 6,68V28Q6,8 26,8Z"/>
- <path android:fillColor="#081614" android:pathData="M27,23H69Q78,23 78,32V58Q78,67 69,67H27Q18,67 18,58V32Q18,23 27,23ZM36,72H60V77H36Z"/>
- <path android:fillColor="#54F5D0" android:pathData="M40,34Q40,31 43,33L61,43Q64,45 61,47L43,57Q40,59 40,56Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1100" android:viewportHeight="1100">
+    <path android:fillColor="#0B0B0B"
+        android:pathData="M550,0 A550,550 0,1 1,550,1100 A550,550 0,1 1,550,0 Z"/>
+    <!-- 688 x 524 wordmark, centred on the circular background. -->
+    <group android:translateX="206" android:translateY="288">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M0,0 H58 V237 H117 V286 H0 Z
+            M120,0 H177 L193,97 L209,0 H265 L221,193 V286 H166 V193 Z
+            M287,0 H361 Q430,0 430,66 V220 Q430,286 361,286 H287 Z
+            M345,50 H355 Q372,50 372,67 V219 Q372,236 355,236 H345 Z
+            M457,0 H513 V286 H457 Z
+            M536,286 L563,0 H660 L688,286 H633 L629,239 H595 L591,286 Z
+            M599,194 H625 L612,46 Z"/>
+        <path android:fillColor="#E00000"
+            android:pathData="M187,344 H501 A90,90 0,0 1,501,524 H187 A90,90 0,0 1,187,344 Z"/>
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M156,434 A26,26 0,1 1,208,434 A26,26 0,1 1,156,434 Z
+            M257,365 H282 V467 H308 V489 H257 Z
+            M330,365 H355 V489 H330 Z
+            M377,365 H402 L410,452 L418,365 H442 L427,489 H392 Z
+            M465,365 H516 V387 H490 V415 H514 V437 H490 V467 H518 V489 H465 Z"/>
+    </group>
 </vector>
