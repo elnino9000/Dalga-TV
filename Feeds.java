@@ -86,7 +86,8 @@ class Feeds {
    for(Match old:games)if(!id.isEmpty()&&id.equals(old.eventId)){m=old;break;}
    if(m==null&&row.optString("sport","Futbol").equals("Futbol"))m=lookup(games,home,away,"",start);
    if(linksOnly&&m==null)continue;
-   if(stale&&(m==null||m.scheduled||m.start==0||start==0||Math.abs(m.start-start)>300000||!m.pair(home,away)))continue;
+   boolean sameLiveId=m!=null&&!id.isEmpty()&&id.equals(m.eventId)&&m.evidence.contains("LiveTV");
+   if(stale&&!sameLiveId&&(m==null||m.scheduled||m.start==0||start==0||Math.abs(m.start-start)>300000||!m.pair(home,away)))continue;
    if(m==null){
     m=new Match();m.home=home;m.away=away;m.league=row.optString("league");m.country=row.optString("country");
     m.sport=row.optString("sport","Futbol");m.time="CANLI";m.start=start;games.add(m);
@@ -101,9 +102,9 @@ class Feeds {
    if(m.competition.isEmpty())m.competition=row.optString("competition");
    if(m.eventId.isEmpty())m.eventId=id;
    if(!m.pair(away,home))m.alias(home,away);
-   JSONArray stations=row.getJSONArray("stations");
+   JSONArray stations=stale&&sameLiveId?new JSONArray():row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
-   JSONArray verified=row.optJSONArray("checked");
+   JSONArray verified=stale&&sameLiveId?null:row.optJSONArray("checked");
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
     String u=entry.optString("url"),label=entry.optString("name");
@@ -142,6 +143,22 @@ class Feeds {
   for(String name:names){String k=norm(name);set.add(k);aliases.put(k,set);}
  }
  static {
+  group("Konyaspor","Konyaspor SK","Коньяспор");
+  group("Eyupspor","Eyüpspor","Эюпспор");
+  group("Batman Petrolspor","Batman Petrol","Batman","Batman Petrol Spor");
+  group("Antalyaspor","Antalya Spor","Антальяспор");
+  group("Saint-Ouen-l’Aumône","Saint Ouen I Aumone","St Ouen l'Aumone","St Ouen");
+  group("Rudes","NK Rudeš");
+  group("HNK Gorica","Gorica");
+  group("St. Pauli","FC St Pauli");
+  group("Hertha Berlin","Hertha BSC","Hertha BSC Berlin","Hertha");
+  group("Karlsruhe","Karlsruher SC","Karlsruher");
+  group("Dynamo Dresden","SG Dynamo Dresden","Dresden");
+  group("Wolfsburg","VfL Wolfsburg","VfL Wolfsbourg");
+  group("Arminia Bielefeld","DSC Arminia Bielefeld","Arminia","Bielefeld");
+  group("Sepsi OSK","Sepsi","Sepsi Sf. Gheorghe");
+  group("Miercurea Ciuc","FK Csikszereda Miercurea Ciuc","Csikszereda M. Ciuc","Csikszereda");
+  group("Western Sydney W","Western Sydney Wanderers FC W","Western Sydney Wanderers W");
   group("La Horquetta Rangers","La Hopquetta Rangers","La Horquetta Rangers FC","La Horquetta");
   group("Bayern Munich","Bayern Münih","Bayern München","FC Bayern München","Bayern","FC Bayern","Бавария","بايرن ميونخ");
   group("Inter","Inter Milan","Internazionale","Inter Milano","Интер","إنتر ميلان");
@@ -478,6 +495,45 @@ class Feeds {
   if(!match.find())return "";
   String url=match.group(1);
   return url.startsWith("//")?"https:"+url:url;
+ }
+ // For plain live HLS, inspect real transport packets without allocating a decoder
+ // per fixture. Unsupported formats continue through the Media3 frame probe.
+ static boolean videoPackets(byte[] data,int length){
+  if(length<188*3||data[0]!=0x47||data[188]!=0x47||data[376]!=0x47)return false;
+  for(int offset=0;offset+188<=length;offset+=188){
+   if(data[offset]!=0x47)return false;
+   if((data[offset+1]&0xc0)!=0x40||(data[offset+3]&0xc0)!=0||(data[offset+3]&0x10)==0)continue;
+   int p=offset+4;
+   if((data[offset+3]&0x20)!=0)p+=1+(data[p]&255);
+   if(p+9>offset+188||data[p]!=0||data[p+1]!=0||data[p+2]!=1||(data[p+3]&0xf0)!=0xe0)continue;
+   int payload=p+9+(data[p+8]&255);
+   for(int j=payload;j+4<offset+188;j++)if(data[j]==0&&data[j+1]==0&&data[j+2]==1){
+    int type=data[j+3]&31;
+    if(type==1||type==5||type==7||type==9)return true;
+   }
+  }
+  return false;
+ }
+ static boolean videoSample(String media)throws Exception{
+  if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return false;
+  URL root=new URL(media);
+  String body=get(media);
+  if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return false;
+  List<String> segments=new ArrayList<>();
+  for(String line:body.split("\\r?\\n"))if(!line.trim().isEmpty()&&!line.startsWith("#"))segments.add(line.trim());
+  if(segments.size()<2)return false;
+  URL part=new URL(root,segments.get(segments.size()-2));
+  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return false;
+  HttpURLConnection c=(HttpURLConnection)part.openConnection();
+  c.setConnectTimeout(3500);c.setReadTimeout(4000);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+  try(InputStream in=c.getInputStream()){
+   byte[] buf=new byte[188*350];int n=0;
+   while(n<buf.length){
+    int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
+    if(n>=188*4&&videoPackets(buf,n))return true;
+   }
+   return false;
+  }finally{c.disconnect();}
  }
  static String resolve(String link,String page)throws Exception{
   if(!supported(link))return "";

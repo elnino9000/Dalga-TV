@@ -154,6 +154,18 @@ class Checks {
   Feeds.sportsBackup(restored,saved,1600001L);check(restored.isEmpty());
   Feeds.sportsBackup(restored,saved,1100000L);Feeds.sportsBackup(restored,saved,1100000L);
   check(restored.size()==1&&restored.get(0).sport.equals("Buz hokeyi")&&restored.get(0).routes.size()==1);
+  byte[] ts=new byte[188*4];
+  for(int i=0;i<ts.length;i+=188)ts[i]=0x47;
+  check(!Feeds.videoPackets(ts,ts.length));
+  ts[1]=0x40;ts[3]=0x10;ts[6]=1;ts[7]=(byte)0xe0;ts[15]=1;ts[16]=0x67;
+  check(Feeds.videoPackets(ts,ts.length));
+  ts[7]=(byte)0xc0;check(!Feeds.videoPackets(ts,ts.length));
+  check(Feeds.same("Karlsruhe","Karlsruher SC")&&Feeds.same("HNK Gorica","Gorica"));
+  check(Feeds.same("Wolfsburg","VfL Wolfsbourg")&&Feeds.same("Arminia","DSC Arminia Bielefeld"));
+  check(!Feeds.same("Perth Glory","Perth Glory W"));
+  Feeds.Match current=new Feeds.Match();current.home="Buffalo";current.away="Montreal";current.eventId="752";
+  current.evidence.add("LiveTV");
+  check(Feeds.attach(Arrays.asList(current),saved,4600000)==1&&current.routes.size()==1);
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }
