@@ -31,9 +31,11 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.serverHeights.putAll(serverHeights);m.measuredAt=measuredAt;m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   Map<String,String> alternatePages=new HashMap<>();
+  long measuredAt;
+  Map<String,Integer> serverHeights=new LinkedHashMap<>();
   Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
@@ -62,7 +64,9 @@ class Feeds {
   boolean partial=games.stream().anyMatch(m->m.evidence.contains("LiveTV"));
   for(Match item:backup){
    if(item.eventId.isEmpty()||!item.evidence.contains("LiveTV")||item.routes.isEmpty())continue;
-   if(age>180000&&partial)continue;
+   // A partial index can be missing entire leagues. Keep recent sampled
+   // events even when another league responded successfully.
+   if(age>180000&&partial&&item.serverHeights.values().stream().noneMatch(h->h>=1080))continue;
    boolean found=false;
    for(Match current:games)if(current.eventId.equals(item.eventId)||current.sport.equals(item.sport)&&current.pair(item.home,item.away)){found=true;break;}
    if(!found)games.add(item);
@@ -122,7 +126,11 @@ class Feeds {
     if(name.startsWith("▶"))continue;
     if(hints!=null&&supported(link)&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")){
      int measured=hints.optInt(link);
-     if(measured>=120&&measured<=4320)m.videoHeights.put(link,measured);
+     if(measured>=120&&measured<=4320){
+      m.videoHeights.put(link,measured);
+      m.serverHeights.put(link,measured);
+      m.measuredAt=root.getLong("updated");
+     }
      JSONObject originals=row.optJSONObject("routes"),alternates=row.optJSONObject("alternatePages");
      if(measured>=1080&&originals!=null&&alternates!=null&&playerRedirect(originals.optString(link),alternates.optString(link)))
       m.alternatePages.put(link,alternates.optString(link));
@@ -143,8 +151,25 @@ class Feeds {
   }
   return accepted;
  }
+ static String getWorld(){
+  String raw="";long updated=0;
+  try{
+   raw=quick(WORLD);JSONObject root=new JSONObject(raw);
+   root.getJSONArray("matches");updated=root.getLong("updated");
+   long age=System.currentTimeMillis()-updated;
+   if(age>=-120000&&age<=600000)return raw;
+   if(age< -120000)updated=0;
+  }catch(Exception ignored){}
+  try{
+   JSONObject content=new JSONObject(quick("https://api.github.com/repos/elnino9000/Dalga-TV/contents/live.json?ref=main"));
+   String alternate=new String(java.util.Base64.getMimeDecoder().decode(content.getString("content")),"UTF-8");
+   JSONObject root=new JSONObject(alternate);
+   if(root.getLong("updated")>updated&&root.has("matches"))return alternate;
+  }catch(Exception ignored){}
+  return raw;
+ }
  static String get(String url)throws Exception{return readPage(url,6500,9000);}
- static String quick(String url)throws Exception{return readPage(url,2600,3300);}
+ static String quick(String url)throws Exception{return readPage(url,4000,5500);}
  static String readPage(String url,int connect,int read)throws Exception{
   URLConnection c=new URL(url).openConnection();
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
@@ -162,6 +187,17 @@ class Feeds {
   for(String name:names){String k=norm(name);set.add(k);aliases.put(k,set);}
  }
  static {
+  group("Bayer Leverkusen","Bayer 04 Leverkusen","Leverkusen","Байер Леверкузен");
+  group("Eintracht Frankfurt","Eintracht","Айнтрахт Франкфурт");
+  group("Mainz 05","1. FSV Mainz 05","FSV Mainz","Mainz","Mainz 05 FSV");
+  group("FC Cologne","1. FC Köln","FC Köln","Cologne","Köln","Koeln");
+  group("Augsburg","FC Augsburg","FC Augsbourg");
+  group("Paderborn","SC Paderborn","SC Paderborn 07");
+  group("Elversberg","SV Elversberg","SV 07 Elversberg");
+  group("Hamburger SV","Hamburg","Hamburger","HSV");
+  group("La Tamponnaise","Tamponnaise","Stade Tamponnaise");
+  group("St-Pryve St-Hilaire","Saint-Pryve","Saint-Pryvé Saint-Hilaire");
+  group("Quevilly","Quevilly Rouen","US Quevilly Rouen");
   group("Padova","Calcio Padova");
   group("Vicenza","Vicenza Virtus","L.R. Vicenza","Vicenza Calcio");
   group("Südtirol","Suedtirol","FC Südtirol");
@@ -587,7 +623,8 @@ class Feeds {
   URL part=new URL(root,segments.get(segments.size()-2));
   if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
-  c.setConnectTimeout(3500);c.setReadTimeout(4000);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+  c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+  c.setRequestProperty("User-Agent","Mozilla/5.0");c.setRequestProperty("Accept-Encoding","identity");
   try(InputStream in=c.getInputStream()){
    byte[] buf=new byte[188*350];int n=0;
    while(n<buf.length){

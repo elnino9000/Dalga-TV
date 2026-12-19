@@ -6,6 +6,21 @@ import java.util.*;
 final class LiveGate {
  static final int MIN_HEIGHT=1080;
  static boolean fullHd(int h){return h>=MIN_HEIGHT;}
+ // Server measurements are candidates only. Never add them to passed.
+ LinkedHashMap<String,String> remote(Feeds.Match m,Map<String,String> resolved,Map<String,Integer> local,long now){
+  LinkedHashMap<String,String> choices=new LinkedHashMap<>();
+  long age=now-m.measuredAt;
+  if(m.measuredAt<=0||age< -120000||age>900000||!eligible(m,now)||m.evidence.contains("Son kontrol"))return choices;
+  for(Map.Entry<String,Integer> item:m.serverHeights.entrySet()){
+   String link=item.getKey(),media=resolved.get(link);
+   if(!fullHd(item.getValue())||!Feeds.supported(link)||!m.web.containsValue(link)||
+      !m.eventId.matches("[0-9]+")||!link.matches(".*[?&]eid="+m.eventId+"(&.*)?")||
+      !Feeds.playerPage(m.routes.getOrDefault(link,"")))continue;
+   if(media!=null&&(conflicts.contains(media)||local.containsKey(media)&&!fullHd(local.get(media))))continue;
+   choices.put("▶ "+item.getValue()+"p · Sunucu ölçümü · "+(choices.size()+1),link);
+  }
+  return Scout.order(choices,Collections.emptySet(),false);
+ }
  enum State { CHECKING, QUEUED, LOW, FAILED, NONE }
  State status(Feeds.Match game,Map<String,String> options,Map<String,String> resolved,
     Set<String> resolving,String probe,boolean fetching,Map<String,Integer> heights){

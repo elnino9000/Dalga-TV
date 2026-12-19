@@ -336,6 +336,35 @@ class Checks {
   check(progressGate.status(candidate,Collections.emptyMap(),Collections.emptyMap(),empty,"",false,Collections.emptyMap())==LiveGate.State.QUEUED);
   check(progressGate.status(candidate,Collections.singletonMap("sample","test"),unavailable,empty,"",false,Collections.singletonMap("test",720))==LiveGate.State.LOW);
   check(progressGate.visible(candidate.web).isEmpty());
+  candidate.eventId="9876";candidate.start=0;candidate.evidence.add("LiveTV");
+  candidate.serverHeights.put(french,1080);candidate.measuredAt=190000;
+  check(progressGate.remote(candidate.copy(),unavailable,Collections.emptyMap(),200000L).size()==1);
+  check(progressGate.passed.isEmpty());
+  check(progressGate.remote(candidate,Collections.singletonMap(french,"x"),Collections.singletonMap("x",720),200000L).isEmpty());
+  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),1090001L).isEmpty());
+  candidate.eventId="1234";
+  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),200000L).isEmpty());
+  candidate.eventId="9876";candidate.serverHeights.put(french,720);
+  check(progressGate.remote(candidate,unavailable,Collections.emptyMap(),200000L).isEmpty());
+  check(Feeds.same("Bayer 04 Leverkusen","Leverkusen")&&Feeds.same("Eintracht Frankfurt","Eintracht"));
+  check(Feeds.same("Mainz","1. FSV Mainz 05")&&Feeds.same("Elversberg","SV Elversberg"));
+  String sampled=saved.replace("routes:", "videoHeights:{'"+Feeds.LIVE+ice+"':1080},routes:");
+  List<Feeds.Match> partialIndex=new ArrayList<>();partialIndex.add(candidate);
+  Feeds.sportsBackup(partialIndex,sampled,1420000L);
+  check(partialIndex.size()==2);
+  String[] replay=new String[6];
+  replay[5]="{updated:1000000,matches:[{league:'Germany. Bundesliga',country:'Germany',home:'Leverkusen',away:'Eintracht',id:'9876',stations:[],evidence:['LiveTV'],players:{one:'"+french+"'},videoHeights:{'"+french+"':1080},routes:{'"+french+"':'"+origin+"'}}]}";
+  Feeds.Match guide=new Feeds.Match();
+  guide.league="Germany. Bundesliga";guide.country="Germany";guide.home="Bayer 04 Leverkusen";guide.away="Eintracht Frankfurt";
+  guide.evidence.add("Footlive");
+  List<Feeds.Match> combinedRows=new ArrayList<>();combinedRows.add(guide);
+  for(int i=0;i<2;i++){
+   LiveScan.merge(combinedRows,replay,1420000L);
+   check(combinedRows.size()==1&&guide.eventId.equals("9876"));
+   check(progressGate.remote(guide,unavailable,Collections.emptyMap(),1420000L).containsValue(french));
+  }
+  guide.time="FT";
+  check(progressGate.remote(guide,unavailable,Collections.emptyMap(),1420000L).isEmpty());
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }
