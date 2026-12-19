@@ -8,7 +8,29 @@ import android.view.*;
 import android.widget.*;
 
 abstract class LydiaScreen extends androidx.fragment.app.FragmentActivity {
- final int bg=0xff070908,panel=0xff171a1c,mint=0xff54f5d0,gray=0xffa9b5b5;
+ final int bg=0xff0e0c0b,panel=0xff191615,mint=0xffff493d,gray=0xffb9b1aa;
+ final int paper=0xfffaf6ef,rule=0xff332f2c,red=0xffff5a4c;
+ final java.util.Locale tr=new java.util.Locale("tr");
+ Typeface displayFace;
+ TextView print(String value,int size,int color){
+  if(displayFace==null)displayFace=Typeface.createFromAsset(getAssets(),"anton.ttf");
+  TextView v=text(value,size,color);
+  v.setTypeface(displayFace);v.setIncludeFontPadding(false);v.setPadding(0,0,0,0);
+  v.setLetterSpacing(.006f);
+  return v;
+ }
+ TextView detail(String value,int color){
+  TextView v=text(value,tv?13:11,color);v.setPadding(0,0,0,0);
+  v.setTypeface(Typeface.DEFAULT_BOLD);v.setLetterSpacing(.075f);
+  v.setSingleLine();v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  return v;
+ }
+ View rule(int color){View v=new View(this);v.setBackgroundColor(color);return v;}
+ TextView serial(String value,boolean playing){
+  TextView v=print(value,tv?42:37,playing?mint:0xff554d48);
+  v.setSingleLine();v.setAutoSizeTextTypeUniformWithConfiguration(17,tv?42:37,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);return v;
+ }
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  LinearLayout line(boolean column){LinearLayout l=new LinearLayout(this);l.setOrientation(column?1:0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(size>=15)t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(10),dp(5),dp(10),dp(5));return t;}
@@ -20,18 +42,18 @@ abstract class LydiaScreen extends androidx.fragment.app.FragmentActivity {
  android.graphics.drawable.StateListDrawable reactive(boolean selected,boolean card){
   android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
   for(int key:new int[]{android.R.attr.state_pressed,android.R.attr.state_focused,android.R.attr.state_selected}){
-   GradientDrawable focus=surface(0xff20443e,0xff102522,mint,card?18:12);
+   GradientDrawable focus=surface(0xff44211e,0xff231515,mint,4);
    focus.setStroke(dp(2),mint);
    states.addState(new int[]{key},focus);
   }
-  states.addState(new int[]{},selected?surface(0xff74ffdf,0xff35dbba,0xff6df5d8,12):
-    card?surface(0xff1c2021,0xff111415,0xff2a3031,18):surface(panel,0xff121516,0xff292f30,12));
+  states.addState(new int[]{},selected?surface(mint,mint,mint,4):
+    card?new android.graphics.drawable.ColorDrawable(bg):surface(panel,panel,rule,4));
   return states;
  }
  AlertDialog.Builder dialog(){return new AlertDialog.Builder(this,R.style.LydiaDialog);}
  void style(TextView t,boolean selected){
   t.setBackground(reactive(selected,false));
-  t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{android.R.attr.state_pressed},{}},new int[]{Color.WHITE,Color.WHITE,selected?bg:0xffc7d3d1}));
+  t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{android.R.attr.state_pressed},{}},new int[]{Color.WHITE,Color.WHITE,selected?bg:paper}));
  }
  class LiveDot extends View{
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -39,32 +61,12 @@ abstract class LydiaScreen extends androidx.fragment.app.FragmentActivity {
   protected void onDraw(Canvas c){
    float pulse=android.animation.ValueAnimator.areAnimatorsEnabled()?
       (float)(.5+.5*Math.cos(SystemClock.uptimeMillis()*Math.PI/900)):1;
-   ink.setColor(0xffff5166);
+   ink.setColor(mint);
    float x=getWidth()/2f,y=getHeight()/2f;
    ink.setAlpha((int)(50*pulse));c.drawCircle(x,y,dp(6),ink);
    ink.setAlpha(105+(int)(150*pulse));c.drawCircle(x,y,dp(3),ink);
    if(isShown()&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(60);
   }
- }
- LinearLayout badge(boolean live){
-  LinearLayout tag=line(false);
-  tag.setBackground(surface(live?0xff42191f:panel,live?0xff30171c:panel,live?0xff60252f:panel,7));
-  tag.setPadding(dp(6),0,dp(8),0);
-  if(live)tag.addView(new LiveDot(),dp(15),dp(20));
-  TextView label=text(live?"CANLI":"KONTROL",10,live?0xffff9da7:gray);
-  label.setLetterSpacing(.07f);label.setTypeface(Typeface.DEFAULT_BOLD);label.setPadding(dp(2),0,0,0);
-  tag.addView(label,-2,dp(22));return tag;
- }
- TextView sectionTitle(String name){
-  TextView heading=text(name,tv?13:11,gray);heading.setLetterSpacing(.12f);
-  heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setPadding(dp(3),0,0,0);
-  return heading;
- }
- TextView tile(String value,boolean highlighted){
-  TextView v=text(value,tv?16:14,highlighted?bg:mint);
-  v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.DEFAULT_BOLD);v.setPadding(0,0,0,0);
-  v.setBackground(highlighted?surface(mint,0xff32dabc,mint,14):surface(0xff213632,0xff142825,0xff284a43,14));
-  return v;
  }
  TextView button(String s,View.OnClickListener fn){TextView t=text(s,15,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER);style(t,false);t.setOnClickListener(fn);t.setFocusable(true);return t;}
  void flex(LinearLayout l,View v,int h){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(h),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));l.addView(v,p);}

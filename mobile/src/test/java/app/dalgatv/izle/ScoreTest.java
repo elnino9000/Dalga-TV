@@ -103,10 +103,10 @@ public class ScoreTest {
    assertTrue(pos>0);
    View first=a.list.getChildAt(0);int top=first.getTop();
    Main.MatchCard card=(Main.MatchCard)first.getTag();
-   assertEquals("Yayın bulunamadı",card.status.getText().toString());
+   assertEquals("Yayın yok",card.status.getText().toString());
    a.applyScores(sample(0,39,40));layout(a);
    assertSame(first,a.list.getChildAt(0));
-   assertEquals("1 : 0",card.score.getText().toString());
+   assertEquals("1",card.homeGoals.getText().toString());assertEquals("0",card.awayGoals.getText().toString());
    assertEquals("40′",card.clock.getText().toString());
    assertEquals(top,first.getTop());
    a.applyScores(sample(1,40,41));layout(a);

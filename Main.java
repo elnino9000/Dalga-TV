@@ -53,24 +53,41 @@ public class Main extends LydiaScreen {
   if(menu)sources(game);
   else {automatic=true;playMatch(game,opts.keySet().iterator().next(),opts);}
  }
- // Uptime keeps visible cards in phase even when ListView rebinds them.
  final class MatchCard {
-  final TextView clock,score,status;
-  MatchCard(TextView clock,TextView score,TextView status){
-   this.clock=clock;this.score=score;this.status=status;
+  final TextView clock,homeGoals,awayGoals,status;
+  MatchCard(TextView clock,TextView homeGoals,TextView awayGoals,TextView status){
+   this.clock=clock;this.homeGoals=homeGoals;this.awayGoals=awayGoals;this.status=status;
   }
   void bind(Feeds.Match game){
-   clock.setText(ScoreBoard.minute(game));
-   score.setText(game.score.trim().equals(":")?"–":game.score);
+   String minute=ScoreBoard.minute(game);
+   clock.setText(minute);
+   String[] goals=game.score.trim().split("\\s*[:–-]\\s*",2);
+   homeGoals.setText(goals.length==2?goals[0]:game.score);
+   awayGoals.setText(goals.length==2?goals[1]:"");
    Map<String,String> links=direct(game);
-   Set<String> sizes=new LinkedHashSet<>();
-   for(String url:links.values())sizes.add(heights.get(url)+"p");
    boolean found=!links.isEmpty();
-   status.setTextColor(found?mint:gray);
+   status.setTextColor(found?paper:gray);
    status.setClickable(found&&!tv);
-   status.setText(found?"▶  Yayın var ("+String.join(" / ",sizes)+")  ›":
-     looking(game)?"Yayın aranıyor…":"Yayın bulunamadı");
+   if(found){
+    String quality=heights.get(links.values().iterator().next())+"p";
+    status.setText("▶ "+quality);
+    status.setContentDescription(quality+" · "+links.size()+" yayın · Kaynaklar");
+   }else{
+    status.setText(looking(game)?"Aranıyor…":"Yayın yok");
+    status.setContentDescription(null);
+   }
   }
+ }
+ TextView teamLine(LinearLayout body,String name,int color,Locale locale){
+  LinearLayout row=line(false);
+  TextView label=print(name.toUpperCase(locale),tv?23:20,color);
+  label.setMaxLines(2);label.setEllipsize(TextUtils.TruncateAt.END);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2,1);
+  lp.setMarginEnd(dp(5));row.addView(label,lp);
+  TextView goals=print("",tv?23:20,color);
+  goals.setSingleLine();row.addView(goals,-2,-2);
+  body.addView(row,-2,-2);
+  return goals;
  }
  boolean looking(Feeds.Match game){
   if(browsing&&SystemClock.elapsedRealtime()-started<18000)return true;
@@ -102,56 +119,40 @@ public class Main extends LydiaScreen {
     LinearLayout wrap=line(true),card=line(false);
     wrap.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
     card.setDuplicateParentStateEnabled(true);card.setBackground(reactive(false,true));
-    card.setPadding(dp(tv?22:14),dp(sports?16:9),dp(tv?18:12),dp(sports?16:9));
+    card.setPadding(dp(tv?12:2),dp(tv?9:10),dp(tv?12:2),dp(tv?9:10));
+    boolean pin=!sports&&row.length>4;
+    boolean playingHere=!sports&&id==active&&!stopped;
+    String number=pin?row[4]:String.format(Locale.US,"%02d",i+1);
+    card.addView(serial(number,playingHere),dp(tv?78:56),dp(tv?66:58));
+    LinearLayout body=line(true);
+    body.setPadding(dp(4),0,dp(5),0);
+    card.addView(body,new LinearLayout.LayoutParams(0,-2,1));
     if(sports){
      Feeds.Match game=fixtures.get(id);
-     int section=section(game);
-     if(i==0||section!=section(fixtures.get(Integer.parseInt(shown.get(i-1)[3])))){
-      String heading=section==0?"TÜRKİYE":section==1?"ŞAMPİYONLAR LİGİ":"DİĞER LİGLER VE KUPALAR";
-      wrap.addView(sectionTitle(heading),-1,dp(36));
-     }
-     LinearLayout body=line(true),match=line(false),teams=line(true);
-     card.addView(body,new LinearLayout.LayoutParams(0,-2,1));
      String league=game.league==null||game.league.isEmpty()?game.competition:game.league;
-     LinearLayout caption=line(false);
-     caption.addView(badge(true));
      String display=league.replaceFirst("(?iu)^(Turkey|Turkiye|Türkiye) *[·.:]? *","")
-       .replace("1st Lig","1. Lig").replace("2nd Lig","2. Lig").replace("3rd Lig","3. Lig");
-     TextView meta=text(display,12,0xffb9c4c4);
-     meta.setPadding(dp(8),0,0,0);meta.setSingleLine();meta.setEllipsize(TextUtils.TruncateAt.END);
-     caption.addView(meta,new LinearLayout.LayoutParams(0,-2,1));caption.setPadding(0,0,0,dp(12));
-     body.addView(caption,-1,-2);
-     body.addView(match,-1,-2);
-     for(String team:new String[]{game.home,game.away}){
-      if(team.isEmpty())continue;
-      LinearLayout line=line(false);
-      TextView name=text(team,tv?23:19,0xfff6faf9);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
-      name.setMinHeight(dp(tv?38:33));
-      name.setPadding(0,0,dp(6),0);name.setLetterSpacing(-.02f);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-      teams.addView(line);
-     }
-     match.addView(teams,new LinearLayout.LayoutParams(0,-2,1));
-     TextView score=text("",tv?21:18,Color.WHITE);
-     score.setGravity(Gravity.CENTER);
-     match.addView(score,-2,-2);
-     TextView status=text("",14,mint);status.setPadding(0,dp(6),0,0);
-     body.addView(status,-1,-2);
+        .replace("1st Lig","1. Lig").replace("2nd Lig","2. Lig").replace("3rd Lig","3. Lig");
+     LinearLayout caption=line(false);
+     TextView meta=detail(display.toUpperCase(Locale.ROOT),red);
+     caption.addView(meta,new LinearLayout.LayoutParams(-2,-2,1));
+     caption.addView(new LiveDot(),dp(14),dp(16));
+     TextView clock=detail("",red);caption.addView(clock,-2,-2);
+     caption.setPadding(0,0,0,dp(3));body.addView(caption,-2,-2);
+     Locale locale=game.turkish()?tr:Locale.ROOT;
+     TextView home=teamLine(body,game.home,paper,locale),away=teamLine(body,game.away,gray,locale);
+     TextView status=detail("",paper);status.setLetterSpacing(0);status.setTextSize(tv?17:13);
+     status.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+     status.setTypeface(Typeface.DEFAULT_BOLD);status.setSingleLine(false);status.setMaxLines(2);
+     card.addView(status,dp(tv?106:75),dp(50));
      if(!tv)status.setOnClickListener(v->sources(game));
-     TextView clock=text("",13,mint);
-     caption.addView(clock,-2,-2);
-     MatchCard holder=new MatchCard(clock,score,status);
+     MatchCard holder=new MatchCard(clock,home,away,status);
      wrap.setTag(holder);holder.bind(game);
     }else{
-     boolean pin=row.length>4;
-     if(i==0||pin!=(shown.get(i-1).length>4))
-      wrap.addView(sectionTitle(pin?"SPOR YAYINLARI":only?"FAVORİLER":filter.isEmpty()?"TV KANALLARI":filter.toUpperCase(new Locale("tr"))),-1,dp(34));
-     String monogram=pin?row[4]:String.format(Locale.US,"%02d",id+1);
-     card.addView(tile(id==active&&!stopped?"▶":monogram,id==active&&!stopped),dp(tv?52:41),dp(tv?52:41));
-     LinearLayout col=line(true);col.setPadding(dp(12),dp(3),0,dp(3));
-     TextView n=text(row[0],tv?20:16,Color.WHITE);n.setMaxLines(2);n.setEllipsize(TextUtils.TruncateAt.END);
-     n.setPadding(0,0,0,dp(4));n.setLetterSpacing(-.02f);
-     TextView sub=text(pin?row[5]:row[1],tv?14:12,pin?mint:gray);sub.setPadding(0,0,0,0);
-     col.addView(n);col.addView(sub);card.addView(col,new LinearLayout.LayoutParams(0,-2,1));
+     String category=pin?row[5]:row[1];
+     TextView meta=detail((playingHere?"▶  ":"")+category.toUpperCase(tr),red);
+     meta.setPadding(0,0,0,dp(4));body.addView(meta,-1,-2);
+     TextView n=print(row[0].toUpperCase(pin?Locale.ROOT:tr),tv?26:23,paper);
+     n.setMaxLines(2);n.setEllipsize(TextUtils.TruncateAt.END);body.addView(n,-1,-2);
      boolean starred=prefs.getBoolean(favoriteKey(id),false);
      TextView fav=text(starred?"★":"☆",24,starred?mint:gray);fav.setGravity(Gravity.CENTER);fav.setPadding(0,0,0,0);
      fav.setContentDescription(starred?"Favorilerden çıkar":"Favorilere ekle");
@@ -162,7 +163,21 @@ public class Main extends LydiaScreen {
    }
   });
  }
- int section(Feeds.Match m){return Competitions.priority(m);}
+ TextView headline;
+ void updateHeadline(){
+  if(headline==null)return;
+  int h=getResources().getConfiguration().screenHeightDp;
+  boolean wide=tv||getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
+  int hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+  String first=sports?(hour>=18||hour<6?"BU GECE":"BUGÜN"):"ŞİMDİ";
+  String second=sports?"SAHADA":"EKRANDA";
+  SpannableString words=new SpannableString(first+(wide||h<620?" ":"\n")+second);
+  words.setSpan(new android.text.style.ForegroundColorSpan(mint),words.length()-second.length(),words.length(),0);
+  headline.setText(words);
+  headline.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,wide||h<620?34:Math.min(57,h/14));
+  headline.setLineSpacing(0,sports?.72f:.83f);headline.setPadding(0,dp(2),0,dp(12));
+  headline.setVisibility(player.getVisibility()==View.VISIBLE||h<460?View.GONE:View.VISIBLE);
+ }
  String norm(String s){return Feeds.norm(s);}
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -200,26 +215,27 @@ public class Main extends LydiaScreen {
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((view,in)->{
    android.graphics.Insets v=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
    if(full)view.setPadding(0,0,0,0);else view.setPadding(v.left,v.top,v.right,v.bottom);return in;});
-  top=line(false);root.addView(top,-1,dp(tv?76:64));
-  top.setPadding(dp(tv?40:15),0,dp(tv?40:16),0);
-  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.lydia);top.addView(mark,dp(tv?46:38),dp(tv?46:38));
-  title=text("Lydia Live",tv?30:25,Color.WHITE);title.setSingleLine();title.setPadding(dp(8),0,0,0);
-  SpannableString word=new SpannableString("Lydia Live");
-  word.setSpan(new android.text.style.ForegroundColorSpan(mint),6,10,0);
-  title.setText(word);title.setLetterSpacing(-.04f);flex(top,title,46);
-  star=button("☆ Favoriler",v->{only=!only;style(star,only);filter="";search.setText("");refresh();});top.addView(star,-2,dp(38));
-  TextView add=button("Listeler",v->chooseList());add.setId(1240);top.addView(add,-2,dp(38));
+  top=line(false);root.addView(top,-1,dp(tv?44:48));
+  top.setPadding(dp(tv?42:18),0,dp(tv?42:18),0);
+  title=detail("LYDIA LIVE",gray);title.setLetterSpacing(.17f);
+  top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+  TextClock date=new TextClock(this);
+  date.setFormat12Hour("dd.MM · HH:mm");date.setFormat24Hour("dd.MM · HH:mm");
+  date.setLetterSpacing(.1f);date.setTypeface(Typeface.DEFAULT_BOLD);date.setTextColor(gray);date.setTextSize(tv?14:11);
+  top.addView(date,-2,-2);
+  star=button("☆ Favoriler",v->{only=!only;style(star,only);filter="";search.setText("");refresh();});
+  TextView add=button("Listeler",v->chooseList());add.setId(1240);
   player=new FrameLayout(this);player.setBackgroundColor(Color.BLACK);root.addView(player);
   mini=new MiniPlayer(this);
   setupPlayer();
   addOnPictureInPictureModeChangedListener(state->mini.changed(state.isInPictureInPictureMode()));
   if(!tv)cast=new CastOutput(this);
   controls=line(true);root.addView(controls,new LinearLayout.LayoutParams(-1,0,1));
-  controls.setPadding(dp(tv?42:14),0,dp(tv?42:14),dp(tv?20:9));
+  controls.setPadding(dp(tv?42:18),0,dp(tv?42:18),dp(tv?20:9));
   info=text("",14,mint);info.setSingleLine();info.setEllipsize(TextUtils.TruncateAt.END);controls.addView(info,-1,dp(34));
-  buttons=line(false);buttons.setBackground(surface(0xff111415,0xff111415,0xff262e2e,15));if(tv)controls.addView(buttons);
+  buttons=line(false);
   channels=button("TV Kanalları",v->tab(false));football=button("Canlı Maçlar",v->tab(true));flex(buttons,football,48);flex(buttons,channels,48);
-  LinearLayout bar=line(false);bar.setPadding(0,dp(tv?10:2),0,dp(4));controls.addView(bar);
+  LinearLayout bar=line(false);bar.setPadding(0,dp(3),0,dp(3));
   search=new EditText(this);search.setSingleLine();search.setTextSize(15);search.setHintTextColor(gray);search.setTextColor(Color.WHITE);
   search.setBackground(reactive(false,false));search.setPadding(dp(14),0,dp(8),0);
   search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.search,0,0,0);
@@ -234,11 +250,20 @@ public class Main extends LydiaScreen {
    ArrayList<String> g=new ArrayList<>();g.add("Tümü");for(String[] a:all)if(!g.contains(a[1]))g.add(a[1]);
    dialog().setTitle("Kategoriler").setItems(g.toArray(new String[0]),(d,i)->{filter=i==0?"":g.get(i);refresh();}).show();
   });groups.setTextSize(14);bar.addView(groups,-2,dp(46));groups.setId(1234);
+  for(TextView action:new TextView[]{star,add}){
+   action.setTextSize(tv?15:13);action.setPadding(dp(9),0,dp(9),0);
+   LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(46));
+   params.setMarginStart(dp(5));bar.addView(action,params);
+  }
+  headline=print("",52,paper);
+  controls.addView(headline,-1,-2);
+  if(tv){controls.addView(buttons);controls.addView(bar);}
+  controls.addView(rule(paper),-1,dp(2));
   notice=text("",13,gray);notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
-  list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(tv?14:10));list.setVerticalScrollBarEnabled(false);
+  list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(rule));list.setDividerHeight(dp(1));list.setVerticalScrollBarEnabled(false);
   emptyMatches=text("",15,gray);emptyMatches.setGravity(Gravity.CENTER);emptyMatches.setPadding(dp(20),dp(12),dp(20),dp(12));
   emptyMatches.setVisibility(View.GONE);controls.addView(emptyMatches,new LinearLayout.LayoutParams(-1,0,1));
-  if(!tv)controls.addView(buttons);
+  if(!tv){controls.addView(bar);controls.addView(buttons);}
   installList();
   tab(true);resize();loadPersonal(null,false);loadCatalog();loadFixed();if(tv)football.requestFocus();
  }
@@ -382,7 +407,7 @@ public class Main extends LydiaScreen {
    }
   }).start();
  }
- void tab(boolean s){stopScores();board=null;cancelTR();seq++;resetProbe();fixtures.clear();games.clear();invalidateAll();sports=s;player.setVisibility(stopped?8:0);info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");if(!s&&stopped){loadFixed();rebuildFixed();}refresh();if(s&&foreground){startScores();schedule();}}
+ void tab(boolean s){stopScores();board=null;cancelTR();seq++;resetProbe();fixtures.clear();games.clear();invalidateAll();sports=s;player.setVisibility(stopped?8:0);updateHeadline();info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");if(!s&&stopped){loadFixed();rebuildFixed();}refresh();if(s&&foreground){startScores();schedule();}}
  LinearLayout strip;
  Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
@@ -407,8 +432,8 @@ public class Main extends LydiaScreen {
   Icon(String kind,String hint,OnClickListener action){
    super(Main.this);type=kind;setContentDescription(hint);setFocusable(true);setOnClickListener(action);
    android.graphics.drawable.StateListDrawable face=new android.graphics.drawable.StateListDrawable();
-   face.addState(new int[]{android.R.attr.state_focused},surface(0xff19554b,0xff153832,mint,32));
-   face.addState(new int[]{android.R.attr.state_pressed},surface(0xff19554b,0xff153832,mint,32));
+   face.addState(new int[]{android.R.attr.state_focused},surface(0xff52221d,0xff301614,mint,32));
+   face.addState(new int[]{android.R.attr.state_pressed},surface(0xff52221d,0xff301614,mint,32));
    face.addState(new int[]{},new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));setBackground(face);
   }
   protected void onDraw(Canvas c){
@@ -661,7 +686,7 @@ public class Main extends LydiaScreen {
  void start(){
   lastIssue="";liveRetry=false;waitingForNetwork=false;balance.reset();waitGeneration++;
   if(playing==null)return;
-  player.setVisibility(0);info.setVisibility(0);
+  player.setVisibility(0);updateHeadline();info.setVisibility(0);
   if(tv){full=true;resize();pause.requestFocus();}
   quiet();stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Oto");info.setText(label);reveal();
@@ -741,14 +766,14 @@ public class Main extends LydiaScreen {
   root.requestApplyInsets();
  }
  void resize(){
-  bars();top.setVisibility(full?8:0);controls.setVisibility(full?8:0);
+  updateHeadline();bars();top.setVisibility(full?8:0);controls.setVisibility(full?8:0);
   screen.setContentDescription(full?"Küçült":"Tam ekran");screen.invalidate();zoom.setVisibility(full?0:8);
   player.setLayoutParams(new LinearLayout.LayoutParams(-1,full?-1:Math.min(getResources().getDisplayMetrics().widthPixels*9/16,getResources().getDisplayMetrics().heightPixels/3)));
   strip.setPadding(dp(full?28:6),dp(15),dp(full?28:6),dp(full?10:2));video.requestLayout();reveal();
  }
  public void onWindowFocusChanged(boolean b){super.onWindowFocusChanged(b);if(b&&root!=null&&full)bars();}
  void tvBack(){
-  halt();full=false;resize();player.setVisibility(View.GONE);info.setVisibility(View.GONE);list.requestFocus();
+  halt();full=false;resize();player.setVisibility(View.GONE);updateHeadline();info.setVisibility(View.GONE);list.requestFocus();
  }
  public boolean dispatchKeyEvent(KeyEvent e){
   if(tv&&full){
@@ -1823,7 +1848,7 @@ public class Main extends LydiaScreen {
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground){if(stopped)schedule();else quiet();}}};
  protected void onResume(){
-  super.onResume();foreground=true;if(sports)startScores();loadFixed();if(!sports&&stopped){rebuildFixed();refresh();}
+  super.onResume();updateHeadline();foreground=true;if(sports)startScores();loadFixed();if(!sports&&stopped){rebuildFixed();refresh();}
   if(!stopped&&PlaybackService.active){paused=!engine.getPlayWhenReady();pause.invalidate();syncSoon();return;}
   if(sports)schedule();else timer.postDelayed(tick,LiveScan.INTERVAL_MS);
  }
