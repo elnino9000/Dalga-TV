@@ -14,8 +14,9 @@ final class Catalog {
    String name=item.getString("name"),cat=item.getString("category");
    JSONArray urls=item.getJSONArray("urls");List<String> links=new ArrayList<>();
    for(int j=0;j<urls.length();j++){
-    String u=urls.getString(j);URI uri=URI.create(u);
-    if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||!uri.getPath().matches("(?i).*\\.(m3u8|mpd)"))continue;
+    String u;
+    try{u=NetworkPolicy.media(urls.getString(j));}catch(IllegalArgumentException invalid){continue;}
+    if(u.isEmpty())continue;
     if(!links.contains(u))links.add(u);
    }
    if(links.isEmpty())continue;

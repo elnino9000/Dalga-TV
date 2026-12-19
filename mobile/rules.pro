@@ -1,0 +1,5 @@
+-keep class app.dalgatv.izle.LydiaCastOptions { public *; }
+-keep class androidx.media3.exoplayer.hls.HlsMediaSource$Factory { public *; }
+-keep class androidx.media3.exoplayer.dash.DashMediaSource$Factory { public *; }
+-dontwarn org.jspecify.annotations.**
+-dontwarn javax.annotation.**

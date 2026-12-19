@@ -4,6 +4,22 @@ import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
+  check(NetworkPolicy.media("http://tv.example:80/main.m3u8?a=1").equals("https://tv.example/main.m3u8?a=1"));
+  check(NetworkPolicy.media("http://tv.example:81/main.m3u8").isEmpty());
+  check(NetworkPolicy.media("http://a:b@tv.example/main.m3u8").isEmpty());
+  check(NetworkPolicy.media("http://edge01.cdn.omxx.net/live/a.m3u8").startsWith("http://"));
+  check(Feeds.playlist("#EXTINF:-1,Demo\nhttp://tv.example/live.mpd").get(0)[1].startsWith("https://"));
+  check(NetworkPolicy.leagues(Collections.singletonList("/local/"),"/competitions/test/cup/\n/competitions/test/cup/\n/competitions/../evil/").size()==2);
+  check(NetworkPolicy.reserve(1000)&&!NetworkPolicy.reserve(119999));
+  NetworkPolicy.limit(121000,600000);
+  check(!NetworkPolicy.reserve(599999)&&NetworkPolicy.reserve(600001));
+  String validReport="{\"updated\":1000000,\"matches\":[]}";
+  NetworkPolicy.remember(validReport,1000000);
+  NetworkPolicy.remember("{}",1000100);
+  check(NetworkPolicy.cached(1000200).equals(validReport)&&NetworkPolicy.cached(1600001).isEmpty());
+  check(Feeds.same("FC Zürich","Zuerich")&&Feeds.same("Northfield Utd","Northfield United FC"));
+  check(Feeds.same("Northfield Athletic","Northfeild Athletic"));
+  check(!Feeds.same("Northfield U21","Northfield U23")&&!Feeds.same("Northfield","Northfield W"));
   LiveBalance balance=new LiveBalance();
   check(balance.position(1000,180000,168000,true)==LiveBalance.NONE);
   check(!balance.stall(3000));

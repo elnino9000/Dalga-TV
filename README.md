@@ -1,4 +1,14 @@
-# Lydia Live 5.8
+# Lydia Live 6.0
+
+## Telefon ve TV
+
+Oynatıcıya dokununca sağ üstte küçük pencere ve uygun cihazlarda Google Cast simgesi görünür. Desteklenen telefonlarda ana ekrana dönünce küçük pencere otomatik açılır. Listeler menüsünden otomatik geçiş kapatılabilir. Arka plan kontrolleri için aynı menüde bildirim ayarları bulunur. Medya oturumu bildirimleri Android 13 bildirim izninden muaftır.
+
+Cast için iki cihazı aynı ağa bağlayın. Oynayan HTTPS yayını sırasında Cast simgesinden TV’yi seçin. Bağlantı kurulduğunda yeni bir yayın göndermek için kalite düğmesinden “Bu yayını TV’ye gönder” seçeneğini kullanın. Alıcı akışı doğrudan açar. Bağlantı alıcıyla paylaşılır. Alıcının erişimine, CORS ayarlarına ve desteklediği biçimlere göre sonuç değişebilir. Alıcının otomatik kalite seçimi telefondan bağımsızdır.
+
+Kanal JSON ve M3U içe aktarmada standart HTTP adresleri için HTTPS denenir. Önceden izin verilen doğrudan spor kaynağı korunur. TLS desteklemeyen adresler çalışmayabilir. GitHub yedek API istekleri arasında en az iki dakika vardır. Bellekteki geçerli rapor en fazla on dakika kullanılır. Takım adları için kısaltma, harf çevrimi ve uzun adlarda tek komşu harf değişimi denetlenir. assets/leagues.txt içindeki gömülü liglere GitHub listesinden yeni yollar eklenebilir.
+
+## Kullanım
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
@@ -74,11 +84,11 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
-- Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v5.8 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
-- İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
+- JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
+- Android APK iş akışı ana dalda derleme yapar. v6.0 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
-Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
+Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.
 
 Türk maçları önce gösterilir. Erişilebilir maç kaynaklarında önce yüksek çözünürlük, eşitlikte Türkçe veya Türkiye kaynağı ve ardından yüksek bit hızı tercih edilir. H.264 içeren MPEG-TS örneklerinde çözünürlük SPS verisinden okunur. Desteklenen maç kaynaklarının HLS adresi oynatma anında cihazda okunur. Geçici medya adresleri depoya yazılmaz. events.json belirli maç ve bağlantı kimlikleri için düzeltmeleri tutar. Lig tahminleri maçın otomatik oynatma sırasına girmez. Sunucuda yapılan medya testi yayın içeriğini veya bölgesel erişimi doğrulamaz. Aynı akış birden fazla karşılaşmaya atanmışsa doğrulananlar arasına alınmaz.
 

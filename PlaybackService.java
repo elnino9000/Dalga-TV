@@ -25,7 +25,7 @@ public final class PlaybackService extends Service implements Player.Listener {
   if(player==null){
    Context app=context.getApplicationContext();
    androidx.media3.datasource.DefaultHttpDataSource.Factory http=new androidx.media3.datasource.DefaultHttpDataSource.Factory()
-     .setUserAgent("Mozilla/5.0").setConnectTimeoutMs(6500).setReadTimeoutMs(17000);
+     .setUserAgent(NetworkPolicy.AGENT).setConnectTimeoutMs(6500).setReadTimeoutMs(17000);
    ahead=new Ahead(new androidx.media3.datasource.DefaultDataSource.Factory(app,http));
    player=new ExoPlayer.Builder(app)
      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(ahead))

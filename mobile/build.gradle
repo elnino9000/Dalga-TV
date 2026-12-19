@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' version '8.9.1' }
+
+android {
+    namespace 'app.dalgatv.izle'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.dalgatv.izle'
+        minSdk 26
+        targetSdk 35
+        versionCode 43
+        versionName '6.0'
+    }
+    sourceSets.main {
+        manifest.srcFile '../AndroidManifest.xml'
+        java.srcDirs = ['build/generated/lydia']
+        assets.srcDirs = ['../assets']
+        res.srcDirs = ['../res']
+    }
+    buildTypes.release {
+        minifyEnabled true
+        shrinkResources true
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    implementation files('../jsoup.jar')
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-common:1.5.1'
+    implementation 'androidx.media3:media3-datasource:1.5.1'
+    implementation 'androidx.media3:media3-container:1.5.1'
+    implementation 'com.google.guava:guava:33.3.1-android'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
+    implementation 'com.google.android.gms:play-services-cast-framework:22.0.0'
+    implementation 'androidx.mediarouter:mediarouter:1.7.0'
+    implementation 'androidx.fragment:fragment:1.7.1'
+}
+tasks.register('syncSources', Sync) {
+    from('..') { include '*.java' }
+    into layout.buildDirectory.dir('generated/lydia')
+}
+preBuild.dependsOn 'syncSources'

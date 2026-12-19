@@ -1,0 +1,17 @@
+"""Guard components reached through the manifest or reflection after R8."""
+from zipfile import ZipFile
+from pathlib import Path
+import sys
+
+with ZipFile(sys.argv[1]) as apk:
+    code=b''.join(apk.read(name) for name in apk.namelist() if name.endswith('.dex'))
+    for cls in ['app/dalgatv/izle/Main','app/dalgatv/izle/PlaybackService',
+                'app/dalgatv/izle/LydiaCastOptions',
+                'androidx/media3/exoplayer/hls/HlsMediaSource$Factory',
+                'androidx/media3/exoplayer/dash/DashMediaSource$Factory']:
+        if ('L'+cls+';').encode() not in code:
+            raise SystemExit('Missing Android component '+cls)
+    for name in ['leagues.txt','sources.json']:
+        if apk.read('assets/'+name)!=Path('assets',name).read_bytes():
+            raise SystemExit('Unexpected asset '+name)
+    print('APK player, Cast, launch components and bundled indexes OK')

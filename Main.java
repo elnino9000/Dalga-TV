@@ -21,8 +21,11 @@ import java.util.regex.*;
 import java.text.SimpleDateFormat;
 import org.json.*;
 
-public class Main extends Activity {
- final int bg=0xff070908,panel=0xff171a1c,mint=0xff54f5d0,gray=0xffa9b5b5;
+public class Main extends LydiaScreen {
+ MiniPlayer mini;
+ CastOutput cast;
+ LinearLayout outputs;
+ String lastIssue="";
  LinearLayout root,top,buttons,controls;
  ScreenVideo video;
  FrameLayout player;
@@ -35,32 +38,8 @@ public class Main extends Activity {
  String filter="";
  ArrayList<String[]> all=new ArrayList<>(),games=new ArrayList<>(),shown=new ArrayList<>();
  Handler timer=new Handler(Looper.getMainLooper());
- int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- LinearLayout line(boolean column){LinearLayout l=new LinearLayout(this);l.setOrientation(column?1:0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
- TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(size>=15)t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(10),dp(5),dp(10),dp(5));return t;}
- boolean tv;
  volatile Scout scout;
 
- android.graphics.drawable.GradientDrawable surface(int start,int end,int border,int radius){
-  GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
-  d.setCornerRadius(dp(radius));d.setStroke(dp(1),border);return d;
- }
- android.graphics.drawable.StateListDrawable reactive(boolean selected,boolean card){
-  android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
-  for(int key:new int[]{android.R.attr.state_pressed,android.R.attr.state_focused,android.R.attr.state_selected}){
-   GradientDrawable focus=surface(0xff20443e,0xff102522,mint,card?18:12);
-   focus.setStroke(dp(2),mint);
-   states.addState(new int[]{key},focus);
-  }
-  states.addState(new int[]{},selected?surface(0xff74ffdf,0xff35dbba,0xff6df5d8,12):
-    card?surface(0xff1c2021,0xff111415,0xff2a3031,18):surface(panel,0xff121516,0xff292f30,12));
-  return states;
- }
- AlertDialog.Builder dialog(){return new AlertDialog.Builder(this,getResources().getIdentifier("LydiaDialog","style",getPackageName()));}
- void style(TextView t,boolean selected){
-  t.setBackground(reactive(selected,false));
-  t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{android.R.attr.state_pressed},{}},new int[]{Color.WHITE,Color.WHITE,selected?bg:0xffc7d3d1}));
- }
  void launchRow(int pos,boolean menu){
   if(pos<0||pos>=shown.size())return;
   int id=Integer.parseInt(shown.get(pos)[3]);
@@ -75,39 +54,6 @@ public class Main extends Activity {
   else {automatic=true;playMatch(game,opts.keySet().iterator().next(),opts);}
  }
  // Uptime keeps visible cards in phase even when ListView rebinds them.
- class LiveDot extends View{
-  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-  LiveDot(){super(Main.this);}
-  protected void onDraw(Canvas c){
-   float pulse=android.animation.ValueAnimator.areAnimatorsEnabled()?
-      (float)(.5+.5*Math.cos(SystemClock.uptimeMillis()*Math.PI/900)):1;
-   ink.setColor(0xffff5166);
-   float x=getWidth()/2f,y=getHeight()/2f;
-   ink.setAlpha((int)(50*pulse));c.drawCircle(x,y,dp(6),ink);
-   ink.setAlpha(105+(int)(150*pulse));c.drawCircle(x,y,dp(3),ink);
-   if(isShown()&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(60);
-  }
- }
- LinearLayout badge(boolean live){
-  LinearLayout tag=line(false);
-  tag.setBackground(surface(live?0xff42191f:panel,live?0xff30171c:panel,live?0xff60252f:panel,7));
-  tag.setPadding(dp(6),0,dp(8),0);
-  if(live)tag.addView(new LiveDot(),dp(15),dp(20));
-  TextView label=text(live?"CANLI":"KONTROL",10,live?0xffff9da7:gray);
-  label.setLetterSpacing(.07f);label.setTypeface(Typeface.DEFAULT_BOLD);label.setPadding(dp(2),0,0,0);
-  tag.addView(label,-2,dp(22));return tag;
- }
- TextView sectionTitle(String name){
-  TextView heading=text(name,tv?13:11,gray);heading.setLetterSpacing(.12f);
-  heading.setTypeface(Typeface.DEFAULT_BOLD);heading.setPadding(dp(3),0,0,0);
-  return heading;
- }
- TextView tile(String value,boolean highlighted){
-  TextView v=text(value,tv?16:14,highlighted?bg:mint);
-  v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.DEFAULT_BOLD);v.setPadding(0,0,0,0);
-  v.setBackground(highlighted?surface(mint,0xff32dabc,mint,14):surface(0xff213632,0xff142825,0xff284a43,14));
-  return v;
- }
  void installList(){
   list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
   list.setItemsCanFocus(false);
@@ -193,8 +139,6 @@ public class Main extends Activity {
   });
  }
  int section(Feeds.Match m){return Competitions.priority(m);}
- TextView button(String s,View.OnClickListener fn){TextView t=text(s,15,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER);style(t,false);t.setOnClickListener(fn);t.setFocusable(true);return t;}
- void flex(LinearLayout l,View v,int h){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(h),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));l.addView(v,p);}
  String norm(String s){return Feeds.norm(s);}
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -207,6 +151,17 @@ public class Main extends Activity {
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
   if(prefs.contains("recentLive"))prefs.edit().remove("recentLive").apply();
   try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
+  List<String> bundled=new ArrayList<>(leagues);
+  leagues=NetworkPolicy.leagues(bundled,prefs.getString("leaguePaths",""));
+  catalogPool.execute(()->{
+   try{
+    String raw=Feeds.quick(NetworkPolicy.ROOT+"assets/leagues.txt");
+    List<String> updated=NetworkPolicy.leagues(bundled,raw);
+    if(updated.size()>bundled.size()){
+     leagues=updated;prefs.edit().putString("leaguePaths",String.join("\n",updated)).apply();
+    }
+   }catch(Exception ignored){}
+  });
   getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
   root=line(true);root.setBackgroundColor(bg);setContentView(root);
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((view,in)->{
@@ -214,7 +169,7 @@ public class Main extends Activity {
    if(full)view.setPadding(0,0,0,0);else view.setPadding(v.left,v.top,v.right,v.bottom);return in;});
   top=line(false);root.addView(top,-1,dp(tv?76:64));
   top.setPadding(dp(tv?40:15),0,dp(tv?40:16),0);
-  ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("dalga","drawable",getPackageName()));top.addView(mark,dp(tv?46:38),dp(tv?46:38));
+  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.lydia);top.addView(mark,dp(tv?46:38),dp(tv?46:38));
   title=text("Lydia Live",tv?30:25,Color.WHITE);title.setSingleLine();title.setPadding(dp(8),0,0,0);
   SpannableString word=new SpannableString("Lydia Live");
   word.setSpan(new android.text.style.ForegroundColorSpan(mint),6,10,0);
@@ -222,7 +177,10 @@ public class Main extends Activity {
   star=button("☆ Favoriler",v->{only=!only;style(star,only);filter="";search.setText("");refresh();});top.addView(star,-2,dp(38));
   TextView add=button("Listeler",v->chooseList());add.setId(1240);top.addView(add,-2,dp(38));
   player=new FrameLayout(this);player.setBackgroundColor(Color.BLACK);root.addView(player);
+  mini=new MiniPlayer(this);
   setupPlayer();
+  addOnPictureInPictureModeChangedListener(state->mini.changed(state.isInPictureInPictureMode()));
+  if(!tv)cast=new CastOutput(this);
   controls=line(true);root.addView(controls,new LinearLayout.LayoutParams(-1,0,1));
   controls.setPadding(dp(tv?42:14),0,dp(tv?42:14),dp(tv?20:9));
   info=text("",14,mint);info.setSingleLine();info.setEllipsize(TextUtils.TruncateAt.END);controls.addView(info,-1,dp(34));
@@ -231,7 +189,7 @@ public class Main extends Activity {
   LinearLayout bar=line(false);bar.setPadding(0,dp(tv?10:2),0,dp(4));controls.addView(bar);
   search=new EditText(this);search.setSingleLine();search.setTextSize(15);search.setHintTextColor(gray);search.setTextColor(Color.WHITE);
   search.setBackground(reactive(false,false));search.setPadding(dp(14),0,dp(8),0);
-  search.setCompoundDrawablesWithIntrinsicBounds(getResources().getIdentifier("search","drawable",getPackageName()),0,0,0);
+  search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.search,0,0,0);
   search.setCompoundDrawablePadding(dp(9));search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
   search.setOnEditorActionListener((v,action,event)->{
    if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
@@ -337,68 +295,8 @@ public class Main extends Activity {
    if(score>rank){best=url;rank=score;minimum=source.height;}
   }
   if(best==null){queueTR(15000);return;}
-  trProbe=new TRProbe(best,minimum);
+  trProbe=new TRProbe(this,best,minimum);
   trProbe.open();
- }
- final class TRProbe implements Player.Listener {
-  final String url;
-  final int minimum;
-  final long started=SystemClock.elapsedRealtime();
-  ExoPlayer test;
-  Surface output;
-  volatile long first=-1,last=-1;
-  boolean rendered;
-  final Runnable poll=this::inspect;
-  TRProbe(String u,int h){url=u;minimum=h;}
-  void open(){
-   try{
-    output=androidx.media3.exoplayer.video.PlaceholderSurface.newInstance(Main.this,false);
-    test=new ExoPlayer.Builder(getApplicationContext())
-      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-       new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0")
-        .setConnectTimeoutMs(4000).setReadTimeoutMs(5500)))
-      .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-        .setBufferDurationsMs(1500,3500,650,1000).build()).build();
-    test.setVolume(0);
-    test.setVideoSurface(output);
-    test.setTrackSelectionParameters(test.getTrackSelectionParameters().buildUpon()
-     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(1920,minimum)
-     .setForceHighestSupportedBitrate(true).build());
-    test.setVideoFrameMetadataListener((time,release,format,metadata)->{
-     if(first<0)first=time;
-     last=time;
-    });
-    test.addListener(this);
-    test.setMediaItem(MediaItem.fromUri(url));test.prepare();test.play();
-    timer.postDelayed(poll,300);
-   }catch(RuntimeException failure){finish(false,false);}
-  }
-  public void onRenderedFirstFrame(){rendered=true;}
-  public void onPlayerError(PlaybackException error){timer.post(()->finish(false,false));}
-  void inspect(){
-   if(trProbe!=this)return;
-   VideoSize size=test.getVideoSize();
-   long ms=SystemClock.elapsedRealtime()-started;
-   boolean moving=rendered&&first>=0&&last-first>=700000;
-   boolean live=test.isCurrentMediaItemLive()&&test.isCurrentMediaItemDynamic();
-   boolean audio=test.getAudioFormat()!=null;
-   if(BeinHealth.acceptable(size.width,size.height,minimum,audio,live,moving))finish(true,false);
-   else if(moving&&size.width>0&&(size.width<1920||size.height<minimum))finish(false,true);
-   else if(ms>=14000)finish(false,false);
-   else timer.postDelayed(poll,250);
-  }
-  void finish(boolean ok,boolean low){
-   if(trProbe!=this)return;
-   int score=100-(int)Math.min(42,(SystemClock.elapsedRealtime()-started)/300);
-   close();
-   rememberTR(url,ok,score,low);
-   rebuildFixed();refresh();queueTR(ok||low||verifiedNetwork()?400:30000);
-  }
-  void close(){
-   trProbe=null;timer.removeCallbacks(poll);
-   if(test!=null){test.removeListener(this);test.release();}
-   if(output!=null)output.release();
-  }
  }
  void rebuildFixed(){
   all.removeIf(row->row.length>4);
@@ -452,13 +350,14 @@ public class Main extends Activity {
  int vw=16,vh=9;
  String playing,label;
  ArrayList<Feeds.Match> fixtures=new ArrayList<>();
- List<String> leagues=new ArrayList<>(),intl=new ArrayList<>();
+ volatile List<String> leagues=new ArrayList<>();
+ List<String> intl=new ArrayList<>();
  class ScreenVideo extends SurfaceView{
   ScreenVideo(){super(Main.this);}
   protected void onMeasure(int w,int h){
    int x=MeasureSpec.getSize(w),y=MeasureSpec.getSize(h);
    if(x==0||y==0){super.onMeasure(w,h);return;}
-   int[] size=Directory.frame(x,y,vw,vh,full?aspect:1);
+   int[] size=Directory.frame(x,y,vw,vh,full&&!mini.active?aspect:1);
    setMeasuredDimension(size[0],size[1]);
   }
  }
@@ -539,7 +438,7 @@ public class Main extends Activity {
   resolving.clear();gate.sampling.clear();
  }
  void stoppedUi(){
-  stopped=true;ready=false;paused=false;playId++;waitGeneration++;
+  stopped=true;ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
   if(!sports&&foreground)timer.post(()->{if(stopped&&!sports&&!isDestroyed()){loadFixed();rebuildFixed();refresh();}});
   pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
   if(foreground&&sports&&!isFinishing())timer.post(()->{if(stopped&&foreground&&sports&&!isDestroyed())schedule();});
@@ -552,10 +451,11 @@ public class Main extends Activity {
    aspect=i;prefs.edit().putInt("aspect",i).apply();video.requestLayout();reveal();d.dismiss();
   }).show();
  }
- Runnable hide=()->{if(ready&&!paused)strip.setVisibility(View.GONE);};
- void reveal(){strip.setVisibility(View.VISIBLE);pause.invalidate();screen.invalidate();timer.removeCallbacks(hide);timer.postDelayed(hide,3000);}
+ void hideTools(){strip.setVisibility(View.GONE);outputs.setVisibility(View.GONE);}
+ Runnable hide=()->{if(ready&&!paused)hideTools();};
+ void reveal(){if(mini.active||isInPictureInPictureMode()){hideTools();return;}outputs.setVisibility(View.VISIBLE);strip.setVisibility(View.VISIBLE);pause.invalidate();screen.invalidate();timer.removeCallbacks(hide);timer.postDelayed(hide,3000);}
  ExoPlayer newPlayer(){
-  androidx.media3.datasource.DefaultHttpDataSource.Factory http=new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0");
+  androidx.media3.datasource.DefaultHttpDataSource.Factory http=new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(NetworkPolicy.AGENT);
   return new ExoPlayer.Builder(this).setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
    new androidx.media3.datasource.DefaultDataSource.Factory(this,http))).build();
  }
@@ -604,8 +504,16 @@ public class Main extends Activity {
   zoom=new Icon("aspect","Görüntü boyutu",v->{reveal();ratioMenu();});
   strip.addView(zoom,dp(46),dp(48));
   screen=new Icon("full","Tam ekran",v->toggle());strip.addView(screen,dp(48),dp(48));
+  outputs=line(false);
+  player.addView(outputs,new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.END));
+  if(mini.supported){
+   TextView small=button("▣",v->mini.enter(true));
+   small.setPadding(0,0,0,0);small.setContentDescription("Küçük pencere");
+   outputs.addView(small,dp(48),dp(48));
+  }
+
   player.addView(strip,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-  player.setOnClickListener(v->{if(ready&&strip.isShown())strip.setVisibility(View.GONE);else reveal();});
+  player.setOnClickListener(v->{if(ready&&strip.isShown())hideTools();else reveal();});
   video.setOnClickListener(v->player.performClick());
   engine=PlaybackService.acquire(this);
   engine.setVideoSurfaceView(video);
@@ -615,10 +523,11 @@ public class Main extends Activity {
     if(!stopped&&events.containsAny(Player.EVENT_TIMELINE_CHANGED,Player.EVENT_PLAYBACK_STATE_CHANGED,Player.EVENT_PLAY_WHEN_READY_CHANGED))syncSoon();
    }
    public void onPlayWhenReadyChanged(boolean play,int reason){
-    if(!stopped){paused=!play;pause.invalidate();}
+    if(!stopped){paused=!play;pause.invalidate();mini.refresh();}
    }
    public void onPlayerError(PlaybackException error){
     if(stopped)return;
+    lastIssue=PlaybackIssue.describe(error);
     if(error.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW&&!liveRetry){
      liveRetry=true;engine.seekToDefaultPosition();engine.prepare();return;
     }
@@ -630,14 +539,14 @@ public class Main extends Activity {
     if(fullHdOnly()&&!stopped&&(vh<minHeight()||fixedPlaying&&vw<1920)){
      int token=playId;
      timer.post(()->{
-      if(token==playId&&!stopped&&fullHdOnly()&&(vh<minHeight()||fixedPlaying&&vw<1920)){if(fixedPlaying)rememberTR(playing,false,0,true);playbackFrame();nextMatchSource();}
+      if(token==playId&&!stopped&&fullHdOnly()&&(vh<minHeight()||fixedPlaying&&vw<1920)){lastIssue="Görüntü "+minHeight()+"p altında";if(fixedPlaying)rememberTR(playing,false,0,true);playbackFrame();nextMatchSource();}
      });
      return;
     }
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
-    if(stopped)return;ready=true;
+    if(stopped)return;ready=true;lastIssue="";mini.refresh();
     if(fixedPlaying){
      int owner=playId;
      timer.postDelayed(()->{
@@ -683,6 +592,13 @@ public class Main extends Activity {
   stoppedUi();engine.stop();engine.clearMediaItems();PlaybackService.end(this);
  }
  void qualityMenu(){
+  if(cast!=null&&cast.connected()){
+   dialog().setTitle("Oynatma").setItems(new String[]{"Bu yayını TV’ye gönder","Görüntü kalitesi"},(d,i)->{
+    if(i==0)cast.send();else resolutionMenu();
+   }).show();
+  }else resolutionMenu();
+ }
+ void resolutionMenu(){
   if(fixedPlaying){
    dialog().setTitle(Catalog.TR1).setMessage("Seçilen kaynağın alt sınırı "+minHeight()+"p. Daha düşük görüntüde sıradaki kaynak denenir.").setPositiveButton("Tamam",null).show();return;
   }
@@ -704,14 +620,14 @@ public class Main extends Activity {
  }
  boolean liveRetry;
  void start(){
-  liveRetry=false;waitingForNetwork=false;balance.reset();waitGeneration++;
+  lastIssue="";liveRetry=false;waitingForNetwork=false;balance.reset();waitGeneration++;
   if(playing==null)return;
   player.setVisibility(0);info.setVisibility(0);
   if(tv){full=true;resize();pause.requestFocus();}
   quiet();stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Oto");info.setText(label);reveal();
   int token=++playId;stopped=false;preparedStream="";reused=false;
-  configure(fullHdOnly()?0:prefs.getInt("resolution",0));
+  mini.refresh();configure(fullHdOnly()?0:prefs.getInt("resolution",0));
   if(foreground)PlaybackService.begin(this,selectedGame==null?label:selectedGame.name(),fullHdOnly()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   else if(PlaybackService.ahead!=null)PlaybackService.ahead.reset(fullHdOnly()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   if(Feeds.supported(playing)){
@@ -814,8 +730,12 @@ public class Main extends Activity {
   }
   return super.dispatchKeyEvent(e);
  }
+ protected void onUserLeaveHint(){
+  super.onUserLeaveHint();
+  if(Build.VERSION.SDK_INT<31&&mini!=null)mini.enter(false);
+ }
  public void onBackPressed(){if(full)toggle();else if(!stopped&&PlaybackService.active)moveTaskToBack(true);else super.onBackPressed();}
- public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);full=c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}
+ public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(mini!=null&&player!=null){full=mini.active||isInPictureInPictureMode()||c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}}
  void refresh(){if(list==null)return;shown.clear();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
    pump();
@@ -1191,8 +1111,11 @@ public class Main extends Activity {
    Toast.makeText(this,"Diğer yayın deneniyor · "+next[0],0).show();
    playSource(next[0],next[1]);return;
   }
-  halt();again.setText("Yayın açılamadı · Tekrar dene");
-  if(selectedGame!=null)info.setText("Kaynaklar yanıt vermedi · Yenile veya başka bir kaynak seç");
+  String cause=lastIssue.isEmpty()?"Yayın yanıt vermedi":lastIssue;
+  halt();again.setText("Tekrar dene");
+  info.setText(cause);
+  Toast.makeText(this,cause,Toast.LENGTH_LONG).show();
+
  }
  void playSource(String name,String url){
   if(fixedPlaying){
@@ -1243,8 +1166,26 @@ public class Main extends Activity {
   try{return pool.submit(()->owner==seq?Feeds.get(u):"");}catch(java.util.concurrent.RejectedExecutionException ex){return java.util.concurrent.CompletableFuture.completedFuture("");}
  }
  void chooseList(){
+  String[] entries={"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"};
+  int notificationIndex=mini.supported?4:3;
+  entries=Arrays.copyOf(entries,notificationIndex+1);
+  entries[notificationIndex]="Arka plan ve bildirim ayarları";
+  if(mini.supported){
+   entries[3]="Otomatik küçük pencere · "+(mini.enabled()?"Açık":"Kapalı");
+  }
   dialog().setTitle("Listeler · "+personal.size()+" yayın")
-   .setItems(new String[]{"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"},(d,i)->{
+   .setItems(entries,(d,i)->{
+    if(i==notificationIndex){
+     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED&&!prefs.getBoolean("askedNotify",false)){
+      prefs.edit().putBoolean("askedNotify",true).apply();
+      requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},75);
+     }else try{
+      startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+       .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
+     }catch(ActivityNotFoundException missing){Toast.makeText(this,"Bildirim ayarları açılamadı",1).show();}
+     return;
+    }
+    if(i==3){prefs.edit().putBoolean("autoPip",!mini.enabled()).apply();mini.refresh();return;}
     if(i==2){personal.clear();rebuildFixed();cachedStreams.clear();deleteFile("local.m3u");refresh();return;}
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     try{startActivityForResult(pick,73+i);}catch(Exception ignored){Toast.makeText(this,"Dosya yöneticisi açılamadı",0).show();}
@@ -1286,7 +1227,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){cancelTR();seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(cast!=null)cast.close();cancelTR();seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;

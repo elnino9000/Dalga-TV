@@ -1,0 +1,68 @@
+package app.dalgatv.izle;
+
+import android.os.SystemClock;
+import android.view.Surface;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.ExoPlayer;
+
+final class TRProbe implements Player.Listener {
+  final String url;
+  final int minimum;
+  final long started=SystemClock.elapsedRealtime();
+  ExoPlayer test;
+  Surface output;
+  volatile long first=-1,last=-1;
+  boolean rendered;
+  final Runnable poll=this::inspect;
+  final Main host;
+  TRProbe(Main activity,String u,int h){host=activity;url=u;minimum=h;}
+  void open(){
+   try{
+    output=androidx.media3.exoplayer.video.PlaceholderSurface.newInstance(host,false);
+    test=new ExoPlayer.Builder(host.getApplicationContext())
+      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
+       new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(NetworkPolicy.AGENT)
+        .setConnectTimeoutMs(4000).setReadTimeoutMs(5500)))
+      .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        .setBufferDurationsMs(1500,3500,650,1000).build()).build();
+    test.setVolume(0);
+    test.setVideoSurface(output);
+    test.setTrackSelectionParameters(test.getTrackSelectionParameters().buildUpon()
+     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(1920,minimum)
+     .setForceHighestSupportedBitrate(true).build());
+    test.setVideoFrameMetadataListener((time,release,format,metadata)->{
+     if(first<0)first=time;
+     last=time;
+    });
+    test.addListener(this);
+    test.setMediaItem(MediaItem.fromUri(url));test.prepare();test.play();
+    host.timer.postDelayed(poll,300);
+   }catch(RuntimeException failure){finish(false,false);}
+  }
+  public void onRenderedFirstFrame(){rendered=true;}
+  public void onPlayerError(PlaybackException error){host.timer.post(()->finish(false,false));}
+  void inspect(){
+   if(host.trProbe!=this)return;
+   VideoSize size=test.getVideoSize();
+   long ms=SystemClock.elapsedRealtime()-started;
+   boolean moving=rendered&&first>=0&&last-first>=700000;
+   boolean live=test.isCurrentMediaItemLive()&&test.isCurrentMediaItemDynamic();
+   boolean audio=test.getAudioFormat()!=null;
+   if(BeinHealth.acceptable(size.width,size.height,minimum,audio,live,moving))finish(true,false);
+   else if(moving&&size.width>0&&(size.width<1920||size.height<minimum))finish(false,true);
+   else if(ms>=14000)finish(false,false);
+   else host.timer.postDelayed(poll,250);
+  }
+  void finish(boolean ok,boolean low){
+   if(host.trProbe!=this)return;
+   int score=100-(int)Math.min(42,(SystemClock.elapsedRealtime()-started)/300);
+   close();
+   host.rememberTR(url,ok,score,low);
+   host.rebuildFixed();host.refresh();host.queueTR(ok||low||host.verifiedNetwork()?400:30000);
+  }
+  void close(){
+   host.trProbe=null;host.timer.removeCallbacks(poll);
+   if(test!=null){test.removeListener(this);test.release();}
+   if(output!=null)output.release();
+  }
+ }

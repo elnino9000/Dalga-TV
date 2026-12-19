@@ -10,3 +10,5 @@ out/
 __pycache__/
 *.log
 .env
+mobile/.gradle/
+mobile/build/

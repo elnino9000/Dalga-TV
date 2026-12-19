@@ -24,7 +24,12 @@ class Feeds {
   String eventId="",competition="",sport="Futbol";
   boolean multi;
   Set<String> left=new LinkedHashSet<>(),right=new LinkedHashSet<>();
-  void alias(String a,String b){left.add(norm(a));right.add(norm(b));}
+  void alias(String a,String b){
+   left.add(norm(a));right.add(norm(b));
+   String x=TeamNames.key(a),y=TeamNames.key(b);
+   if(x.length()>=5)left.add(x);
+   if(y.length()>=5)right.add(y);
+  }
   boolean pair(String a,String b){return (same(home,a)||left.contains(norm(a)))&&(same(away,b)||right.contains(norm(b)));}
   String search(){
    alias(home,away);
@@ -142,30 +147,22 @@ class Feeds {
   }
   return accepted;
  }
- static String getWorld(){
-  String raw="";long updated=0;
-  try{
-   raw=quick(WORLD);JSONObject root=new JSONObject(raw);
-   root.getJSONArray("matches");updated=root.getLong("updated");
-   long age=System.currentTimeMillis()-updated;
-   if(age>=-120000&&age<=600000)return raw;
-   if(age< -120000)updated=0;
-  }catch(Exception ignored){}
-  try{
-   JSONObject content=new JSONObject(quick("https://api.github.com/repos/elnino9000/Dalga-TV/contents/live.json?ref=main"));
-   String alternate=new String(java.util.Base64.getMimeDecoder().decode(content.getString("content")),"UTF-8");
-   JSONObject root=new JSONObject(alternate);
-   if(root.getLong("updated")>updated&&root.has("matches"))return alternate;
-  }catch(Exception ignored){}
-  return raw;
- }
+ static String getWorld(){return NetworkPolicy.world();}
  static String get(String url)throws Exception{return readPage(url,6500,9000);}
  static String quick(String url)throws Exception{return readPage(url,4000,5500);}
  static String readPage(String url,int connect,int read)throws Exception{
   URLConnection c=new URL(url).openConnection();
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
   c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
-  c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent","Mozilla/5.0");
+  c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
+  if("api.github.com".equals(c.getURL().getHost())){
+   int status=((HttpURLConnection)c).getResponseCode();
+   if(status==403||status==429){
+    NetworkPolicy.limit(System.currentTimeMillis(),1000L*c.getHeaderFieldLong("X-RateLimit-Reset",0));
+    ((HttpURLConnection)c).disconnect();
+    throw new IOException("GitHub "+status);
+   }
+  }
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
    while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
@@ -424,7 +421,7 @@ class Feeds {
   if(x.equals(y))return true;
   x=x.replaceFirst("^(fc|afc|fk|cf)(?=.{5})","").replaceFirst("(?<=.{5})(fc|afc|fk|cf)$","");
   y=y.replaceFirst("^(fc|afc|fk|cf)(?=.{5})","").replaceFirst("(?<=.{5})(fc|afc|fk|cf)$","");
-  return x.equals(y);
+  return x.equals(y)||TeamNames.equivalent(a,b);
  }
  static void tr(List<Match> games,String html)throws Exception{
   SimpleDateFormat fmt=new SimpleDateFormat("yyyy/MM/dd HH:mm",Locale.US);fmt.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
@@ -650,7 +647,7 @@ class Feeds {
   HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
   manifest.setInstanceFollowRedirects(false);manifest.setUseCaches(false);
-  manifest.setRequestProperty("User-Agent","Mozilla/5.0");
+  manifest.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
   String body;
   try{
    int status=manifest.getResponseCode();
@@ -702,7 +699,7 @@ class Feeds {
   if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||!normalPort(part))return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
-  c.setRequestProperty("User-Agent","Mozilla/5.0");c.setRequestProperty("Accept-Encoding","identity");
+  c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);c.setRequestProperty("Accept-Encoding","identity");
   try{
    int status=c.getResponseCode();
    if(status==403||status==401)throw new Denied();
@@ -894,9 +891,8 @@ class Feeds {
    }
    else if(!line.isEmpty()&&!line.startsWith("#")){
     try{
-     URI u=URI.create(line);
-     if(!name.isEmpty()&&"https".equals(u.getScheme())&&u.getHost()!=null&&u.getUserInfo()==null&&u.getPath().matches("(?i).*\\.(m3u8|mpd)"))
-      links.add(new String[]{name,line,id});
+     String media=NetworkPolicy.media(line);
+     if(!name.isEmpty()&&!media.isEmpty())links.add(new String[]{name,media,id});
     }catch(Exception ignored){}
     name="";
    }
