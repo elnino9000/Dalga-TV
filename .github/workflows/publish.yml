@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 5.2.1
+on:
+  push:
+    branches: ['distribution/v5.2.1']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "acd88e0ad1eebdd720287168dc50367e00c34a07b77c2a0452d837a193f27dce  Lydia-Live-5.2.1.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-5.2.1.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v5.2.1 Lydia-Live-5.2.1.apk SHA256SUMS --target 14b42baee341628eb0a715d03b789e48f2ba02e9 --title 'Lydia Live 5.2.1' --notes 'Android telefon ve Google TV için Lydia-Live-5.2.1.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Takım adı farklılıklarından kaynaklanan mükerrer eşleşmeler ve dil seçeneklerindeki tekrarlı taramalar düzeltildi. Yedi ek etkinlik listesi taranır. Başlama saati bulunan yayınlar saat dilimi dikkate alınarak iki takımla eşleştirilir. Oynatıcı erişilemeyen görüntü kaliteleri için diğer Full HD ve üzeri seçenekleri dener. Her maç için 1080p yayın bulunamayabilir. Bazı yayınlar şifresiz HTTP kullanır. Tarama mobil veri kullanımını artırabilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50509659059) mevcut uygulama anahtarıyla yerelde imzalandı.'
