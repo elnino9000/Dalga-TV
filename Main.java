@@ -105,7 +105,7 @@ public class Main extends Activity {
      }
      LinearLayout teams=line(true);
      String league=game.league==null||game.league.isEmpty()?game.competition:game.league;
-     TextView meta=text("●  "+game.sport+"   ·   "+league,12,mint);
+     TextView meta=text((game.evidence.contains("Son kontrol")||gate.visible(candidates(game)).isEmpty()?"Son kontrol":"●  "+game.sport)+"   ·   "+league,12,mint);
      meta.setSingleLine();meta.setEllipsize(TextUtils.TruncateAt.END);teams.addView(meta);
      for(String team:new String[]{game.home,game.away}){
       if(team.isEmpty())continue;
@@ -153,6 +153,7 @@ public class Main extends Activity {
   tv=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION||getPackageManager().hasSystemFeature("android.software.leanback");
   try(Scanner sc=new Scanner(getAssets().open("sources.json"),"UTF-8")){scout=new Scout(sc.useDelimiter("\\A").next());}catch(Exception ignored){}
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
+  recent.read(prefs.getString("recentLive","[]"),System.currentTimeMillis());
   try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
   root=line(true);root.setBackground(surface(0xff171a36,bg,bg,0));setContentView(root);
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((view,in)->{
@@ -219,7 +220,7 @@ public class Main extends Activity {
    }
   }).start();
  }
- void tab(boolean s){seq++;resetProbe();sports=s;player.setVisibility(s&&stopped?8:0);info.setVisibility(s&&stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");refresh();if(s&&hasWindowFocus())schedule();}
+ void tab(boolean s){if(sports)saveRecent();seq++;resetProbe();sports=s;player.setVisibility(s&&stopped?8:0);info.setVisibility(s&&stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");refresh();if(s&&foreground)schedule();}
  LinearLayout strip;
  Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
@@ -452,6 +453,7 @@ public class Main extends Activity {
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
+    if(m.evidence.contains("Son kontrol")&&recent.options(m,System.currentTimeMillis()).isEmpty())continue;
     if(!LiveGate.eligible(m,System.currentTimeMillis())||direct(m).isEmpty())continue;
     if(m.turkish())shown.add(row);else worldRows.add(row);
    }
@@ -522,15 +524,32 @@ public class Main extends Activity {
      scan.measured(link,height);heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
+    if(height>0)rememberSource(stream);
     debounce();
    });
   });
+ }
+ final RecentLive recent=new RecentLive();
+ void saveRecent(){
+  if(prefs!=null)prefs.edit().putString("recentLive",recent.write(System.currentTimeMillis())).apply();
+ }
+ void rememberSource(String stream){
+  if(!gate.passed.containsKey(stream)||gate.conflicts.contains(stream))return;
+  for(Feeds.Match game:fixtures){
+   if(!candidates(game).containsValue(stream))continue;
+   Map<String,String> stable=new LinkedHashMap<>();
+   for(Map.Entry<String,String> entry:direct(game).entrySet()){
+    if(!entry.getKey().contains("Listem")&&gate.passed.containsKey(entry.getValue()))
+     stable.put(entry.getKey(),playbackLink(game,entry.getValue()));
+   }
+   recent.remember(game,stable,System.currentTimeMillis());
+  }
  }
  boolean foreground;
  Probe probe;
  void resetProbe(){
   if(probe!=null)probe.close();
-  timer.removeCallbacks(pulse);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
+  timer.removeCallbacks(pulse);timer.removeCallbacks(expireRecent);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
  void pump(){
   if(!sports||!foreground||isDestroyed())return;
@@ -540,7 +559,7 @@ public class Main extends Activity {
   if(resolving.size()<4)
    scan.batch(fixtures,resolved.keySet(),resolving,4-resolving.size(),System.currentTimeMillis()).forEach(this::resolveCandidate);
   if(probe!=null)return;
-  String link=gate.next(rows);
+  String link=gate.next(rows,heights);
   if(link==null)return;
   probe=new Probe(link);probe.open(link);
  }
@@ -594,6 +613,7 @@ public class Main extends Activity {
     }
    }
    gate.finish(link,stream,check!=null&&check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic(),frame);
+   if(frame)rememberSource(link);
    close();
    timer.post(()->{if(ticket==seq&&foreground)refresh();});
   }
@@ -616,6 +636,13 @@ public class Main extends Activity {
    if(h>0)label="▶ "+h+"p · "+(fps>0?fps+"fps · ":"")+(rate>0?"≈"+rate+"kbps · ":"")+label.replaceFirst("^▶ +([0-9]+p · )?","");
    if(measured.containsKey(label))label+=" · "+(measured.size()+1);
    measured.put(label,entry.getValue());
+  }
+  if(measured.isEmpty()){
+   LinkedHashMap<String,String> prior=recent.options(m,System.currentTimeMillis());
+   prior.values().removeIf(u->gate.conflicts.contains(u)||gate.attempted.contains(u)&&!gate.passed.containsKey(u)&&!(probe!=null&&probe.link.equals(u))||
+    Feeds.supported(u)&&(resolved.containsKey(u)&&resolved.get(u).isEmpty()||
+    eventResults.containsKey(m.eventId)&&!eventResults.get(m.eventId).web.isEmpty()&&!m.web.containsValue(u)));
+   return prior;
   }
   return Scout.order(measured,domestic,prefs.getBoolean("turkishFirst",false));
  }
@@ -859,10 +886,22 @@ public class Main extends Activity {
  }
  // Lightweight independent live checks between full guide refreshes.
  final List<Feeds.Match> pulseGames=new ArrayList<>();
+ final Runnable expireRecent=new Runnable(){
+  public void run(){
+   if(!foreground||!sports)return;
+   refresh();
+   timer.postDelayed(this,5000);
+  }
+ };
  final Runnable pulse=new Runnable(){
   public void run(){
    if(!foreground||!sports||isDestroyed())return;
    int ticket=seq;
+   if(shown.isEmpty()){
+    gate.retryFailures(probe==null?"":probe.link);
+    resolved.values().removeIf(String::isEmpty);
+    cachedStreams.clear();refresh();
+   }
    timer.postDelayed(this,LiveScan.PULSE_MS);
    for(String url:new String[]{Feeds.INDEX,Scout.FOOT}){
     indexes.execute(()->{
@@ -898,10 +937,15 @@ public class Main extends Activity {
  };
  void schedule(){
   int ticket=++seq;scanning=true;
-  resetProbe();fixtures.clear();games.clear();cachedStreams.clear();refresh();
+  saveRecent();resetProbe();
+  List<Feeds.Match> warm=recent.restore(System.currentTimeMillis());
+  for(Feeds.Match row:warm)for(Map.Entry<String,String> entry:row.web.entrySet())
+   scan.previous.put(entry.getValue(),Scout.height(entry.getKey()));
+  showGames(warm,!warm.isEmpty());
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
   timer.postDelayed(pulse,LiveScan.PULSE_MS);
-  notice.setText("Canlı maç yayınları aranıyor…");
+  timer.postDelayed(expireRecent,5000);
+  if(shown.isEmpty())notice.setText("Canlı maç yayınları aranıyor…");
   new Thread(()->{
    long now=System.currentTimeMillis();
    java.util.concurrent.FutureTask<String[]> currentPages=new java.util.concurrent.FutureTask<>(()->fastIndex(ticket,now));
@@ -971,9 +1015,18 @@ public class Main extends Activity {
  }
  boolean available;
  void showGames(List<Feeds.Match> ms,boolean ok){
-  if(!fixtures.isEmpty()&&ms!=fixtures){
+  if(!pulseGames.isEmpty()&&ms!=fixtures){
    List<Feeds.Match> live=new ArrayList<>(ms);
    LiveScan.addNew(live,pulseGames,System.currentTimeMillis());ms=live;
+  }
+  if(finalTicket!=seq||!ok){
+   List<Feeds.Match> continuing=new ArrayList<>(ms);
+   LiveScan.addNew(continuing,recent.restore(System.currentTimeMillis()),System.currentTimeMillis());
+   ms=continuing;
+  }else{
+   Set<String> activeIds=new HashSet<>();
+   for(Feeds.Match m:ms)if(LiveGate.eligible(m,System.currentTimeMillis()))activeIds.add(RecentLive.key(m));
+   recent.saved.keySet().retainAll(activeIds);
   }
   for(Feeds.Match item:ms)Feeds.correct(item,sportsCatalog);
   cachedStreams.clear();available=ok;fixtures=new ArrayList<>(ms);games.clear();int i=0;
@@ -996,5 +1049,5 @@ public class Main extends Activity {
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground)schedule();}};
  boolean resume;
  protected void onResume(){super.onResume();foreground=true;if(sports)schedule();else timer.postDelayed(tick,LiveScan.INTERVAL_MS);if(resume&&playing!=null)start();resume=false;}
- protected void onPause(){foreground=false;seq++;resetProbe();timer.removeCallbacks(tick);resume=!stopped&&!paused;if(!stopped)halt();super.onPause();}
+ protected void onPause(){if(sports)saveRecent();foreground=false;seq++;resetProbe();timer.removeCallbacks(tick);resume=!stopped&&!paused;if(!stopped)halt();super.onPause();}
 }

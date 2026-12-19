@@ -191,6 +191,9 @@ class Feeds {
   group("Galatasaray","Galatasaray SK","Galatasaray Istanbul","Галатасарай","غلطة سراي","جالاتا سراي");
   group("Besiktas","Besiktas JK","Besiktas Istanbul","Бешикташ","بشكتاش");
   group("Trabzonspor","Трабзонспор","طرابزون سبور");
+  group("BB Erzurumspor","Erzurumspor FK","Erzurumspor","Büyükşehir Belediye Erzurumspor");
+  group("Esenler Erokspor","Erokspor");
+  group("CE Sabadell","Sabadell");
   group("Basaksehir","Istanbul Basaksehir","İstanbul Başakşehir FK","Башакшехир","باشاك شهير");
   group("Goztepe","Goztepe SK","Гёзтепе","Гезтепе","غوزتبه");
   group("Bursaspor","Бурсаспор","بورصة سبور");

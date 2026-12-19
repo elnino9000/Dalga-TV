@@ -24,6 +24,9 @@ final class LiveGate {
   attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();
  }
+ void retryFailures(String inFlight){
+  attempted.removeIf(url->!url.equals(inFlight)&&!passed.containsKey(url));
+ }
  void finish(String url,String media,boolean live,boolean frame){
   if(live&&frame&&media!=null&&!media.isEmpty())passed.put(url,media);
   else passed.remove(url);
@@ -38,6 +41,23 @@ final class LiveGate {
  }
  // Prioritize fixtures without a working source. Rotate slow failures across scans.
  String next(List<? extends Map<String,String>> rows){
+  return next(rows,Collections.emptyMap());
+ }
+ String next(List<? extends Map<String,String>> rows,Map<String,Integer> heights){
+  // A quick 720p success should not place a known Full HD alternative behind
+  // every unlabelled channel in every other fixture.
+  String upgrade=null;int highest=0;
+  for(Map<String,String> row:rows){
+   int playing=0;
+   for(String media:visible(row).values())playing=Math.max(playing,heights.getOrDefault(media,0));
+   for(Map.Entry<String,String> entry:row.entrySet()){
+    String url=entry.getValue();
+    if(conflicts.contains(url)||attempted.contains(url))continue;
+    int h=Scout.height(entry.getKey());
+    if(h>=1080&&h>playing&&h>highest){upgrade=url;highest=h;}
+   }
+  }
+  if(upgrade!=null){attempted.add(upgrade);lastAttempt.put(upgrade,++turn);return upgrade;}
   String best=null;long oldest=Long.MAX_VALUE;
   for(boolean backup:new boolean[]{false,true}){
    for(Map<String,String> row:rows){

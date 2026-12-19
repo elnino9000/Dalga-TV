@@ -64,7 +64,7 @@ final class LiveScan {
  long turn;
  static int countForRanking(int h){return h>=1080?-h:0;}
  void reset(){
-  previous.clear();previous.putAll(current);current.clear();
+  if(!current.isEmpty()){previous.clear();previous.putAll(current);current.clear();}
   if(last.size()>4000)last.clear();
  }
  Map<String,String> batch(List<Feeds.Match> games,Set<String> done,Set<String> running,int slots,long now){

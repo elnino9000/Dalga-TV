@@ -241,6 +241,32 @@ class Checks {
   playGate.finish(secondLink,secondLink,true,true);
   check(Scout.order(playGate.visible(alternatives),empty,false).values().iterator().next().equals(secondLink));
   playGate.reset();check(playGate.visible(alternatives).isEmpty());
+  // Leave, reopen, repeat, and expire without extending stale fixture evidence.
+  RecentLive history=new RecentLive();
+  Feeds.Match watched=updated.get(0).copy();
+  Map<String,String> known=new LinkedHashMap<>();
+  known.put("▶ 1080p · HD",altLink);known.put("▶ 720p",french);
+  known.put("▶ temporary","https://media.example/token.m3u8?secret=abc");
+  history.remember(watched,known,200000L);
+  String persisted=history.write(201000L);
+  check(!persisted.contains("secret")&&!persisted.contains("temporary"));
+  RecentLive reopened=new RecentLive();reopened.read(persisted,202000L);
+  check(reopened.restore(202000L).size()==1);
+  Feeds.Match returned=reopened.restore(202000L).get(0);
+  check(reopened.options(returned,202000L).size()==2&&returned.web.containsValue(altLink));
+  reopened.remember(returned,known,289000L);
+  check(reopened.restore(290000L).isEmpty()&&reopened.restore(199999L).isEmpty());
+  watched.time="FT";check(history.options(watched,203000L).isEmpty());
+  check(Feeds.same("BB Erzurumspor","Erzurumspor FK")&&Feeds.same("Erokspor","Esenler Erokspor"));
+  check(!Feeds.same("Erzurumspor U19","BB Erzurumspor"));
+  LiveGate hdGate=new LiveGate();
+  hdGate.finish(firstLink,firstLink,true,true);hdGate.attempted.add(firstLink);
+  check(hdGate.next(Arrays.asList(two,alternatives),Collections.singletonMap(firstLink,720)).equals(secondLink));
+  check(hdGate.next(Arrays.asList(two,alternatives)).equals("second"));
+  hdGate.retryFailures(secondLink);
+  check(hdGate.attempted.contains(firstLink)&&hdGate.attempted.contains(secondLink)&&!hdGate.attempted.contains("second"));
+  hdGate.retryFailures("");check(!hdGate.attempted.contains(secondLink));
+  scan.reset();scan.measured(altLink,1080);scan.reset();scan.reset();check(scan.previous.get(altLink)==1080);
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }
