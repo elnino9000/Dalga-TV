@@ -30,7 +30,13 @@ final class Catalog {
   final List<String> urls=new ArrayList<>();
   final boolean event;
   final String key,format;
-  Source(String key,boolean event,String format){this.key=key;this.event=event;this.format=format;}
+  final int height;
+  String quality(){
+   if(height==2160)return "4K UHD · 2160p";
+   if(height==1080)return "Full HD · 1080p";
+   return height+"p";
+  }
+  Source(String key,boolean event,String format,int height){this.height=height;this.key=key;this.event=event;this.format=format;}
   String title(int i){return TR1+" · "+(char)('A'+i)+(event?" (Maç yayını)":" (7/24)");}
  }
  static List<Source> sources(JSONObject rules,List<String[]> local){
@@ -46,18 +52,19 @@ final class Catalog {
    // For hosted playlists the catalog identifies the video origin, not the file host.
    String key=r.optString("tvSource","");
    if(!key.matches("[a-z0-9-]{1,40}"))key=domain(url);
-   add(groups,paths,key,url,r.optBoolean("matchOnly"),r.optString("transport",url.startsWith("https:")?"HTTPS":"HTTP"));
+   add(groups,paths,key,url,r.optInt("height"),r.optBoolean("matchOnly"),r.optString("transport",url.startsWith("https:")?"HTTPS":"HTTP"));
   }
   for(String[] row:local){
    String name=Feeds.norm(row[0]).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
-   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))add(groups,paths,domain(row[1]),row[1],false,"HTTPS");
+   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))add(groups,paths,domain(row[1]),row[1],1080,false,"HTTPS");
   }
   return new ArrayList<>(groups.values());
  }
- static void add(Map<String,Source> groups,Set<String> paths,String key,String url,boolean event,String format){
+ static void add(Map<String,Source> groups,Set<String> paths,String key,String url,int height,boolean event,String format){
   if(key.isEmpty()||!paths.add(url.split("[?#]",2)[0]))return;
-  if(!groups.containsKey(key)&&groups.size()>=5)return;
-  Source src=groups.computeIfAbsent(key,k->new Source(k,event,format));
+  key+=":"+height+(event?":event":":channel");
+  if(!groups.containsKey(key)&&groups.size()>=12)return;
+  Source src=groups.computeIfAbsent(key,k->new Source(k,event,format,height));
   if(src.urls.size()<5)src.urls.add(url);
  }
  static String domain(String url){

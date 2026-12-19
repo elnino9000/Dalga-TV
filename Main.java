@@ -161,7 +161,7 @@ public class Main extends Activity {
      card.addView(text(id==active?"▶":row.length>4?row[4]:String.format(Locale.US,"%02d",id+1),14,mint),dp(52),dp(56));
      LinearLayout col=line(true);TextView n=text(row[0],17,Color.WHITE);n.setSingleLine();n.setEllipsize(TextUtils.TruncateAt.END);
      if(row.length>4){n.setTextSize(15);n.setSingleLine(false);n.setMaxLines(2);}
-     col.addView(n);col.addView(text(row.length>4?row[5]:row[1],12,gray));flex(card,col,62);
+     col.addView(n);col.addView(text(row.length>4?row[5]:row[1],12,gray));flex(card,col,row.length>4?82:62);
      TextView fav=text(prefs.getBoolean(favoriteKey(id),false)?"★":"☆",25,mint);fav.setGravity(Gravity.CENTER);
      if(!tv)fav.setOnClickListener(v->launchRow(i,true));card.addView(fav,dp(56),dp(56));
     }
@@ -246,8 +246,12 @@ public class Main extends Activity {
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
    if(fixedPlaying&&src.urls.contains(playing))active=all.size();
-   all.add(new String[]{src.title(i),"Spor",src.urls.get(0),""+all.size(),String.valueOf((char)('A'+i)),"1080p+ · "+src.format,src.key});
+   all.add(new String[]{src.title(i),"Spor",src.urls.get(0),""+all.size(),String.valueOf((char)('A'+i)),src.quality()+" · "+src.format,src.key});
   }
+ }
+ int minHeight(){
+  if(fixedPlaying)for(Catalog.Source src:fixedGroups)if(src.urls.contains(playing))return src.height;
+  return fullHdOnly()?LiveGate.MIN_HEIGHT:0;
  }
  boolean fullHdOnly(){return fixedPlaying||selectedGame!=null;}
  void applyCatalog(Catalog cat,String status){
@@ -425,10 +429,10 @@ public class Main extends Activity {
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
-    if(fullHdOnly()&&!stopped&&!LiveGate.fullHd(vh)){
+    if(fullHdOnly()&&!stopped&&vh<minHeight()){
      int token=playId;
      timer.post(()->{
-      if(token==playId&&!stopped&&fullHdOnly()&&!LiveGate.fullHd(vh)){playbackFrame();nextMatchSource();}
+      if(token==playId&&!stopped&&fullHdOnly()&&vh<minHeight()){playbackFrame();nextMatchSource();}
      });
      return;
     }
@@ -473,7 +477,7 @@ public class Main extends Activity {
  }
  void qualityMenu(){
   if(fixedPlaying){
-   new AlertDialog.Builder(this).setTitle(Catalog.TR1).setMessage("Bu kanalda yalnızca 1080p ve üzeri görüntü kabul edilir.").setPositiveButton("Tamam",null).show();return;
+   new AlertDialog.Builder(this).setTitle(Catalog.TR1).setMessage("Seçilen kaynağın alt sınırı "+minHeight()+"p. Daha düşük görüntüde sıradaki kaynak denenir.").setPositiveButton("Tamam",null).show();return;
   }
   if(selectedGame!=null){
    new AlertDialog.Builder(this).setTitle("Maç kalitesi · 1080p+")
@@ -489,7 +493,7 @@ public class Main extends Activity {
  }
  void configure(int i){
   int h=i==2?1080:i==3?720:i==4?480:Integer.MAX_VALUE;
-  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,fullHdOnly()?LiveGate.MIN_HEIGHT:0).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
+  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,minHeight()).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
  void start(){

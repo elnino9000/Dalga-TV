@@ -4,7 +4,7 @@ Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokunun
 
 ## Sabit spor yayınları
 
-TV Kanalları başında beIN Sports 1 TR seçenekleri A–E olarak gösterilir. (7/24) sürekli kanal olarak listelenen akışları, (Maç yayını) etkinlik sırasında kullanılabilecek adresleri belirtir. Kesintisiz erişim garantisi yoktur. GitHub events.json dosyasında aynı tvSource değerini taşıyan adresler birleştirilir. Önce aynı satırdaki yedekler denenir. Ayrı yayın sunucuları aynı sağlayıcıyı paylaşabilir. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler alan adına göre gruplanır.
+TV Kanalları başında beIN Sports 1 TR seçenekleri harflerle gösterilir. (7/24) sürekli kanal olarak listelenen akışları, (Maç yayını) etkinlik sırasında kullanılabilecek adresleri belirtir. Kesintisiz erişim garantisi yoktur. GitHub events.json dosyasında aynı tvSource, çözünürlük ve yayın türünü taşıyan adresler birleştirilir. Full HD 1080p ve 4K UHD 2160p farklı satırlarda gösterilir. Önce aynı satırdaki yedekler denenir. Ayrı yayın sunucuları aynı sağlayıcıyı paylaşabilir. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler alan adına göre gruplanır.
 
 ## Oynatma ve arka plan
 
@@ -48,7 +48,7 @@ Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçü
 
 ## Maç kalitesi
 
-32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android ağ ayarları yalnızca edge01.cdn.omxx.net, 31.43.191.140 ve 31.43.191.154 için HTTP izni verir. Kaynak çalışmazsa sıradaki seçenek denenir.
+32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android ağ ayarları yalnızca edge01.cdn.omxx.net, 31.43.191.140, 31.43.191.154 ve 109.205.187.47 için HTTP izni verir. Kaynak çalışmazsa sıradaki seçenek denenir.
 
 ## Kanal listesi
 

@@ -264,7 +264,7 @@
       "fixedTV": true,
       "tvSource": "tr-50",
       "matchOnly": false,
-      "transport": "HTTP · 50 fps / HEVC"
+      "transport": "HTTP · 50 fps"
     },
     {
       "name": "beIN Sports 1",
@@ -272,9 +272,9 @@
       "region": "tr",
       "height": 1080,
       "fixedTV": true,
-      "tvSource": "tr-50",
+      "tvSource": "tr-hevc",
       "matchOnly": false,
-      "transport": "HTTP · 50 fps / HEVC"
+      "transport": "HTTP · HEVC"
     },
     {
       "name": "beIN Sports 1",
@@ -305,6 +305,26 @@
       "tvSource": "tr-match",
       "matchOnly": true,
       "transport": "HTTPS · 50 / 25 fps"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeedkutu.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-box",
+      "matchOnly": true,
+      "transport": "HTTP · 50 fps"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeeduydu.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-match",
+      "matchOnly": true,
+      "transport": "HTTPS · HEVC"
     }
   ]
 }
