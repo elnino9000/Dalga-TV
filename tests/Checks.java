@@ -354,6 +354,27 @@ class Checks {
   check(!LiveGate.eligible(guide,1420000L));
   LiveScan.merge(combinedRows,replay,1420000L);
   check(combinedRows.isEmpty());
+  List<String[]> imported=Feeds.playlist("#EXTM3U\n#EXTINF:-1 tvg-name=\"TR, Sport\",TR: Media Sport 1 FHD 1080p50\nhttps://media.example/one.m3u8?x=1\n#EXTINF:-1,Team A, Team B\nhttps://media.example/two.m3u8");
+  check(imported.size()==2&&imported.get(1)[0].equals("Team A, Team B"));
+  Feeds.Match stationTest=new Feeds.Match();stationTest.home="Example A";stationTest.away="Example B";
+  stationTest.stations.put("Media Sport 1 · Turkey","");
+  check(Feeds.listed(stationTest,imported.get(0)[0]));
+  check(!Feeds.listed(stationTest,"TR | Media Sport 2 1080p"));
+  LiveGate parallel=new LiveGate();
+  String aUrl=imported.get(0)[1],bUrl=imported.get(1)[1];
+  Map<String,String> primary=new LinkedHashMap<>();primary.put("one",aUrl);primary.put("alt","https://media.example/three.m3u8");
+  List<Map<String,String>> checks=Arrays.asList(primary,Collections.singletonMap("two",bUrl));
+  check(parallel.samples(checks,Collections.emptyMap(),2).equals(Arrays.asList(aUrl,bUrl)));
+  parallel.retryFailures("");
+  check(parallel.samples(checks,Collections.emptyMap(),2).isEmpty()&&parallel.attempted.contains(aUrl));
+  parallel.sampled(aUrl,1080);parallel.sampled(bUrl,0);
+  check(parallel.visible(primary).containsValue(aUrl)&&parallel.next(checks).equals(bUrl));
+  parallel.sampled(bUrl,720);
+  check(!parallel.passed.containsKey(bUrl));
+  parallel.reset();
+  check(parallel.passed.isEmpty()&&parallel.sampling.isEmpty()&&parallel.sampled.isEmpty());
+  parallel.index(Arrays.asList(primary,primary));
+  check(parallel.samples(checks,Collections.emptyMap(),2).equals(Collections.singletonList(bUrl)));
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

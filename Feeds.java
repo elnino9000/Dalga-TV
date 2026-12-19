@@ -591,8 +591,31 @@ class Feeds {
  }
  static Sample videoSample(String media)throws Exception{
   if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
+  return liveSample(media);
+ }
+ // For direct HLS, probe only same-origin unencrypted media playlists.
+ // Adaptive, encrypted, redirected or unfamiliar formats go to Media3.
+ static Sample liveSample(String media)throws Exception{
   URL root=new URL(media);
-  String body=quick(media);
+  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||root.getPort()!=-1||
+     !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
+  HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
+  manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
+  manifest.setInstanceFollowRedirects(false);manifest.setUseCaches(false);
+  manifest.setRequestProperty("User-Agent","Mozilla/5.0");
+  String body;
+  try{
+   if(manifest.getResponseCode()!=200)return null;
+   try(InputStream input=manifest.getInputStream()){
+    byte[] bytes=new byte[131072];int used=0;
+    while(used<bytes.length){
+     int count=input.read(bytes,used,bytes.length-used);if(count<0)break;used+=count;
+    }
+    if(used==bytes.length)return null;
+    body=new String(bytes,0,used,"UTF-8");
+   }
+  }finally{manifest.disconnect();}
+  if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-STREAM-INF")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
   double seconds=0,previous=0,pending=0;
@@ -771,7 +794,14 @@ class Feeds {
   List<String[]> links=new ArrayList<>();String name="";
   for(String line:raw.split("\\r?\\n")){
    line=line.trim();
-   if(line.startsWith("#EXTINF:")&&line.contains(","))name=line.substring(line.lastIndexOf(',')+1).trim();
+   if(line.startsWith("#EXTINF:")){
+    name="";boolean quoted=false;
+    for(int i=8;i<line.length();i++){
+     char ch=line.charAt(i);
+     if(ch=='"')quoted=!quoted;
+     if(!quoted&&ch==','){name=line.substring(i+1).trim();break;}
+    }
+   }
    else if(!line.isEmpty()&&!line.startsWith("#")){
     try{
      URI u=URI.create(line);
@@ -783,11 +813,17 @@ class Feeds {
   }
   return links;
  }
+ static String stationKey(String name){
+  String clean=name.replaceFirst("(?i)^\\s*(?:TR|TUR|Türkiye|Turkey)\\s*[:|/-]\\s*","")
+    .replaceFirst("(?i)(?:[ |._-]+|^)(?:TR|TUR|Türkiye|Turkey)$","");
+  String key=norm(clean).replaceFirst("(?:fhd|fullhd|uhd|hd|sd|4k|(?:360|480|540|576|720|1080|1440|2160)[pi](?:[0-9]{2})?|[0-9]{2}fps)+$","");
+  return Directory.key(key);
+ }
  static boolean listed(Match m,String name){
-  String key=norm(name).replaceFirst("(fullhd|fhd|uhd|hd|sd|4k)$","");
-  if(m.inTitle(key))return true;
+  if(m.inTitle(norm(name)))return true;
+  String key=stationKey(name);
   for(String s:m.stations.keySet()){
-   String ch=norm(s.split(" · ")[0]);
+   String ch=stationKey(s.split(" · ")[0]);
    if(ch.length()>=3&&(key.equals(ch)||key.equals(ch+norm(m.country))))return true;
   }
   return false;

@@ -13,6 +13,27 @@ final class LiveGate {
   result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
+ final Set<String> sampling=new HashSet<>(),sampled=new HashSet<>();
+ // Run cheap transport checks alongside the one hardware decoder.
+ // Give each unserved fixture a turn before trying secondary sources.
+ List<String> samples(List<? extends Map<String,String>> rows,Map<String,Integer> heights,int slots){
+  List<String> next=new ArrayList<>();
+  for(boolean served:new boolean[]{false,true})for(Map<String,String> row:rows){
+   if(sampling.size()>=slots)return next;
+   if(visible(row).isEmpty()==served)continue;
+   for(String url:row.values()){
+    if(!url.startsWith("https://")||!url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
+       conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||heights.containsKey(url))continue;
+    sampled.add(url);sampling.add(url);attempted.add(url);next.add(url);break;
+   }
+  }
+  return next;
+ }
+ void sampled(String url,int height){
+  sampling.remove(url);
+  if(height<=0)attempted.remove(url);
+  else finish(url,url,true,fullHd(height));
+ }
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
  void index(List<? extends Map<String,String>> rows){
@@ -28,11 +49,11 @@ final class LiveGate {
  final Map<String,Long> lastAttempt=new HashMap<>();
  long turn;
  void reset(){
-  attempted.clear();passed.clear();conflicts.clear();
+  sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();
  }
  void retryFailures(String inFlight){
-  attempted.removeIf(url->!url.equals(inFlight)&&!passed.containsKey(url));
+  attempted.removeIf(url->!sampling.contains(url)&&!url.equals(inFlight)&&!passed.containsKey(url));
  }
  void finish(String url,String media,boolean live,boolean frame){
   if(live&&frame&&media!=null&&!media.isEmpty())passed.put(url,media);

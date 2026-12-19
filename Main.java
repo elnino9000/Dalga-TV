@@ -26,7 +26,7 @@ public class Main extends Activity {
  LinearLayout root,top,buttons,controls;
  ScreenVideo video;
  FrameLayout player;
- TextView title,info,channels,football,star,notice,again;
+ TextView emptyMatches,title,info,channels,football,star,notice,again;
  EditText search;
  ListView list;
  SharedPreferences prefs;
@@ -216,6 +216,8 @@ public class Main extends Activity {
   });bar.addView(groups,-2,dp(40));groups.setId(1234);
   notice=text("",13,gray);notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
   list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(12));
+  emptyMatches=text("",15,gray);emptyMatches.setGravity(Gravity.CENTER);
+  emptyMatches.setVisibility(View.GONE);controls.addView(emptyMatches,new LinearLayout.LayoutParams(-1,0,1));
   installList();
   tab(true);resize();loadPersonal(null);loadCatalog();if(tv)football.requestFocus();
  }
@@ -530,6 +532,17 @@ public class Main extends Activity {
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
    notice.setText(shown.size()+" kanal · "+(filter.isEmpty()?catalogStatus:filter));
   }
+  boolean empty=sports&&shown.isEmpty();
+  emptyMatches.setVisibility(empty?View.VISIBLE:View.GONE);
+  list.setVisibility(empty?View.GONE:View.VISIBLE);
+  if(empty){
+   long elapsed=SystemClock.elapsedRealtime()-started;
+   String reason=!q.isEmpty()?"Aramayla eşleşen yayın bulunamadı":
+    fixtures.isEmpty()?(elapsed<18000?"Canlı maçlar aranıyor…":"Canlı maç verisi alınamadı"):
+    elapsed<15000?"1080p yayınlar kontrol ediliyor…":
+    fixtures.size()+" canlı maç bulundu. Henüz 1080p yayın doğrulanamadı.";
+   emptyMatches.setText(reason);
+  }
   ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
   if(tv&&sports&&!shown.isEmpty()&&!full&&!search.hasFocus()&&(getCurrentFocus()==null||football.hasFocus()))list.requestFocus();
  }
@@ -611,6 +624,7 @@ public class Main extends Activity {
     resolving.remove(link);
     if(!stopped&&ready&&link.equals(playing)&&gate.passed.containsKey(preparedStream)){debounce();return;}
     resolved.put(link,stream);
+    if(!stream.isEmpty())gate.sampled.add(stream);
     // A segment can start between keyframes. Leave unknown sizes for the
     // Media3 first-frame check instead of completing an unmeasured probe.
     if(height>0){
@@ -619,6 +633,25 @@ public class Main extends Activity {
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
     if(LiveGate.fullHd(height)){verifiedAt.put(stream,android.os.SystemClock.elapsedRealtime());}
+    debounce();
+   });
+  });
+ }
+ final java.util.concurrent.ExecutorService samplePool=java.util.concurrent.Executors.newFixedThreadPool(3);
+ void sampleDirect(String url,int owner){
+  samplePool.execute(()->{
+   if(owner!=seq)return;
+   int value=0;
+   try{
+    Feeds.Sample sample=Feeds.liveSample(url);
+    if(sample!=null)value=VideoHeight.read(sample.data);
+   }catch(Exception ignored){}
+   int height=value;
+   timer.post(()->{
+    if(owner!=seq||isDestroyed())return;
+    gate.sampled(url,height);
+    if(height>0)heights.put(url,height);
+    if(LiveGate.fullHd(height))verifiedAt.put(url,SystemClock.elapsedRealtime());
     debounce();
    });
   });
@@ -643,6 +676,7 @@ public class Main extends Activity {
    if(resolving.size()<LiveScan.SLOTS)
     scan.batch(fixtures,resolved.keySet(),resolving,LiveScan.SLOTS-resolving.size(),now).forEach(this::resolveCandidate);
   }
+  for(String url:gate.samples(rows,heights,3))sampleDirect(url,seq);
   if(probe!=null)return;
   String link=gate.next(rows,heights);
   if(link==null)return;
@@ -884,7 +918,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if(code==73&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData());
  }
- protected void onDestroy(){seq++;resetProbe();discovery.shutdownNow();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -1086,10 +1120,13 @@ public class Main extends Activity {
    }
   }
  };
+ long started;
  void schedule(){
+  started=SystemClock.elapsedRealtime();
   int ticket=++seq;
   resetProbe();
   showGames(Collections.emptyList());
+  timer.postDelayed(()->{if(ticket==seq&&foreground&&sports&&shown.isEmpty())refresh();},18500);
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
   timer.postDelayed(pulse,LiveScan.PULSE_MS);
   new Thread(()->{

@@ -1,4 +1,4 @@
-# Lydia Live 4.8
+# Lydia Live 4.9
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
@@ -11,6 +11,8 @@ Uygulama her yenilemede önce güncel canlı maçları belirler. Her maç için 
 Aynı bölgedeki farklı yazımlar karşılaştırılır. Bilinen başlama saatleri arasında 10 dakikadan fazla fark varsa veya iki farklı etkinlik kimliği varsa kayıtlar ayrı tutulur. Aynı maça ait kanal bilgileri ve bağlantılar birleştirilir. Yeni kaynaklar oynatma sırasında da taranır. Otomatik oynatmada yayın kesilirse sonradan doğrulanmış alternatifler de denenir.
 
 ## Hızlı tarama
+
+Kişisel listelerdeki kanal adlarında TR, FHD, 1080p ve kare hızı gibi ekler eşleştirme sırasında ayıklanır. Doğrudan HTTPS HLS bağlantılarında aynı anda üç örnek kontrol edilir. Çözünürlüğü bu yolla saptanamayan kaynaklar ve uyarlanabilir yayınlar Media3 tarafından ayrıca kontrol edilir. Liste boşken maç tespiti ile görüntü doğrulama aşamaları ayrı gösterilir. Eşzamanlı kontroller mobil veri kullanımını artırabilir.
 
 Kataloglar ayrı bir iş kuyruğunda indirilir. Spor arşivinin ve maç dizinlerinin ilk sonuçları diğer yanıtlar beklenmeden işlenir. Sunucu dizini yalnızca canlı tespit edilen maçlara yayın adayı ekler. LIVE rozetinin noktası sistem animasyonları açıksa yavaşça yanıp söner.
 
@@ -45,7 +47,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v4.8 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v4.9 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
