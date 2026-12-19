@@ -55,5 +55,55 @@ final class Competitions {
   if(key.contains("championsleague")||key.contains("sampiyonlarligi")||key.contains("лигачемпионов")||key.contains("ucl"))return 1;
   return 2;
  }
- static void filter(List<Feeds.Match> rows){rows.removeIf(game->!includes(game));}
+ // Sources sometimes split the event, guide and stream links across rows.
+ static String region(Feeds.Match m){
+  for(Competitions rule:rules){
+   if(rule.countries.matcher(Feeds.norm(m.country)).matches()||
+      rule.full.matcher(Feeds.norm(m.league==null?"":m.league)).matches()||
+      rule.full.matcher(Feeds.norm(m.competition)).matches())return rule.countries.pattern().split("[|]")[0];
+  }
+  return "";
+ }
+ static void append(Map<String,String> into,Map<String,String> extra){
+  extra.forEach((name,url)->{
+   if(into.containsValue(url))return;
+   String key=name;
+   for(int n=2;into.containsKey(key);n++)key=name+" · "+n;
+   into.put(key,url);
+  });
+ }
+ static void combine(Feeds.Match a,Feeds.Match b){
+  a.alias(b.home,b.away);a.left.addAll(b.left);a.right.addAll(b.right);
+  a.evidence.addAll(b.evidence);a.stations.putAll(b.stations);
+  append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);
+  if(a.start==0)a.start=b.start;
+  if(a.eventId.isEmpty())a.eventId=b.eventId;
+  if(a.event.isEmpty())a.event=b.event;
+  if(a.url.isEmpty())a.url=b.url;
+  if(a.path.isEmpty())a.path=b.path;
+  if(a.competition.isEmpty())a.competition=b.competition;
+  if(a.country.isEmpty())a.country=b.country;
+  a.multi|=b.multi;
+ }
+ static void filter(List<Feeds.Match> rows){
+  rows.removeIf(game->!includes(game));
+  Map<String,List<Feeds.Match>> byRegion=new HashMap<>();
+  for(Iterator<Feeds.Match> it=rows.iterator();it.hasNext();){
+   Feeds.Match b=it.next();
+   if(b.scheduled||b.evidence.isEmpty())continue;
+   String country=region(b);
+   if(country.isEmpty())continue;
+   List<Feeds.Match> prior=byRegion.computeIfAbsent(country,key->new ArrayList<>());
+   Feeds.Match hit=null;
+   for(Feeds.Match a:prior){
+    if(a.start>0&&b.start>0&&Math.abs(a.start-b.start)>600000)continue;
+    if(!a.eventId.isEmpty()&&!b.eventId.isEmpty()&&!a.eventId.equals(b.eventId))continue;
+    if(!Scout.equivalent(a.home,b.home,country)||!Scout.equivalent(a.away,b.away,country))continue;
+    if(hit!=null){hit=null;break;}
+    hit=a;
+   }
+   if(hit==null)prior.add(b);
+   else{combine(hit,b);it.remove();}
+  }
+ }
 }

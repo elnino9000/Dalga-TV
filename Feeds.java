@@ -57,8 +57,10 @@ class Feeds {
   if(age< -120000||age>600000)return;
   List<Match> backup=new ArrayList<>();
   world(backup,raw,now);
+  boolean partial=games.stream().anyMatch(m->m.evidence.contains("LiveTV"));
   for(Match item:backup){
    if(item.eventId.isEmpty()||!item.evidence.contains("LiveTV")||item.routes.isEmpty())continue;
+   if(age>180000&&partial)continue;
    boolean found=false;
    for(Match current:games)if(current.eventId.equals(item.eventId)||current.sport.equals(item.sport)&&current.pair(item.home,item.away)){found=true;break;}
    if(!found)games.add(item);
@@ -345,6 +347,10 @@ class Feeds {
  static String team(String s){
   String n=norm(s);
   if(aliases.containsKey(n))return aliases.get(n).iterator().next();
+  // Strip standalone suffixes before collapsing spaces (Sevilla FC vs AFC).
+  String base=norm(s.trim().replaceFirst("(?iu) +(?:afc|fc|fk|cf)$",""));
+  if(base.length()>=5)n=base;
+  if(aliases.containsKey(n))return aliases.get(n).iterator().next();
   if(n.equals("persitatangerang"))return "persita";
   if(n.equals("fooladkhuzestan"))return "foolad";
   if(n.equals("chadormaluyazd")||n.equals("chadormalusc"))return "chadormalu";
@@ -582,7 +588,7 @@ class Feeds {
  static void fetchPlayers(Match m,String html)throws Exception{
   eventMedia(m,html,m.event);
   players(m,html);
-  if(m.web.values().stream().anyMatch(Feeds::supported)||!html.contains("renewlinks2(")||m.event.isEmpty())return;
+  if(!html.contains("renewlinks2(")||m.event.isEmpty())return;
   String id=m.event.substring(m.event.lastIndexOf("/eventinfo/")+11).split("_")[0];
   if(!id.matches("[0-9]+"))return;
   HttpURLConnection c=(HttpURLConnection)new URL(LIVE+"/ajax/renewlinks.php").openConnection();

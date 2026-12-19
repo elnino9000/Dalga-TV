@@ -8,7 +8,7 @@ final class LiveScan {
  static final long INTERVAL_MS=90000;
  static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
  static void merge(List<Feeds.Match> rows,String[] pages,long now){
-  int before=rows.size();
+
   for(int i=0;i<5;i++){
    String page=pages[i];
    if(page==null||page.isEmpty())continue;
@@ -19,10 +19,8 @@ final class LiveScan {
   }
   String saved=pages[5];
   if(saved!=null&&!saved.isEmpty()){
-   boolean found=rows.size()>before;
-   if(!found)for(Feeds.Match row:rows)if(row.evidence.contains("LiveTV")){found=true;break;}
    try{
-    if(!found)Feeds.sportsBackup(rows,saved,now);
+    Feeds.sportsBackup(rows,saved,now);
     Feeds.attach(rows,saved,now);
    }catch(Exception ignored){}
   }
@@ -42,7 +40,11 @@ final class LiveScan {
    for(Feeds.Match old:active)if(!game.eventId.isEmpty()&&game.eventId.equals(old.eventId)){match=old;break;}
    if(match==null)match=Feeds.lookup(active,game.home,game.away,null,game.start);
    if(match==null){active.add(game);changed=true;}
-   else if(match.eventId.isEmpty()&&!game.eventId.isEmpty()){
+   else if(match!=game&&match.eventId.equals(game.eventId)&&!game.evidence.contains("Son kontrol")){
+    int before=match.stations.size()+match.web.size()+match.checked.size()+match.evidence.size();
+    Competitions.combine(match,game);
+    if(before!=match.stations.size()+match.web.size()+match.checked.size()+match.evidence.size())changed=true;
+   }else if(match.eventId.isEmpty()&&!game.eventId.isEmpty()){
     match.eventId=game.eventId;match.event=game.event;match.evidence.addAll(game.evidence);
     match.alias(game.home,game.away);changed=true;
    }
@@ -62,7 +64,7 @@ final class LiveScan {
  final Map<String,Integer> previous=new HashMap<>(),current=new HashMap<>();
  void measured(String link,int height){if(height>0)current.put(link,height);}
  long turn;
- static int countForRanking(int h){return h>=1080?-h:0;}
+ static int countForRanking(int h){return h>=1080?-h:h>0?1:0;}
  void reset(){
   if(!current.isEmpty()){previous.clear();previous.putAll(current);current.clear();}
   if(last.size()>4000)last.clear();
@@ -87,13 +89,15 @@ final class LiveScan {
    Map<String,String> ranked=game.ranked();
    List<String> links=new ArrayList<>(ranked.values());
    links.retainAll(valid);
-   Map<String,Integer> rates=new HashMap<>();
-   ranked.forEach((label,url)->rates.put(url,Scout.rate(label)));
+   Map<String,Integer> rates=new HashMap<>(),sizes=new HashMap<>();
+   ranked.forEach((label,url)->{rates.put(url,Scout.rate(label));sizes.put(url,Scout.height(label));});
    // Probe a high bitrate alternative early, even when the default feed responds first.
    // Reported rates are hints only. Playback still requires a fresh video check.
    links.sort(Comparator.<String>comparingInt(k->countForRanking(previous.getOrDefault(k,0)))
-     .thenComparingInt(k->k.contains("t=alieztv&")?0:1)
-     .thenComparingInt(k->-rates.get(k)).thenComparingLong(k->last.getOrDefault(k,0L)));
+     .thenComparingInt(k->countForRanking(sizes.get(k)))
+     .thenComparingInt(k->last.containsKey(k)?1:0)
+     .thenComparingInt(k->-rates.get(k))
+     .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparingLong(k->last.getOrDefault(k,0L)));
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));
    choices.add(links);
   }

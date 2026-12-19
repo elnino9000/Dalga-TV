@@ -87,7 +87,7 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==21&&registry.catalogs.size()==12&&new HashSet<>(registry.catalogs).size()==12);
+  check(registry.guides.size()==21&&registry.catalogs.size()==26&&new HashSet<>(registry.catalogs).size()==26);
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
@@ -189,6 +189,12 @@ class Checks {
   LiveScan scan=new LiveScan();Set<String> empty=new HashSet<>();
   check(scan.batch(updated,empty,empty,2,100000L).keySet().equals(new HashSet<>(Arrays.asList(firstLink,french))));
   check(scan.batch(updated,Collections.singleton(firstLink),Collections.singleton(french),1,100000L).containsKey(secondLink));
+  LiveScan qualityScan=new LiveScan();
+  Feeds.Match qualityGame=updated.get(0).copy();qualityGame.web.clear();
+  qualityGame.web.put("720p · 2000kbps",firstLink);qualityGame.web.put("1080p · 6000kbps",secondLink);
+  check(qualityScan.batch(Arrays.asList(qualityGame),empty,empty,1,100000L).containsKey(secondLink));
+  qualityScan.measured(secondLink,480);qualityScan.reset();
+  check(qualityScan.batch(Arrays.asList(qualityGame),empty,empty,1,100000L).containsKey(firstLink));
   scan.measured(secondLink,1080);scan.reset();
   check(scan.batch(updated.subList(0,1),empty,empty,1,100000L).containsKey(secondLink));
   for(String label:Arrays.asList("Turkey. Super League","Türkiye. 1 Lig","Turkey 2. Lig, Kirmizi","Turkey 3. Lig, Group 2","England. Premier League","İngiltere. Premier Lig","Spain. Primera Division","Germany. Bundesliga","Italy. Serie A","France. Ligue 1","Netherlands. Eredivisie","Portugal. Primeira Liga","Belgium. Pro League","UEFA Champions League","UEFA Europa League","UEFA Conference League","Europe. UEFA Europa Conference League","UEFA Avrupa Ligi","Şampiyonlar Ligi","Лига чемпионов"))
@@ -247,6 +253,19 @@ class Checks {
   check(Scout.order(playGate.visible(alternatives),empty,false).values().iterator().next().equals(secondLink));
   playGate.reset();check(playGate.visible(alternatives).isEmpty());
   // Leave, reopen, repeat, and expire without extending stale fixture evidence.
+  Feeds.Match liga=new Feeds.Match();
+  liga.home="Sevilla FC";liga.away="Racing Santander";liga.country="spain";liga.league="La Liga";
+  liga.start=5000000;liga.evidence.add("Footlive");liga.stations.put("Canal","");
+  Feeds.Match shortName=new Feeds.Match();
+  shortName.home="Sevilla";shortName.away="Racing";shortName.league="Spain. Primera Division";
+  shortName.eventId="44";shortName.evidence.add("LiveTV");shortName.web.put("HD",altLink);
+  List<Feeds.Match> split=new ArrayList<>(Arrays.asList(liga,shortName));
+  Competitions.filter(split);
+  check(split.size()==1&&liga.web.containsValue(altLink)&&liga.stations.size()==1&&liga.evidence.size()==2);
+  check(!Scout.equivalent("Racing","Racing Santander","argentina"));
+  Feeds.Match other=shortName.copy();other.eventId="45";split.add(other);
+  Competitions.filter(split);check(split.size()==2);
+  other.eventId="44";other.start=7000000;Competitions.filter(split);check(split.size()==2);
   RecentLive history=new RecentLive();
   Feeds.Match watched=updated.get(0).copy();
   Map<String,String> known=new LinkedHashMap<>();

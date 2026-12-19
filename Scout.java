@@ -23,7 +23,7 @@ final class Scout {
    JSONArray fields=g.getJSONArray(i);
    if(fields.getString(2).matches(RULE))guides.put(fields.getString(2),new String[]{fields.getString(0),fields.getString(1),fields.optString(3,"")});
   }
-  for(int i=0;i<Math.min(12,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
+  for(int i=0;i<Math.min(32,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
   if(catalogs.isEmpty())throw new IllegalArgumentException();
  }
  static String dated(long now,int offset){
@@ -39,12 +39,21 @@ final class Scout {
  }
  static String teamKey(String team,String country){
   String k=Feeds.team(team);
-  if(countryKey(country).equals("trinidadandtobago")){
+  String region=countryKey(country);
+  if(region.equals("turkey")){
+   if(k.matches("aliaga(bldspor|futbol)?"))return "aliaga";
+   if(k.matches("corluspor(1947)?"))return "corluspor";
+   if(k.matches("altay(izmir)?"))return "altay";
+   if(k.matches("etimesgut(belediyespor)?"))return "etimesgut";
+   if(k.matches("adana(1954|01)?(fk)?"))return "adana01";
+  }
+  if(region.equals("spain")&&k.matches("racing(santander)?"))return "racingsantander";
+  if(region.equals("trinidadandtobago")){
    if(k.matches("(fc)?phoenix(1976)?|1976phoenix(fc)?"))return "1976phoenixfc";
    if(k.matches("lah(o|u)[pr]quetta(rangers)?(fc)?|stannsrangers(fc)?"))return "lahorquettarangers";
    if(k.matches("(trinidadtobago)?police(fc)?"))return "police";
    if(k.matches("qpcc(fc)?|queensparkcricketclub(fc)?"))return "qpcc";
-   if(k.matches("cunupia(fc)?|eagles(cunupia)?fc"))return "eaglesfc";
+   if(k.matches("cunupia(fc)?|eagles(cunupia)?(fc)?"))return "eaglesfc";
   }
   return k;
  }
@@ -80,6 +89,9 @@ final class Scout {
   }
   if(found==null||ambiguous){
    fresh.evidence.add(source);games.add(fresh);return;
+  }
+  if(!Competitions.includes(found)&&Competitions.includes(fresh)){
+   found.league=fresh.league;found.country=fresh.country;
   }
   found.evidence.add(source);
   found.alias(reverse?fresh.away:fresh.home,reverse?fresh.home:fresh.away);

@@ -490,10 +490,20 @@ public class Main extends Activity {
   }
 
   List<java.util.concurrent.Future<String>> files=new ArrayList<>();
-  for(String url:scout==null?Arrays.asList(Directory.URLS):scout.catalogs)files.add(read(url));
+  // Load the small sports archive first so a slow country catalogue cannot block it.
   files.add(read(Feeds.WORLD.replace("live.json","sports.m3u")));
+  for(String url:scout==null?Arrays.asList(Directory.URLS):scout.catalogs)files.add(read(url));
   List<String> texts=new ArrayList<>();
-  for(java.util.concurrent.Future<String> f:files)texts.add(result(f));
+  for(java.util.concurrent.Future<String> f:files){
+   if(ticket!=seq)return;
+   texts.add(result(f));
+   if(texts.size()==1&&directory.urls.isEmpty()&&!texts.get(0).isEmpty()){
+    Directory first=Directory.build(texts);
+    if(ticket!=seq)return;
+    directory=first;
+    timer.post(()->{if(ticket==seq&&sports){cachedStreams.clear();refresh();}});
+   }
+  }
   Directory update=Directory.build(texts);
   if(ticket==seq&&!update.urls.isEmpty())directory=update;
  }
@@ -680,6 +690,7 @@ public class Main extends Activity {
   LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,false);
   cachedStreams.put(m,ordered);return ordered;
  }
+ final Set<String> failedSources=new HashSet<>();
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();
  Feeds.Match selectedGame;
  boolean automatic;
@@ -700,7 +711,7 @@ public class Main extends Activity {
    if(opts.isEmpty())return;
    String name=opts.keySet().iterator().next(),next=playbackLink(current,opts.get(name));
    int h=heights.getOrDefault(opts.get(name),0);
-   if(next.equals(playing)||!LiveScan.upgrade(1,Math.max(vh,highestTried),h))return;
+   if(next.equals(playing)||failedSources.contains(next)||!LiveScan.upgrade(1,Math.max(vh,highestTried),h))return;
    highestTried=h;
    matchQueue.addFirst(new String[]{label,playing});
    Toast.makeText(this,h+"p yayın bulundu",Toast.LENGTH_SHORT).show();
@@ -709,13 +720,26 @@ public class Main extends Activity {
   }
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
-  selectedGame=game;highestTried=0;matchQueue.clear();
+  selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
   Set<String> seen=new HashSet<>();seen.add(options.get(name));
   for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
   playSource(name,playbackLink(game,options.get(name)));
  }
  void nextMatchSource(){
   if(stopped)return;
+  if(selectedGame!=null&&automatic){
+   // Include better sources discovered after play began, without retry loops.
+   LinkedHashMap<String,String> options=direct(selectedGame);
+   ArrayDeque<String[]> next=new ArrayDeque<>();
+   Set<String> seen=new HashSet<>(failedSources);
+   failedSources.add(playing);seen.add(playing);
+   for(Map.Entry<String,String> e:options.entrySet()){
+    String u=playbackLink(selectedGame,e.getValue());
+    if(seen.add(u))next.add(new String[]{e.getKey(),u});
+   }
+   for(String[] row:matchQueue)if(seen.add(row[1]))next.add(row);
+   matchQueue.clear();matchQueue.addAll(next);
+  }
   if(!matchQueue.isEmpty()){
    String[] next=matchQueue.removeFirst();
    Toast.makeText(this,"Diğer yayın deneniyor · "+next[0],0).show();
