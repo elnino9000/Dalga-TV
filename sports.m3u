@@ -15,11 +15,11 @@ https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5/live.livx/playlist.
 https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_starz/live.livx/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="30AGolfKingdom.us@SD",30A Golf Kingdom
 https://30a-tv.com/feeds/vidaa/golf.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="ASpor.tr@SD",A Spor (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="A.SPOR.tr",A Spor (1080p)
 https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="ACCDigitalNetwork.us@SD",ACC Digital Network
+#EXTINF:-1 seen="1797638400" tvg-id="ACCDigitalNetwork.us@SD",ACC Digital Network (1080p)
 https://raycom-accdn-firetv.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="ACISportTV.it@SD",ACI Sport TV (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="ACISportTV.it@SD",ACI Sport TV SD (1080p)
 https://webstream.multistream.it/memfs/e2cb3629-c1a2-495b-b43a-9eb386f04ed8.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="ACLCornholeTV.us@SD",ACL Cornhole TV (1080p)
 https://bbb-aclco-victoryplus.otteravision.com/bbb/aclco/aclco.m3u8
@@ -31,19 +31,19 @@ https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8
 https://live77cdn2.antenaplay.ro/live2_sdi03/live2_sdi03_3000k.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="AntenaSport.ro@SD",AntenaSport
 https://stream1.antenaplay.ro/as/AS.ro/chunklist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="AstrahanRuSport.ru@SD",Астрахань.Ru Sport (720p)
+#EXTINF:-1 seen="1797638400" tvg-id="AstrahanRuSport.ru@SD",Astrahan.Ru Sport (720p)
 https://streaming.astrakhan.ru/astrakhanrusporthd/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="ATGLive.se@SD",ATG Live
+#EXTINF:-1 seen="1797638400" tvg-id="ATGLive.se@SD",ATG Live (720p)
 https://kanal75xto-llhls.akamaized.net/live/Data/atg-kanal-15-02a-rr/HLS-Legacy-HL/atg-kanal-15-02a-rr.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="AwapaSportsTV.sv@SD",Awapa Sports TV (1080p) [Not 24/7]
 https://mgv-awapa.akamaized.net/hls/live/2104282/MGV_CHANNEL15/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="BahrainSports1.bh@SD",Bahrain Sports 1
+#EXTINF:-1 seen="1797638400" tvg-id="BahrainSports1.bh@SD",Bahrain Sports 1 (720p) [Not 24/7]
 https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="BahrainSports2.bh@SD",Bahrain Sports 2
+#EXTINF:-1 seen="1797638400" tvg-id="BahrainSports2.bh@SD",Bahrain Sports 2 (720p) [Not 24/7]
 https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="BandSports.br@SD",Band Sports (1080p)
 https://cdn-5.nxplay.com.br/BAND_SPORTS/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="beINSPORTSXTRA.us@SD",beIN SPORTS XTRA (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="beINSportsXTRA.us",beIN SPORTS XTRA
 https://bein-xtra-bein.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="beINSPORTSXTRAenEspanol.us@SD",beIN SPORTS XTRA en Espanol (1080p)
 https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8
@@ -75,7 +75,7 @@ https://video01.soultv.com.br/internacional/internacional/playlist.m3u8
 https://livestream.lumpentv.com.ar/hls/lumpen.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="CBCSport.az@HD",CBC Sport [Geo-blocked]
 https://cbcsports-live.lg.mncdn.com/cbcsports_live/cbcsports/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="CBSSportsGolazoNetwork.us@SD",CBS Sports Golazo Network (720p)
+#EXTINF:-1 seen="1797638400" tvg-id="CBSSportsGolazoNetwork.us",CBS Sports Golazo
 https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="CBSSportsHQ.us@SD",CBS Sports HQ (720p)
 https://jmp2.uk/plu-5e9f2c05172a0f0007db4786.m3u8
@@ -83,7 +83,7 @@ https://jmp2.uk/plu-5e9f2c05172a0f0007db4786.m3u8
 https://edge.livestreaminggroup.info/colimdotvlive/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="CricketGold.au@SD",Cricket Gold (1080p)
 https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="CRTV.cl@SD",CRTV (Chile)
+#EXTINF:-1 seen="1797638400" tvg-id="CRTV.cl@SD",CRTV (Chile) (720p)
 https://stmv2.voxtvhd.com.br/crtvchile/crtvchile/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="DAZNCombat.uk@SD",DAZN Combat (684p)
 https://jmp2.uk/plu-64d626ac9b414d000820e2fc.m3u8
@@ -91,13 +91,13 @@ https://jmp2.uk/plu-64d626ac9b414d000820e2fc.m3u8
 https://jmp2.uk/plu-64b67f0424ade50008a3be17.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="DAZNHeldinnenxPlutoTV.de@DACH",DAZN Heldinnen x Pluto TV
 https://jmp2.uk/plu-64afe50c5dc16600087f3227.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="DDSports.in@SD",DD Sports
+#EXTINF:-1 seen="1797638400" tvg-id="DDSports.in@SD",DD Sports (1080p)
 https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="DDSports.in@HD",DD Sports
+#EXTINF:-1 seen="1797638400" tvg-id="DDSports.in@HD",DD Sports HD (1080p)
 https://cdn.pishow.tv/ott/live/1161/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="DiemaSport.bg@SD",Diema Sport (1080p)
 https://cdn.bulgariatv.workers.dev/diemasport.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="DraftKingsNetwork.us@SD",DraftKings Network
+#EXTINF:-1 seen="1797638400" tvg-id="DraftKingsNetwork.us@SD",DraftKings Network (1080p)
 https://na.linear.zype.com/e0bd0e23-a958-4e43-8164-4f2fef8876a8/fd3614bd-90bf-4530-a277-65ae3a1720c8-zype/live.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="DTPlay.bo@SD",DT Play (720p)
 https://stmv1.deportetotal.com.bo/demo/demo/playlist.m3u8
@@ -113,13 +113,13 @@ https://streaming.sattvgo.com.br/ESPN3_HD/playlist.m3u8
 https://streaming.sattvgo.com.br/ESPN4_HD/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="ESPN7LatinAmerica.us@SD",ESPN 7 Latin America (1080p)
 https://barinaslive1.boldmss.com/ESPN_7/ESPN_7.isml/ESPN_7.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="ESPN8TheOcho.us@ESPN8TheOchoHD",ESPN8: The Ocho
+#EXTINF:-1 seen="1797638400" tvg-id="ESPN8TheOcho.us@ESPN8TheOchoHD",ESPN8 The Ocho (1080p)
 https://d3b6q2ou5kp8ke.cloudfront.net/ESPNTheOcho.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="ESPN.br@HD",ESPN (Brazil) HD (720p)
 https://streaming.sattvgo.com.br/ESPN_HD/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Esport3.es@SD",Esport3 (1080p) [Geo-blocked]
 https://directes-tv-cat.3catdirectes.cat/live-content/esport3-hls/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Esport3.es@Originals",Esport3 (1080p) [Not 24/7]
+#EXTINF:-1 seen="1797638400" tvg-id="Esport3.es@Originals",Esport3 Originals (1080p) [Not 24/7]
 https://directes-tv-int.3catdirectes.cat/live-content/esport3-hls/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="eSportsMaxTV.ve@SD",eSports Max TV
 https://cdnlive.klicgo.net/esportsmax/live/playlist_dvr.m3u8
@@ -157,13 +157,13 @@ https://37b4c228.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdX
 https://4397879b.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWRlX0ZJRkFQbHVzR2VybWFuX0hMUw/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@HispanicAmerica",FIFA+ Hispanic America (720p)
 https://6c849fb3.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctbXhfRklGQVBsdXNTcGFuaXNoLTFfSExT/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@Italy",FIFA+ Italy
+#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@Italy",FIFA+ Italy (720p)
 https://5d95f7d7.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWl0X0ZJRkFQbHVzSXRhbGlhbl9ITFM/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@Portuguese",FIFA+ Portuguese (720p)
 https://e3be9ac5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@Spain",FIFA+ Spain
+#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@Spain",FIFA+ Spain (720p)
 https://d63fabad.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWVzX0ZJRkFQbHVzU3BhbmlzaF9ITFM/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ United States
+#EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ United States (720p)
 https://d2w9q46ikgrcwx.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-of5cbk3sav3w5/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FIFAPlusWomen.uk@English",FIFA+ Women (720p)
 https://cffda8ff.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9GSUZBUGx1c3dvbWVuX0hMUw/playlist.m3u8
@@ -173,9 +173,9 @@ https://d12a2vxqkkh1bo.cloudfront.net/hls/main.m3u8
 https://nosignal1.antenaplay.ro/hls/fightbox-hd/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FITE247.us@SD",FITE 24/7 (1080p)
 https://d3d85c7qkywguj.cloudfront.net/scheduler/scheduleMaster/263.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FloHockey.us@HD",FloHockey
+#EXTINF:-1 seen="1797638400" tvg-id="FloHockey.us@HD",FloHockey (1080p)
 https://amg02278-amg02278c2-flosports-worldwide-9916.playouts.now.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FloRacing.us@HD",FloRacing
+#EXTINF:-1 seen="1797638400" tvg-id="FloRacing.us@HD",FloRacing (1080p)
 https://amg02278-amg02278c1-flosports-worldwide-7592.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FONTV.ru@HD",FON TV (1080p)
 https://fonstreams.mediacdn.ru/stream/fontvclear/playlist.m3u8
@@ -199,7 +199,7 @@ https://amg01074-fueltv-fueltvau-samsungau-g09kq.amagi.tv/playlist/amg01074-fuel
 https://amg01074-fueltv-amg01074c1-firetv-us-3150.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="GamePlus.ca@SD",Game+ (720p)
 https://a-cdn.klowdtv.com/live2/fntsy_720p/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="GloryKickboxing.us@Poland",Glory Kickboxing Poland
+#EXTINF:-1 seen="1797638400" tvg-id="GloryKickboxing.us@Poland",GLORY Kickboxing (720p)
 https://6f972d29.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0dsb3J5S2lja2JveGluZ19ITFM/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="GolazoNetwork.us@SD",Golazo Network (720p)
 https://jmp2.uk/plu-63a0e33a45264d000850ed7e.m3u8
@@ -209,19 +209,19 @@ https://dash4.antik.sk/live/test_golf_channel/playlist.m3u8
 https://tvsen6.aynaott.com/golfchannel/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="HardKnocks.ca@SD",Hard Knocks (1080p) [Not 24/7]
 https://d3uyzhwvmemdyf.cloudfront.net/v1/master/9d062541f2ff39b5c0f48b743c6411d25f62fc25/HardKnocks-SportsTribal/121.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="HBCUGOSports.us@SD",HBCU-GO Sports
+#EXTINF:-1 seen="1797638400" tvg-id="HBCUGOSports.us@SD",HBCU-GO Sports (720p)
 https://a-cdn.klowdtv.com/live3/hbcugo_720p/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="HorseTV.it@SD",Horse TV
 https://a-cdn.klowdtv.com/live2/horsetv_720p/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="HTVSports.vn@SD",HTV Sports (1080p)
 https://dethich.pw/htvthethao/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="InterTV.it@SD",Inter TV (Italy)
+#EXTINF:-1 seen="1797638400" tvg-id="InterTV.it@SD",Inter TV (Italy) (1080p)
 https://d3k8wzt41aflvx.cloudfront.net/INTERTV/Live.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="InTrouble.nl@SD",InTrouble
+#EXTINF:-1 seen="1797638400" tvg-id="InTrouble.nl@SD",InTrouble (1080p)
 https://amg00861-amg00861c6-stirr-us-8229.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="ITVDeportes.mx@SD",ITV Deportes (720p)
 https://thm-it-roku.otteravision.com/thm/it/it.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="JordanSport.jo@SD",Jordan Sport
+#EXTINF:-1 seen="1797638400" tvg-id="JordanSport.jo@SD",Jordan Sport (1080p) [Geo-blocked]
 https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="K19.at@SD",K19
 https://1853185335.rsc.cdn77.org/K192/tv/playlist.m3u8
@@ -237,9 +237,9 @@ https://m3u8-byte.alwaysdata.net/live/10.m3u8
 https://m3u8-byte.alwaysdata.net/live/16.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="KSASports4.sa@SD",KSA Sports 4 (1080p)
 https://m3u8-byte.alwaysdata.net/live/17.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="KTVSport.kw@SD",KTV Sport
+#EXTINF:-1 seen="1797638400" tvg-id="KTVSport.kw@SD",KTV Sport (1080p)
 https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="KTVSportPlus.kw@SD",KTV Sport Plus
+#EXTINF:-1 seen="1797638400" tvg-id="KTVSportPlus.kw@SD",KTV Sport Plus (1080p)
 https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="LacrosseTV.us@SD",Lacrosse TV (720p)
 https://a-cdn.klowdtv.com/live2/lsn_720p/playlist.m3u8
@@ -247,9 +247,9 @@ https://a-cdn.klowdtv.com/live2/lsn_720p/playlist.m3u8
 https://distribution.sportitalialive.it/origin/laziostyle_abr/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="LRTPlius.lt@SD",LRT Plius (1080p) [Geo-blocked]
 https://stream-live.lrt.lt/plius/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="MSports.pk@SD",M Sports
+#EXTINF:-1 seen="1797638400" tvg-id="MSports.pk@SD",M Sports (1080p)
 https://cdn.rabta.stream/M-Sports/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="MadeinBOTV.it@SD",MadeinBO TV
+#EXTINF:-1 seen="1797638400" tvg-id="MadeinBOTV.it@SD",MadeinBO TV (1080p)
 https://srvx1.selftv.video/dmchannel/live/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="MarqueeSportsNetwork.us@SD",Marquee Sports Network (576p)
 https://tvsen6.aynaott.com/MarqueeSportsNetwork/index.m3u8
@@ -259,7 +259,7 @@ https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mgg_tv/live.livx/playlist.m3u8
 https://jmp2.uk/plu-5e66968a70f34c0007d050be.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="MMATVcom.ru@SD",MMA-TV.com
 https://streams2.sofast.tv/vglive-sk-462904/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="MNBSport.mn@SD",MNB Sport
+#EXTINF:-1 seen="1797638400" tvg-id="MNBSport.mn@SD",MNB Sport (1080p)
 https://live.mnb.mn/hls/mnb_sport.stream.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="MonsterJam.us@SD",Monster Jam (1080p)
 https://wurlspacemob.global.transmit.live/hls/6791101f0b2848c81efe74d7/v1/answermedia_monsterjam_1/vizio_us/latest/main/hls/playlist.m3u8
@@ -269,11 +269,11 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="MRTVSports.mm@SD",MRTV Sports
+#EXTINF:-1 seen="1797638400" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="NSports.br@SD",N Sports (1080p)
 https://ogc-nsprt-tcl-roku-syndication.otteravision.com/ogc/nsprt/nsprt.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="NauticalChannel.it@SD",Nautical Channel
+#EXTINF:-1 seen="1797638400" tvg-id="NauticalChannel.it@SD",Nautical Channel (720p)
 https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="NBAAntenaPlay.ro@SD",NBA AntenaPlay (576p)
 https://stream1.antenaplay.ro/promo/nba-meci/playlist.m3u8
@@ -281,15 +281,15 @@ https://stream1.antenaplay.ro/promo/nba-meci/playlist.m3u8
 https://jmp2.uk/plu-5ced7d5df64be98e07ed47b6.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="NHLAntenaPlay.ro@SD",NHL AntenaPlay (576p) [Not 24/7]
 https://stream1.antenaplay.ro/promo/nhl-27-2812/chunklist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="NHLNetwork.us@SD",NHL Network
+#EXTINF:-1 seen="1797638400" tvg-id="NHLNetwork.tr",NHL Network HD
 https://nhl-firetv.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="NHRATV.us@SD",NHRA TV (1080p)
 https://d265y4sk8257lt.cloudfront.net/nh.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="NRTSport.iq@HD",NRT Sport
 https://andam.uk/ytlive/nrtsport/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="OlympicChannel.es@SD",Olympic Channel (1080p) [Geo-blocked]
+#EXTINF:-1 seen="1797638400" tvg-id="OlympicChannel.es@SD",Olympics Channel (1080p) [Geo-blocked]
 https://ocshls-2-olympicchannel.akamaized.net/ocshls/OCTV_1.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="OmanSportsTV.om@SD",Oman Sports TV
+#EXTINF:-1 seen="1797638400" tvg-id="OmanSportsTV.om@SD",Oman Sports TV (1080p) [Not 24/7]
 https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="One2.il@SD",One 2 (1080p)
 https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_2/live.livx/playlist.m3u8
@@ -297,7 +297,7 @@ https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_2/live.livx/playlist.m3
 https://test02.mdn.ors.at/orf/orfs/qxa/manifest.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Overtime.us@SD",Overtime (1080p)
 https://d1a8aq6t30gkqj.cloudfront.net/v1/amc_overtime_1/samsungheadend_us/latest/main/hls/playlist_hd.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Pac12Insider.us@SD",Pac-12 Insider
+#EXTINF:-1 seen="1797638400" tvg-id="Pac12Insider.us@SD",Pac-12 Insider (1080p)
 https://pac12-firetv.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="PBRRidePass.us@SD",PBR RidePass (720p)
 https://jmp2.uk/plu-60d39387706fe50007fda8e8.m3u8
@@ -305,7 +305,7 @@ https://jmp2.uk/plu-60d39387706fe50007fda8e8.m3u8
 https://fighthls.persiana.live/hls/stream.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="PFLMMA.us@SD",PFL MMA (720p)
 https://jmp2.uk/plu-64f6180130ab3300083d896b.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="PGATour.us@SD",PGA Tour
+#EXTINF:-1 seen="1797638400" tvg-id="PGATour.us@SD",PGA Tour (1080p)
 https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="PickleballNow.in@SD",Pickleball Now (720p) [Geo-blocked]
 https://distro-timesgroup.vgcdn.net/vglive-sk-843549/playlist.m3u8
@@ -353,21 +353,21 @@ https://jmp2.uk/plu-5fc54366b04b2300072e31af.m3u8
 https://amg19223-amg19223c4-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c4-amgplt0351/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="PremierSports.ph@SD",Premier Sports (1080p)
 https://amg19223-amg19223c3-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c3-amgplt0351/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Prime.sy@HD",Prime (Syria)
+#EXTINF:-1 seen="1797638400" tvg-id="Prime.sy@HD",Prime (Syria) (1080p)
 https://cdn.bestream.io/prime/prime.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="QazSport.kz@SD",QazSport (480p) [Geo-blocked]
 https://qazsporttv-stream.qazcdn.com/qazsporttv/qazsporttv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RACERInternational.pl@FAST",RACER International
+#EXTINF:-1 seen="1797638400" tvg-id="RACERInternational.pl@FAST",RACER International (1080p)
 https://amg00378-mavtv-amg00378c2-rakuten-us-1048.playouts.now.amagi.tv/playlist/amg00378-mavtvfast-motorsportsnetwork-rakutenus/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RacerNetwork.us@SD",Racer Network (1080p)
 https://amg00378-mavtv-amg00378c2-samsung-au-1790.playouts.now.amagi.tv/playlist/amg00378-mavtvfast-motorsportsnetwork-samsungau/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RacerSelect.us@SD",Racer Select
+#EXTINF:-1 seen="1797638400" tvg-id="RacerSelect.us@SD",Racer Select (1080p)
 https://amg00378-amg00378c4-freelivesports-emea-5637.playouts.now.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RallyTV.us@SD",Rally TV
+#EXTINF:-1 seen="1797638400" tvg-id="RallyTV.us@SD",Rally TV (1080p)
 https://rally-tv-live.akamaized.net/hls/live/2117704/RallyTV-Pri/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RealMadridTVEnglish.es@HD",Real Madrid TV English HD (1080p)
 https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RealitateaSportiva.ro@SD",Realitatea Sportiva
+#EXTINF:-1 seen="1797638400" tvg-id="RealitateaSportiva.ro@SD",Realitatea Sportiva (720p)
 https://stream.realitatea.net/realitatea/sportiva_md/ts:playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RedBullTV.at@EUMENA",Red Bull TV (1080p)
 https://3ea22335.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWdiX1JlZEJ1bGxUVl9ITFM/playlist.m3u8
@@ -381,15 +381,15 @@ https://46cfeb23c7f74853bba7a256655a3119.mediatailor.us-west-2.amazonaws.com/v1/
 https://886bd3fbc782459f8de7555d32d7e9ce.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-957-WORBLATAMESFAST-WHALETVPLUS/957/whaletvplus/hls/master/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RedBullTV.at@SD",Red Bull TV SD (1080p)
 https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RedBullTV.at@UK",Red Bull TV UK
+#EXTINF:-1 seen="1797638400" tvg-id="RedBullTV.at@UK",Red Bull TV UK (1080p)
 https://1a3566cb46914c5499fbc86fbc4ac87e.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-932-WORBUKENFAST-WHALETVPLUS/932/whaletvplus/hls/master/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RedBullTV.at@US",Red Bull TV US (1080p)
 https://0b73ace69ebb45eaa249bb87837cb958.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-644-WORBUSENFAST-LG_US/644/lgtv/hls/master/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="REVNAction.us@SD",REV'N Action (720p) [Geo-blocked]
 https://freecast-lukentvlive.vgcdn.net/out/v1/a4f31f297fc5440f814bd2cffd77e689/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="RightNowTV.us@SD",Right Now TV
+#EXTINF:-1 seen="1797638400" tvg-id="RightNowTV.us@SD",Right Now TV (720p)
 https://a-cdn.klowdtv.com/live2/rightnowtv_720p/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SanMarinoRTVSport.sm",San Marino Rtv Sport
+#EXTINF:-1 seen="1797638400" tvg-id="SanMarinoRTVSport.sm@SD",San Marino RTV Sport (720p)
 https://d2hrvno5bw6tg2.cloudfront.net/smrtv-ch02/smil:ch-02.smil/master.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="SharjahSports.ae@SD",Sharjah Sports (1080p) [Geo-blocked]
 https://svs.itworkscdn.net/smc4sportslive/smc4tv.smil/playlist.m3u8
@@ -401,7 +401,7 @@ https://636ffd31f0e12.streamlock.net/RacingStream1/RacingStream1/playlist.m3u8
 https://skylivetab-new.akamaized.net/hls/live/2038781/sky2/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="SOSKanalPlus.rs@SD",SOS Kanal Plus (1080p)
 https://edge-rs-04.maksnet.tv/soskanalplus/soskanalplus.stream/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Sport1.de@SD",Sport1 (540p)
+#EXTINF:-1 seen="1797638400" tvg-id="Sport1.de@SD",Sport1 (Germany) (540p)
 https://r.eu.cdn-redge.media/livehls/oeu/mt/live/sport1/live.livx/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Sport.kg@SD",Sport (Kyrgyzstan) (480p) [Not 24/7]
 https://st2.mediabay.tv/KG_KTRK-Sport/index.m3u8
@@ -419,9 +419,9 @@ https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3
 https://live-3.otcnet.ru/sportivny/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="SportsFirstTV.us@SD",Sports First TV (1080p)
 https://do5w74cshknmq.cloudfront.net/scheduler/scheduleMaster/442.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SportsTelevision.kp@HD",Sports Television
+#EXTINF:-1 seen="1797638400" tvg-id="SportsTelevision.kp@HD",Sports Television (1080p) [Not 24/7]
 https://live.koryocdn.org/sports/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SportsGrid.us@SD",SportsGrid
+#EXTINF:-1 seen="1797638400" tvg-id="SportsGrid.us@SD",SportsGrid (1080p)
 https://sportsgrid-tribal.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="SportyTV.cz@SD",Sporty TV
 https://dash2.antik.sk/live/sporty_tv/index.m3u8
@@ -431,9 +431,9 @@ https://live-evg8.tv360.bitel.com.pe/bitel/studiotvhuanta/playlist.m3u8
 https://wurl120sports.global.transmit.live/hls/6865b0ce3b41686108809e5a/v1/stadium_gracenote/vizio_us/latest/main/hls/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="StartTriumf.ru@SD",Start Triumf (1080p)
 https://bl.webcaster.pro/media/playlist/free_fe8dc1b768a84b8b0333db826471f17e_hd/33_85479982/1080p/8666c3e935faf6ef47ffd601e8e48868/4821408969.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Strongman.us@Germany",Strongman
+#EXTINF:-1 seen="1797638400" tvg-id="Strongman.us@Germany",Strongman (720p)
 https://rightsboosterltd-scl-2-eu.rakuten.wurl.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Strongman.us@UK",Strongman UK
+#EXTINF:-1 seen="1797638400" tvg-id="Strongman.us@UK",Strongman UK (720p)
 https://rightsboosterltd-scl-1-eu.rakuten.wurl.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="StrongmanChampionsLeague.uk@SD",Strongman Champions League (1080p)
 https://rightsboosterltd-scl-1-us.xumo.wurl.tv/playlist.m3u8
@@ -441,11 +441,11 @@ https://rightsboosterltd-scl-1-us.xumo.wurl.tv/playlist.m3u8
 https://live-embed.supertennix.hiway.media/restreamer/supertennix_client/gpu-a-c0-16/restreamer/outgest/aa3673f1-e178-44a9-a947-ef41db73211a/manifest.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="SuspilneSport.ua@SD",Suspilne. Sport [Geo-blocked]
 https://cdn15.live-tv.cloud/suspilne/sport-abr/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SwerveCombat.us@SD",Swerve Combat
+#EXTINF:-1 seen="1797638400" tvg-id="SwerveCombat.us@SD",Swerve Combat (1080p)
 https://linear-253.frequency.stream/mt/roku/253/hls/master/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SwerveSports.us@SD",Swerve Sports
+#EXTINF:-1 seen="1797638400" tvg-id="SwerveSports.us@SD",Swerve Sports (720p)
 https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TSports7.th@SD",T Sports 7
+#EXTINF:-1 seen="1797638400" tvg-id="TSports7.th@SD",T Sports 7 (240p)
 https://live-us1.thaimomo.com/live-as/chtsport-1/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TSports.bd@SD",T Sports (1080p)
 https://tvsen5.aynaott.com/TnMn5kZz8aLm/index.m3u8
@@ -457,9 +457,9 @@ https://amg19223-amg19223c2-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-a
 https://live3.tdm.com.mo/ch4/sport_ch4.live/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Teledeporte.es@SD",Teledeporte (720p) [Geo-blocked]
 https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TennisChannel2.us@SD",Tennis Channel 2
+#EXTINF:-1 seen="1797638400" tvg-id="TennisChannel2.us@SD",Tennis Channel 2 (1080p)
 https://mumbai-edge.smartplaytv.in/Tennis2/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TennisChannel.us@SD",Tennis Channel
+#EXTINF:-1 seen="1797638400" tvg-id="TennisChannel.us@SD",Tennis Channel (1080p)
 https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TennisChannel.us@Plus2",Tennis Channel +2 (720p)
 https://jmp2.uk/plu-681109b688b9d85d0938c6ba.m3u8
@@ -469,27 +469,27 @@ https://cyclingtv.playout.vju.tv/cyclingtv/main.m3u8
 https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/tivibusporhd.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TJKTV2.tr@SD",TJK TV 2 (1080p) [Not 24/7]
 https://tjktv-live.tjk.org/tjktv2/tjktv2.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TJKTV.tr@SD",TJK TV
+#EXTINF:-1 seen="1797638400" tvg-id="TJKTV.tr@SD",TJK TV (1080p)
 https://tjktv-live.tjk.org/tjktv.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TNTSportsPremium.cl@HD",TNT Sports Premium HD
 https://play-fulltv.com.ar/playtvpre/tntsportschile.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TRSport.it@SD",TR Sport (480p)
 https://livetr.teleromagna.it/mia/live/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
+#EXTINF:-1 seen="1797638400" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars (1080p)
 https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TRTSpor.tr@SD",TRT Spor (1440p) [Geo-blocked]
+#EXTINF:-1 seen="1797638400" tvg-id="TRT.SPOR.HD.tr",TRT Spor (1440p) [Geo-blocked]
 https://tv-trtspor1.medya.trt.com.tr/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TSNTheOcho.ca@SD",TSN The Ocho
+#EXTINF:-1 seen="1797638400" tvg-id="TSNTheOcho.ca@SD",TSN The Ocho (1080p)
 https://d3pnbvng3bx2nj.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-rds8g35qfqrnv/TSN_The_Ocho.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TUDN.us@SD",TUDN (United States) (1080p) [Geo-blocked]
 https://streaming-live-fcdn.api.prd.univisionnow.com/tudn/tudn.isml/hls/tudn.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
+#EXTINF:-1 seen="1797638400" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport (406p) [Not 24/7]
 https://alpha.tv.online.tm/hls/ch004.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TVBRICSPortuguese.br@SD",TV BRICS Portuguese (1080p)
 https://porbrics.mediacdn.ru/cdn/brics/portuguese/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TVCuatro43.mx@SD",TV Cuatro 4.3 (1080p)
 https://5ca3e84a76d30.streamlock.net/tv43gto/tv43gto.smil/.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TVRSport.ro@SD",TVR Sport
+#EXTINF:-1 seen="1797638400" tvg-id="TVRSport.ro@SD",TVR Sport (1440p)
 https://tvr-sport.lg.mncdn.com/tvrsport/smil:tvrsport.smil/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TVSBowlingNetwork.us@SD",TVS Bowling Network (720p)
 https://rpn.bozztv.com/gusa/gusa-tvsbowling/index.m3u8
@@ -507,7 +507,7 @@ https://rpn.bozztv.com/gusa/gusa-tvsturbo/index.m3u8
 https://rpn.bozztv.com/gusa/gusa-tvswsn/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TyCSports.ar@SD",TyC Sports (1080p)
 https://amg26268-amg26268c14-freelivesports-emea-10267.playouts.now.amagi.tv/ts-us-e2-n2/playlist/amg26268-sportsstudio-tycsports-freelivesportsemea/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="Unbeaten.us@SD",Unbeaten
+#EXTINF:-1 seen="1797638400" tvg-id="Unbeaten.us@SD",Unbeaten (1080p)
 https://d1t5afz6qed3xk.cloudfront.net/Unbeaten.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="VarzeshTV.ir@SD",Varzesh TV (1082p)
 https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8
@@ -525,7 +525,7 @@ https://wapa.hostless.app/WAPA-TV-4-2.m3u8
 https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
 https://d39accvx65hq9o.cloudfront.net/Womens_Sports_Network.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="WorldofFreesports.de@SD",World of Freesports
+#EXTINF:-1 seen="1797638400" tvg-id="WorldofFreesports.de@SD",World of Freesports (1080p)
 https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="WorldPokerTour.us@US",World Poker Tour (1080p)
 https://d2e00kr7m9coe4.cloudfront.net/scheduler/scheduleMaster/406.m3u8
@@ -583,7 +583,7 @@ https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/bitrate_3.m3u8
 https://rightsboosterltd-scl-1-be.samsung.wurl.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ (United States)
 https://d2w9q46ikgrcwx.cloudfront.net/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TOPBarca.pl",TOP Barca (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="TOPBarca.pl@SD",TOP Barca (1080p)
 https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now.amagi.tv/playlist/amg17560-fcbarcelona-topbarcaenglish-rakutenuk/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
 https://starsportshindiii.pages.dev/720p.m3u8
@@ -593,7 +593,7 @@ https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/b
 https://d9ssxzmclhfo4.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t7en7ol3kq3sp/f881b29a-280a-4416-be20-40db0fcc0f07/3.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="RealMadridTV.es@SD",Real Madrid TV
 https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="SportitaliaSolocalcio.it@SD",Sportitalia Solocalcio (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="SiSoloCalcio.it",Solo Calcio Italia
 https://italiansport-solocalcio-samsung.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="custom.beinsports.qa",beIN SPORTS
 https://tvsen6.aynaott.com/beinsports/index.m3u8
@@ -721,9 +721,9 @@ https://directes-tv-int.3catdirectes.cat/live-origin/esport3-hls/master.m3u8
 https://streaming.sattvgo.com.br/BAND_SPORTS_HD/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FoxSports1.us@HD",Fox Sports 1 (720p)
 https://tvsen7.aynascope.net/foxsports1/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FTFSports.us@SD",FTF Sports (720p)
+#EXTINF:-1 seen="1797638400" tvg-id="FTFSports.us",FTF Sports
 https://1657061170.rsc.cdn77.org/HLS/FTF-LINEAR.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="WillowSports.us@HD",Willow Sports (1080p)
+#EXTINF:-1 seen="1797638400" tvg-id="WillowSports.us@HD",Willow Sports
 https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="WillowSports.us@SD",Willow Sports (1080p) [Geo-blocked]
 https://amg01269-amg01269c1-firetv-us-5377.playouts.now.amagi.tv/playlist.m3u8
@@ -733,3 +733,155 @@ https://amg01269-amg01269c1-sportstribal-emea-5204.playouts.now.amagi.tv/ts-eu-w
 https://live-manifest.production-public.tubi.io/live/6bf131c3-d664-424c-93c9-49188a788980/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Sportitalia.it",Sportitalia
 https://sportitaliaamd.akamaized.net/live/Sportitalia/hls/F59D8EB0332E783633CDDE8E265844975635D24F/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="FTFSports.us@SD",FTF Sports
+https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ElPuertoTV.do@SD",El PuertoTV
+https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="FuboSportsNetwork.us@SD",Fubo Sports Network
+https://wurlfubo.global.transmit.live/hls/67eb094ee3ed1615e41629ae/v1/fubotv_fubo_sports_network_1/vizio_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
+https://womensnetwork-vizio.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
+https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="CBNTV.vg@SD",CBN TV
+https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TuTV.ve@SD",Tu TV
+https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="MRVTVChannel44.us@SD",MRVTV Channel 44
+https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="Nitro.de@SD",Nitro
+https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
+https://alpha.tv.online.tm/legacyhls/ch004.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ASports.pk",A Sports
+https://playztv-apps.pages.dev/a-sports/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ASports.pk",A Sports
+https://tvsen6.aynaott.com/zv68oqPDu7MZZwmHhRxt/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="PTVSports.pk@SD",PTV Sports
+https://live.msnetworks.net/ptv-sports/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="PTVSports.pk@SD",PTV Sports
+https://tvsen7.aynaott.com/zY3hJ7pQ2vM5gD8s/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="AntenaPlayEvents.ro@SD",AntenaPlay Events
+https://live77cdn2.antenaplay.ro/live2_sport07/live2_sport07_3500k.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports1.tr",BeIN Sports 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports2.tr",BeIN Sports 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports3.tr",BeIN Sports 3 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs3.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports4.tr",BeIN Sports 4 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs4.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports5.tr",BeIN Sports 5 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs5.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSportsMax1.tr",BeIN Sports Max 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebsm1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSportsMax2.tr",BeIN Sports Max 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivebsm2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="CBCSport.tr",CBC Sport HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivecbcs.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="EuroSport1.tr",Euro Sport 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivees1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="EuroSport2.tr",Euro Sport 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivees2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports1.tr",Exxen Sports 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports3.tr",Exxen Sports 3 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn3.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports4.tr",Exxen Sports 4 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn4.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports5.tr",Exxen Sports 5 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn5.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports6.tr",Exxen Sports 6 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn6.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports7.tr",Exxen Sports 7 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn7.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ExxenSports8.tr",Exxen Sports 8 HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveexn8.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SSport2.tr",S Sport 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivess2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SSport.tr",S Sport HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivess1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SSportPlus.tr",S Sport Plus HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivessplus1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SmartSpor1.tr",Smart Spor 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivesm1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SmartSpor2.tr",Smart Spor 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivesm2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SportFishingTV.tr",Sport Fishing TV HD
+https://streams.sofast.tv/ptnr-yupptv/title-SPORT-FISHING-TV-ENG_yupptv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/eea68b79-bfe2-451e-a227-d637a5b9548a/manifest.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SportsTV.tr",Sports TV HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivesptstv.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor1.tr",Tabii Spor 1 HD
+https://Pz4qT7nW1mR9sH2vL5xK8jG3y.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor2.tr",Tabii Spor 2 HD
+https://mR8bV4kL1nQ7sH9tW2xP5zJ6g.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor3.tr",Tabii Spor 3 HD
+https://mR4vL7nQ2sH9tW5xP1zK3gJ8b.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor4.tr",Tabii Spor 4 HD
+https://sH7tQ2nW5mR1vL9xP4zK3gJ8k.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor5.tr",Tabii Spor 5 HD
+https://vL2nQ8sH4tW1mR7xP5zK9gJ3y.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor6.tr",Tabii Spor 6 HD
+https://nW5mR1vL9xP4zK2sH7tQ3gJ6b.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor.tr",Tabii Spor HD
+https://kL9mR2vXw7nQ5pY1sH4tJ3gB6.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TayTV.tr",Tay TV HD
+https://duhnet.hipodrom.com/S2/HLS_LIVE/mislitaynp/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TivibuSpor1.tr",Tivibu Spor 1 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivets1.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TivibuSpor2.tr",Tivibu Spor 2 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivets2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TivibuSpor3.tr",Tivibu Spor 3 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivets3.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TivibuSpor4.tr",Tivibu Spor 4 HD
+https://andro.evrenesoglu101.click/checklist/androstreamlivets4.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="UFCNetwork.tr",UFC Network HD
+https://linear-893.frequency.stream/dist/xumo/893/hls/master/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="IdmanTV.tr",iDMAN Tv HD
+https://andro.evrenesoglu101.click/checklist/androstreamliveidm.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports1.tr",BeIN Sports 1 HD (Alemdar CDN)
+https://alemdar.e56334ad5bbbc0ca4c80f717246c2500.cfd/mdalemdar/bein1/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports2.tr",BeIN Sports 2 HD (Alemdar CDN)
+https://alemdar.e56334ad5bbbc0ca4c80f717246c2500.cfd/mdalemdar/bein2/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports3.tr",BeIN Sports 3 HD (Alemdar CDN)
+https://alemdar.e56334ad5bbbc0ca4c80f717246c2500.cfd/mdalemdar/bein3/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports4.tr",BeIN Sports 4 HD (Alemdar CDN)
+https://alemdar.e56334ad5bbbc0ca4c80f717246c2500.cfd/mdalemdar/bein4/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="beINSports5.tr",BeIN Sports 5 HD (Alemdar CDN)
+https://alemdar.e56334ad5bbbc0ca4c80f717246c2500.cfd/mdalemdar/bein5/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor7.tr",tabii Spor 7 HD (UEFA Maçları)
+https://Pz2rT7nW1mR9sH4vL6xK3gJ5b.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="TabiiSpor8.tr",tabii Spor 8 HD (UEFA Maçları)
+https://vL9nQ2sH5tW1mR7xP4zK8gJ3k.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="AlZahraTVTurkic.tr@SD",Al-Zahra TV Turkic (720p) [Not 24/7]
+https://live.al-zahratv.com/live/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="DiyarTV.tr@SD",Diyar TV (720p)
+https://live.artidijitalmedya.com/artidijital_diyartv/diyartv/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="DostTV.tr@SD",Dost TV (576p)
+https://dost.stream.emsal.im/tv/live.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="SercemTV.tr@HD",Sercem TV (1080p)
+https://canli.sercemtv.com.tr/hls/0/stream.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="BBCOne.uk@London",BBC One (720p)
+https://r.eu.cdn-redge.media/livehls/oeu/mt/live/bbc_one/live.livx/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="BBC.Two.HD.uk",BBC Two HD (720p)
+https://n-5-1.eu.cdn-redge.media/livehls/oeu/mt/live/bbc_two/live.livx/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="DasErste.de@HD",Das Erste HD (1080p)
+https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="IctimaiTV.az",Ictimai TV [Geo-blocked]
+https://live.itv.az/itv.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="RTS2.rs@SD",RTS 2 (720p) [Not 24/7]
+https://webtvstream.bhtelecom.ba/rts2.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="ZDF.de@HD",ZDF HD (540p)
+https://r.eu.cdn-redge.media/livehls/oeu/mt/live/zdf/live.livx/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="FightNetwork.ca@SD",Fight Network (720p)
+https://a-cdn.klowdtv.com/live2/fight_720p/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="PortoCanal.pt@SD",Porto Canal (720p)
+https://pull-live-156-1.global.ssl.fastly.net/pc5865dc25400thmb-ea6bf03b14fa318f7133/smil:pc1-jhrgyuoqe5865db-68tkgb14fa318f7133f03.smil/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="30A.We.Love.Cars.us",We Love Cars 🇺🇸
+https://30a-tv.com/feeds/vidaa/cars.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="MARQ.Marquee.Sports.Network.us",Marquee Sports Network 🇺🇸
+https://marqueelive.akamaized.net/live-pz/a/hls-itc/marquee1/index.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="Outdoor.Channel.US.us",Outdoor Channel 🇺🇸
+https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg00718-outdoorchannela-outdoortvnz-samsungnz/playlist.m3u8
+#EXTINF:-1 seen="1797638400" tvg-id="Nautical.Channel.pt",Nautical Channel 🇺🇸
+https://streams2.sofast.tv/ptnr-stirr/genre-Sports/lang-English/ctgr-Sport/title-Nautical_TV/vglive-sk-231198/index_4.m3u8
