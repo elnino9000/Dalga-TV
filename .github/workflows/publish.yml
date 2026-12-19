@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 6.5
+on:
+  push:
+    branches: ['distribution/v6.5']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "a12945c94ad9d0480b77bc78aa94516369b408317665c253171b28f72c63a451  Lydia-Live-6.5.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-6.5.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.5 Lydia-Live-6.5.apk SHA256SUMS --target f7162c2a8661afb979607a250db3023645476a7b --title 'Lydia Live 6.5' --notes 'Android telefon ve Google TV için Lydia-Live-6.5.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı Maçlar ve TV Kanalları ekranlarına siyah zemin, kırmızı başlıklar, büyük sıra numaraları ve yeni yazı tipi eklendi. Yayın filtreleri ve favoriler korundu.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50548768340) mevcut uygulama anahtarıyla yerelde imzalandı.'
