@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 6.2
+on:
+  push:
+    branches: ['distribution/v6.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "b1fce3839ddef0deb13d492237f06eceb1ed255c25b61c93a5e7639a3f912ec0  Lydia-Live-6.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-6.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.2 Lydia-Live-6.2.apk SHA256SUMS --target b178b1e475462333548fc4a1e61e295770430366 --title 'Lydia Live 6.2' --notes 'Android telefon ve Google TV için Lydia-Live-6.2.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maç listelerinde HTTP HLS denetimi, ülke ve kanal eşleştirmesi ve değişen maç bağlantılarının yenilenmesi iyileştirildi. HTTP şifresizdir. Yayın kalitesi ve erişim kaynağa göre değişebilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50534935443) mevcut uygulama anahtarıyla yerelde imzalandı.'
