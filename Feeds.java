@@ -258,6 +258,8 @@ class Feeds {
   group("CE Sabadell","Sabadell");
   group("Basaksehir","Istanbul Basaksehir","İstanbul Başakşehir FK","Башакшехир","باشاك شهير");
   group("Goztepe","Goztepe SK","Гёзтепе","Гезтепе","غوزتبه");
+  group("Fatih Karagümrük","Karagümrük","Fatih Karagümrük SK","Karagümrük SK");
+  group("Bodrumspor","Bodrum FK","Bodrumspor FK","Bodrum Futbol Kulübü","Bodrum Belediyesi Bodrumspor");
   group("Bursaspor","Бурсаспор","بورصة سبور");
   group("Umraniyespor","Умраниеспор","Умраниеспор Истанбул");
   group("Rizespor","Caykur Rizespor","Ризеспор");
@@ -816,10 +818,15 @@ class Feeds {
    if(m.event.isEmpty()||href.startsWith("/enx/"))m.event=LIVE+href;
   }
  }
+ // The interface language is independent of the media, channel and event IDs.
+ static String playerKey(String link){
+  return supported(link)?link.replaceFirst("&lang=[A-Za-z0-9_-]+(?=&|$)",""):link;
+ }
  static void players(Match m,String raw){
   if(m.event.isEmpty())return;
   String id=m.event.substring(m.event.lastIndexOf("/eventinfo/")+11).split("_")[0];
   Set<String> seen=new HashSet<>();
+  for(String old:m.web.values())seen.add(playerKey(old));
   for(Element a:Jsoup.parse(raw).select("a[href^=/webplayer]")){
    String path=a.attr("href");
    if(!path.matches("/webplayer[0-9]*\\.php\\?[a-zA-Z0-9_=&.-]+"))continue;
@@ -827,7 +834,7 @@ class Feeds {
    for(String pair:path.substring(path.indexOf('?')+1).split("&")){
     String[] parts=pair.split("=",2);if(parts.length==2)q.put(parts[0],parts[1]);
    }
-   if(!id.equals(q.get("eid"))||!(m.multi?q.getOrDefault("si","").matches("[1-9][0-9]{0,3}"):"1".equals(q.get("si")))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(path))continue;
+   if(!id.equals(q.get("eid"))||!(m.multi?q.getOrDefault("si","").matches("[1-9][0-9]{0,3}"):"1".equals(q.get("si")))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(playerKey(LIVE+path)))continue;
    if("acestream".equals(q.get("t"))){
     String hash=q.get("c");
     if(hash!=null&&hash.matches("[A-Fa-f0-9]{40}"))m.web.put("Ace Stream · "+q.get("lid")+" ↗","acestream://"+hash);

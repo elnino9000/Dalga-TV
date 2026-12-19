@@ -109,6 +109,14 @@ public class World {
     String page=Feeds.embed(fetch(link).get());
     if(Feeds.playerPage(page))m.routes.put(link,page);
    }
+   // Do not count the same final player twice even when two page IDs differ.
+   Set<String> distinctPages=new HashSet<>();
+   for(String link:m.ranked().values()){
+    String page=m.routes.get(link);
+    if(page!=null&&!distinctPages.add(page)){
+     m.routes.remove(link);m.web.values().remove(link);
+    }
+   }
    for(Feeds.Match p:previous){
     boolean identity=!m.eventId.isEmpty()&&m.eventId.equals(p.eventId);
     boolean kickoff=m.start>0&&p.start==m.start&&p.pair(m.home,m.away);

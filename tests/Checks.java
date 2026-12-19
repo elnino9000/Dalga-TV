@@ -36,6 +36,13 @@ class Checks {
   check(Feeds.embed("<iframe src='//ads.example'></iframe><iframe allowfullscreen src='"+page+"'></iframe>").equals(page));
   check(!Feeds.playerPage("https://aliez.click.example/aliez-player.php?id=4"));
   check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
+  check(Feeds.same("Karagumruk","Fatih Karagümrük"));
+  check(Feeds.same("Bodrum FK","Bodrumspor")&&!Feeds.same("Bodrum FK U19","Bodrumspor"));
+  Feeds.Match langs=new Feeds.Match();langs.event=Feeds.LIVE+"/enx/eventinfo/123_home_away/";
+  String entry52="<a href='/webplayer.php?t=ifr&c=123&lang=en&eid=123&lid=4&si=1'>x</a>";
+  Feeds.players(langs,entry52);Feeds.players(langs,entry52.replace("lang=en","lang=tr"));
+  check(langs.web.size()==1);
+  Feeds.players(langs,entry52.replace("c=123","c=456"));check(langs.web.size()==2);
   check(Scout.equivalent("Jong Gent","Gent II","Belgium"));
   check(!Scout.equivalent("Gent","Gent II","Belgium"));
   check(Scout.equivalent("Jong FC Utrecht","Jong Utrecht","Holland"));

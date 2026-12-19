@@ -210,6 +210,18 @@
       "region": "us",
       "url": "https://amg00735-amg00735c7-tcl-us-3621.playouts.now.amagi.tv/playlist.m3u8",
       "height": 1080
+    },
+    {
+      "name": "Sky Sport Max",
+      "region": "it",
+      "url": "http://edge01.cdn.omxx.net/live/it/it/unit/sky-sport-max/index.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Rai Sport",
+      "region": "it",
+      "url": "http://edge01.cdn.omxx.net/live/it/it/unit/rai-sport/index.m3u8",
+      "height": 1080
     }
   ]
 }
