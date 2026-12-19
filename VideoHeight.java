@@ -24,11 +24,18 @@ final class VideoHeight {
    System.arraycopy(data,p,es,length,count);length+=count;
   }
   for(int i=0;i+8<length;i++){
-   if(es[i]!=0||es[i+1]!=0||es[i+2]!=1||(es[i+3]&31)!=7)continue;
+   if(es[i]!=0||es[i+1]!=0||es[i+2]!=1)continue;
+   if((es[i+3]&255)==66&&(es[i+4]&255)==1){
+    try{
+     NalUnitUtil.H265SpsData hevc=NalUnitUtil.parseH265SpsNalUnit(es,i+3,length,null);
+     if(hevc.width>0&&hevc.width<=8192&&hevc.height>=120&&hevc.height<=4320)return hevc.height;
+    }catch(RuntimeException malformed){continue;}
+   }
+   if((es[i+3]&31)!=7)continue;
    try{
     NalUnitUtil.SpsData sps=NalUnitUtil.parseSpsNalUnit(es,i+3,length);
     if(sps.width>0&&sps.width<=8192&&sps.height>=120&&sps.height<=4320)return sps.height;
-   }catch(RuntimeException malformed){return 0;}
+   }catch(RuntimeException malformed){continue;}
   }
   return 0;
  }

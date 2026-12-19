@@ -40,6 +40,12 @@ public class Quality {
    String media=Feeds.media(page);
    if(media.isEmpty())return 0;
    String manifest=new String(fetch(media,100000),java.nio.charset.StandardCharsets.UTF_8);
+   if(manifest.contains("#EXT-X-STREAM-INF")){
+    media=Feeds.bestLayer(media,manifest);
+    if(media.isEmpty())return 0;
+    manifest=new String(fetch(media,131072),java.nio.charset.StandardCharsets.UTF_8);
+   }
+   if(manifest.contains("#EXT-X-KEY")||manifest.contains("#EXT-X-BYTERANGE"))return 0;
    if(!manifest.startsWith("#EXTM3U")||manifest.contains("#EXT-X-ENDLIST")||
       !manifest.contains("#EXT-X-MEDIA-SEQUENCE")||!manifest.contains("#EXTINF:"))return 0;
    List<String> parts=new ArrayList<>();
@@ -51,7 +57,7 @@ public class Quality {
    java.net.URI root=java.net.URI.create(media),part=root.resolve(parts.get(parts.size()-2));
    if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
      part.getUserInfo()!=null||part.getPort()!=-1)return 0;
-   byte[] data=fetch(part.toASCIIString(),188*350);
+   byte[] data=fetch(part.toASCIIString(),188*1024);
    int height=Feeds.videoPackets(data,data.length)?VideoHeight.read(data):0;
    if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
    return height;
@@ -66,16 +72,20 @@ public class Quality {
    JSONObject routes=matches.getJSONObject(i).getJSONObject("routes");
    List<String> links=new ArrayList<>(routes.keySet());
    links.removeIf(link->!Feeds.supported(link)||!Feeds.playerPage(routes.optString(link)));
-   links.sort(Comparator.comparingInt(k->k.contains("t=alieztv&")?0:1));
+   JSONObject labels=matches.getJSONObject(i).getJSONObject("players");
+   Map<String,Integer> rates=new HashMap<>();
+   for(String label:labels.keySet())rates.put(labels.optString(label),Scout.rate(label));
+   links.sort(Comparator.<String>comparingInt(k->-rates.getOrDefault(k,0))
+     .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparing(k->k));
    queues.add(new ArrayDeque<>(links));
   }
   ExecutorService pool=Executors.newFixedThreadPool(8,r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
   Map<String,Future<Integer>> jobs=new LinkedHashMap<>();
-  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(36);
+  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(70);
   boolean more=true;
-  while(more&&jobs.size()<96){
+  while(more&&jobs.size()<256){
    more=false;
-   for(int i=0;i<queues.size()&&jobs.size()<96;i++){
+   for(int i=0;i<queues.size()&&jobs.size()<256;i++){
     String link=queues.get(i).poll();
     if(link==null)continue;
     more=true;

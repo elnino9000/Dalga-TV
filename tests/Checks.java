@@ -36,6 +36,14 @@ class Checks {
   check(Feeds.embed("<iframe src='//ads.example'></iframe><iframe allowfullscreen src='"+page+"'></iframe>").equals(page));
   check(!Feeds.playerPage("https://aliez.click.example/aliez-player.php?id=4"));
   check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
+  check(Scout.equivalent("Jong Gent","Gent II","Belgium"));
+  check(!Scout.equivalent("Gent","Gent II","Belgium"));
+  check(Scout.equivalent("Jong FC Utrecht","Jong Utrecht","Holland"));
+  check(!Scout.equivalent("Jong Utrecht","Utrecht","Holland"));
+  check(Scout.equivalent("Derby County","Derby","England"));
+  check(Scout.equivalent("AD Ceuta FC","Ceuta","Spain"));
+  check(!Scout.equivalent("AZ","AZ Alkmaar","Germany"));
+  check(Feeds.embed("<iframe src='https://ads.example/test'></iframe><iframe src='https://aliez.click/tv/news.php'></iframe>").equals("https://aliez.click/tv/news.php"));
   check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
   org.json.JSONObject sports=new org.json.JSONObject(new String(Files.readAllBytes(Paths.get("events.json")),"UTF-8"));
   org.json.JSONArray direct=sports.getJSONArray("sports");
@@ -65,6 +73,15 @@ class Checks {
   check(!LiveGate.fullHd(720)&&!LiveGate.fullHd(0)&&LiveGate.fullHd(1080)&&LiveGate.fullHd(2160));
   testMatch.eventId="749001559";
   check(Feeds.sportOptions(testMatch,sports).size()==1);
+  Directory aliasCatalog=new Directory();
+  aliasCatalog.parse("#EXTINF:-1 tvg-id='old.tr',Old Name\nhttps://example.com/live.m3u8\n"
+    +"#EXTINF:-1 TVG-ID = 'NewName.tr@HD',New Channel\nhttps://example.com/live.m3u8\n"
+    +"#EXTINF:-1 tvg-country='TR',New Channel\nhttps://example.com/other.m3u8\n");
+  Feeds.Match aliasGame=new Feeds.Match();
+  aliasGame.stations.put("New Channel · Turkey","");
+  check(aliasCatalog.find(aliasGame).size()==2);
+  aliasGame.stations.clear();aliasGame.stations.put("New Channel · Italy","");
+  check(aliasCatalog.find(aliasGame).isEmpty());
   String playlist="#EXTINF:-1 tvg-id=\"TV1.tr@HD\",TV1\nhttps://sample.example/a.m3u8\n";
   check(new Catalog(Catalog.fallback(playlist)).rows.size()==1);
   check(Feeds.playlist("#EXTINF:-1,DASH\nhttps://sample.example/b.mpd").size()==1);

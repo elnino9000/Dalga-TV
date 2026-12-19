@@ -568,7 +568,7 @@ class Feeds {
   return url.matches("https://(aliez[.]click/((tv|sx)/[a-zA-Z0-9_-]+[.]php|aliez-player[.]php[?]id=[0-9]+)|emb[.]tvp[0-9]+[.]xyz/p2p/[?]id=[0-9]+|emb(?:x[0-9]+)?[.]apl[0-9]+[.]xyz/player/live[.]php[?]id=[0-9]+(&w=[0-9]+&h=[0-9]+)?)");
  }
  static String embed(String html){
-  for(Element frame:Jsoup.parse(html,LIVE).select("iframe[allowfullscreen][src]")){
+  for(Element frame:Jsoup.parse(html,LIVE).select("iframe[src]")){
    String page=frame.attr("src").replace("\n","").replace("\r","").trim();
    if(page.startsWith("//"))page="https:"+page;
    if(playerPage(page))return page;
@@ -594,7 +594,8 @@ class Feeds {
    int payload=p+9+(data[p+8]&255);
    for(int j=payload;j+4<offset+188;j++)if(data[j]==0&&data[j+1]==0&&data[j+2]==1){
     int type=data[j+3]&31;
-    if(type==1||type==5||type==7||type==9)return true;
+    int hevc=(data[j+3]&126)>>1;
+    if(type==1||type==5||type==7||type==9||hevc==32||hevc==33||hevc==35)return true;
    }
   }
   return false;
@@ -674,7 +675,7 @@ class Feeds {
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   c.setRequestProperty("User-Agent","Mozilla/5.0");c.setRequestProperty("Accept-Encoding","identity");
   try(InputStream in=c.getInputStream()){
-   byte[] buf=new byte[188*350];int n=0;
+   byte[] buf=new byte[188*1024];int n=0;
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
    }

@@ -14,7 +14,8 @@ final class Directory {
   return found.find()?found.group(1).toLowerCase(Locale.ROOT):"";
  }
  final Map<String,List<Entry>> channels=new HashMap<>();
- static final Pattern ID=Pattern.compile("tvg-id=\"([^\"]+)\\.([a-zA-Z]{2})(?:@[^\"]*)?\"");
+ static final Pattern ID=Pattern.compile("^(.+?)\\.([a-z]{2})(?:@.*)?$");
+ static final Pattern COUNTRY=Pattern.compile("(?i)\\btvg-country\\s*=\\s*[\"']([a-z]{2})[\"']");
  static final Pattern PAREN=Pattern.compile("\\s*(?:\\[.*?\\]|\\([0-9]+[pi]\\))");
  static final Map<String,String> countries=new HashMap<>();
  static {
@@ -51,11 +52,14 @@ final class Directory {
   try{
    URI u=URI.create(url);String host=u.getHost();
    if((!"https".equals(u.getScheme())&&!Feeds.validSport(url))||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
-   if(!urls.add(url))return;
+   urls.add(url);
    Entry row=new Entry(label,iso,url);row.height=heights.getOrDefault(url,0);
-   if(VERSUS.matcher(label).find())events.add(row);
+   if(VERSUS.matcher(label).find()&&events.stream().noneMatch(e->url.equals(e.url)&&label.equals(e.label)))events.add(row);
    if(iso.isEmpty())return;
-   for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3)map.computeIfAbsent(s,x->new ArrayList<>()).add(row);
+   for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3){
+    List<Entry> entries=map.computeIfAbsent(s,x->new ArrayList<>());
+    if(entries.stream().noneMatch(e->url.equals(e.url)&&iso.equals(e.iso)))entries.add(row);
+   }
   }catch(Exception ignored){}
  }
  void parse(String text){
@@ -63,10 +67,16 @@ final class Directory {
   for(String l:text.split("\\r?\\n")){
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
-    name="";channel=channelId(l);h=Scout.height(l);Matcher m=ID.matcher(l);
+    name="";channel=channelId(l);h=Scout.height(l);Matcher m=ID.matcher(channel);
     if(!l.contains(","))continue;
     id="";code="";
-    if(m.find()){id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);if(code.equals("uk"))code="gb";}
+    if(m.matches()&&countries.containsValue(m.group(2))){id=m.group(1);code=m.group(2);}
+    else{
+     Matcher country=COUNTRY.matcher(l);
+     if(country.find())code=country.group(1).toLowerCase(Locale.ROOT);
+     else if(channel.endsWith(".uk"))code="gb";
+    }
+    if(code.equals("uk"))code="gb";
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
     if(spanish)code="es";
     if(code.isEmpty()&&channel.isEmpty()&&!VERSUS.matcher(name).find())name="";

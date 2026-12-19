@@ -1116,7 +1116,17 @@ public class Main extends Activity {
      if(!LiveGate.eligible(game,System.currentTimeMillis()))continue;
      Map<String,String> links=direct(game);
      if(links.isEmpty()){
-      for(String link:game.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
+      for(String link:game.web.values()){
+       String media=resolved.get(link);
+       if(media==null||link.equals(playing)||resolving.contains(link))continue;
+       // Give temporary failures a new player URL, including a low rendition
+       // which may have been replaced during a live broadcast.
+       if(media.isEmpty()||round%4==0&&!gate.passed.containsKey(media)
+          &&!gate.sampling.contains(media)&&(probe==null||!media.equals(probe.link))){
+        resolved.remove(link);
+        gate.sampled.remove(media);gate.attempted.remove(media);heights.remove(media);
+       }
+      }
       cachedStreams.remove(game);
      }
      if(game.event.isEmpty()||!eventResults.containsKey(game.eventId))continue;

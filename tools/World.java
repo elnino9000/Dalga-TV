@@ -65,9 +65,25 @@ public class World {
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
+  Map<Feeds.Match,Future<Feeds.Match>> renewals=new HashMap<>();
   for(Feeds.Match m:matches){
-   if(!m.event.isEmpty()){Feeds.players(m,fetch(m.event).get());Feeds.eventMedia(m,fetch(m.event).get(),m.event);}
+   if(!m.event.isEmpty()){
+    String html=fetch(m.event).get();
+    Feeds.players(m,html);Feeds.eventMedia(m,html,m.event);
+    if(html.contains("renewlinks2(")){
+     Feeds.Match copy=m.copy();
+     renewals.put(m,pool.submit(()->{
+      try{Feeds.renewPlayers(copy,html);}catch(Exception ignored){}
+      return copy;
+     }));
+    }
+   }
    for(String link:m.ranked().values())if(Feeds.supported(link))fetch(link);
+  }
+  for(Map.Entry<Feeds.Match,Future<Feeds.Match>> item:renewals.entrySet()){
+   Feeds.Match game=item.getKey();
+   Competitions.append(game.web,item.getValue().get().web);
+   for(String link:game.web.values())if(Feeds.supported(link))fetch(link);
   }
   JSONArray output=new JSONArray();
   int web=0;
