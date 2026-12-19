@@ -5,22 +5,19 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/6.0 (Android; Media3)";
+ static final String AGENT="LydiaLive/6.1 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
- private static long retryAfter;
+
  private static String saved="";
  private static long timestamp;
 
- // Only upgrade conventional HTTP. Never downgrade HTTPS or forward user info.
+ // Preserve the supplied transport. Configuration stays on HTTPS.
  static String media(String url){
   URI u=URI.create(url);
   if(u.getHost()==null||u.getUserInfo()!=null||u.getFragment()!=null||
      !u.getPath().matches("(?i).*\\.(m3u8|mpd)"))return "";
-  if("https".equalsIgnoreCase(u.getScheme()))return url;
-  if(!"http".equalsIgnoreCase(u.getScheme()))return "";
-  if(Feeds.validSport(url))return url;
-  if(u.getPort()!=-1&&u.getPort()!=80)return "";
-  return "https://"+u.getHost()+u.getRawPath()+(u.getRawQuery()==null?"":"?"+u.getRawQuery());
+  if(u.getPort()==0||u.getPort()>65535)return "";
+  return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))?url:"";
  }
 
  static long stamp(String raw,long now){
@@ -38,13 +35,11 @@ final class NetworkPolicy {
  static synchronized String cached(long now){
   return timestamp>0&&now-timestamp<=600000&&now>=timestamp-120000?saved:"";
  }
- static synchronized boolean reserve(long now){
-  if(now<retryAfter)return false;
-  retryAfter=now+120000;
-  return true;
- }
- static synchronized void limit(long now,long reset){
-  retryAfter=Math.max(retryAfter,Math.min(now+3600000,Math.max(now+300000,reset)));
+ static String mirror(String url){
+  if(!url.startsWith(ROOT))return "";
+  String path=url.substring(ROOT.length());
+  if(!path.matches("(assets/)?[a-zA-Z0-9_-]+[.](json|txt|m3u)"))return "";
+  return "https://cdn.jsdelivr.net/gh/elnino9000/Dalga-TV@main/"+path;
  }
  static String world(){
   long now=System.currentTimeMillis();
@@ -54,20 +49,20 @@ final class NetworkPolicy {
   String cache=cached(now);
   if(!cache.isEmpty())return cache;
   long newest=stamp(raw,now);
-  if(reserve(now))try{
-   JSONObject data=new JSONObject(Feeds.quick("https://api.github.com/repos/elnino9000/Dalga-TV/contents/live.json?ref=main"));
-   String alt=new String(Base64.getMimeDecoder().decode(data.getString("content")),"UTF-8");
+  try{
+   String alt=Feeds.readPage(mirror(Feeds.WORLD),3500,4500);
    if(stamp(alt,now)>newest)raw=alt;
    remember(alt,now);
   }catch(Exception ignored){}
   // Feeds.world uses older reports only for matches corroborated by a live index.
   return stamp(raw,now)>0?raw:cached(now);
  }
+ static boolean validPath(String line){return line.matches("/competitions/[a-z0-9-]{1,80}/[a-z0-9-]{1,140}/");}
  static List<String> leagues(List<String> bundled,String text){
   Set<String> paths=new LinkedHashSet<>(bundled);
   for(String line:text.split("\\r?\\n")){
    if(paths.size()>=3000)break;
-   if(line.matches("/competitions/[a-z0-9-]{1,80}/[a-z0-9-]{1,140}/"))paths.add(line);
+   if(validPath(line))paths.add(line);
   }
   return Collections.unmodifiableList(new ArrayList<>(paths));
  }

@@ -5,18 +5,23 @@ import re
 from pathlib import Path
 if __package__:
     from .check import probe
+    from .bein import inspect as inspect_http
 else:
     from check import probe
+    from bein import inspect as inspect_http
 
 
 def verify(rows):
     owners = {}
     for index, row in enumerate(rows):
         for url in row.get('candidates', {}):
-            if re.fullmatch(r'https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8', url):
+            if re.fullmatch(r'https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[^?# ]+[.]m3u8', url):
                 owners.setdefault(url, set()).add(index)
     urls = [url for url, ids in owners.items() if len(ids) == 1]
     def inspect(url):
+        if url.startswith('http://'):
+            measured=inspect_http(url)
+            return {'height':measured['height']} if measured else None
         stats = {}
         return stats if probe(url,stats=stats)[0] else None
     with futures.ThreadPoolExecutor(10) as pool:

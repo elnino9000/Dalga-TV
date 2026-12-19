@@ -50,7 +50,7 @@ class Feeds {
   String event=""; Map<String,String> web=new LinkedHashMap<>();
   boolean turkish(){
    if("turkey".equals(country)||"turkiye".equals(country)||norm(competition+" "+league).matches("^(turkey|turkiye|турция|superlig|tff).*"))return true;
-   for(String club:Arrays.asList(home,away))if(TR_TEAMS.contains(team(club)))return true;
+   for(String club:Arrays.asList(home,away))if(TeamIndex.current.turkish.contains(team(club)))return true;
    return false;
   }
   Map<String,String> ranked(){
@@ -63,7 +63,6 @@ class Feeds {
   }
   String name(){return away.isEmpty()?home:home+" - "+away;}
  }
- static final Set<String> TR_TEAMS=new HashSet<>(Arrays.asList(("turkiye turkey fenerbahce galatasaray besiktas trabzonspor basaksehir samsunspor goztepe kasimpasa amedsportif bursaspor umraniyespor alanyaspor antalyaspor kayserispor konyaspor rizespor gaziantep eyupspor kocaelispor genclerbirligi sivasspor bodrumspor fatihkaragumruk istanbulspor").split(" ")));
  static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
  static int attach(List<Match> games,String raw,long now)throws Exception{
   return world(new ArrayList<>(games),raw,now,true);
@@ -102,7 +101,10 @@ class Feeds {
    }
    if(m.competition.isEmpty())m.competition=row.optString("competition");
    if(m.eventId.isEmpty())m.eventId=id;
-   if(!m.pair(away,home))m.alias(home,away);
+   boolean flipped=m.pair(away,home);
+   if(!flipped)m.alias(home,away);
+   TeamIndex.include(row.optJSONArray("homeNames"),flipped?m.right:m.left);
+   TeamIndex.include(row.optJSONArray("awayNames"),flipped?m.left:m.right);
    JSONArray stations=stale&&sameLiveId?new JSONArray():row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
    JSONObject onAir=stale?null:row.optJSONObject("airIds");
@@ -114,7 +116,7 @@ class Feeds {
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
     String u=entry.optString("url"),label=entry.optString("name");
-    if(!label.isEmpty()&&u.matches("https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
+    if(!label.isEmpty()&&u.matches("https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(:[0-9]{1,5})?/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
      m.checked.put("▶ "+(entry.optInt("height")>0?entry.optInt("height")+"p · ":"")+label+" · "+(m.checked.size()+1),u);
    }
    JSONObject hints=stale?null:row.optJSONObject("videoHeights");
@@ -148,134 +150,33 @@ class Feeds {
   return accepted;
  }
  static String getWorld(){return NetworkPolicy.world();}
- static String get(String url)throws Exception{return readPage(url,6500,9000);}
- static String quick(String url)throws Exception{return readPage(url,4000,5500);}
+ static String get(String url)throws Exception{return withMirror(url,6500,9000);}
+ static String quick(String url)throws Exception{return withMirror(url,4000,5500);}
+ static String withMirror(String url,int connect,int read)throws Exception{
+  try{return readPage(url,connect,read);}
+  catch(IOException failed){
+   String backup=NetworkPolicy.mirror(url);
+   if(backup.isEmpty()||url.equals(WORLD))throw failed;
+   return readPage(backup,connect,read);
+  }
+ }
  static String readPage(String url,int connect,int read)throws Exception{
   URLConnection c=new URL(url).openConnection();
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
   c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
   c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
-  if("api.github.com".equals(c.getURL().getHost())){
-   int status=((HttpURLConnection)c).getResponseCode();
-   if(status==403||status==429){
-    NetworkPolicy.limit(System.currentTimeMillis(),1000L*c.getHeaderFieldLong("X-RateLimit-Reset",0));
-    ((HttpURLConnection)c).disconnect();
-    throw new IOException("GitHub "+status);
-   }
-  }
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
    while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
   }
  }
- static String norm(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ı','i'),Normalizer.Form.NFD).replaceAll("[^\\p{L}0-9]","").replace("hapoelkatamon","hapoeljerusalem");}
- static final Map<String,Set<String>> aliases=new HashMap<>();
- static void group(String... names){
-  Set<String> set=new LinkedHashSet<>();
-  for(String name:names){String k=norm(name);set.add(k);aliases.put(k,set);}
- }
- static {
-  group("Bayer Leverkusen","Bayer 04 Leverkusen","Leverkusen","Байер Леверкузен");
-  group("Parma","Parma Calcio","Parma Calcio 1913");
-  group("Eintracht Frankfurt","Eintracht","E. Frankfurt","Eintracht Francoforte","Айнтрахт Франкфурт");
-  group("Mainz 05","1. FSV Mainz 05","FSV Mainz","Mainz","Mainz 05 FSV");
-  group("FC Cologne","1. FC Köln","FC Köln","Cologne","Köln","Koeln");
-  group("Augsburg","FC Augsburg","FC Augsbourg");
-  group("Paderborn","SC Paderborn","SC Paderborn 07","Paderborn 07");
-  group("Excelsior","Excelsior SBV","SBV Excelsior");
-  group("Elversberg","SV Elversberg","SV 07 Elversberg");
-  group("Hamburger SV","Hamburg","Hamburger","HSV");
-  group("La Tamponnaise","Tamponnaise","Stade Tamponnaise");
-  group("St-Pryve St-Hilaire","Saint-Pryve","Saint-Pryvé Saint-Hilaire");
-  group("Quevilly","Quevilly Rouen","US Quevilly Rouen");
-  group("Padova","Calcio Padova");
-  group("Vicenza","Vicenza Virtus","L.R. Vicenza","Vicenza Calcio");
-  group("Südtirol","Suedtirol","FC Südtirol");
-  group("Avellino","AS Avellino","US Avellino");
-  group("Mantova","Mantova 1911");
-  group("Konyaspor","Konyaspor SK","Коньяспор");
-  group("Eyupspor","Eyüpspor","Эюпспор");
-  group("Batman Petrolspor","Batman Petrol","Batman P.","Batman","Batman Petrol Spor");
-  group("Antalyaspor","Antalya Spor","Антальяспор");
-  group("Saint-Ouen-l’Aumône","Saint Ouen I Aumone","St Ouen l'Aumone","St Ouen");
-  group("Rudes","NK Rudeš");
-  group("HNK Gorica","Gorica");
-  group("St. Pauli","FC St Pauli");
-  group("Hertha Berlin","Hertha BSC","Hertha BSC Berlin","Hertha");
-  group("Karlsruhe","Karlsruher SC","Karlsruher");
-  group("Dynamo Dresden","SG Dynamo Dresden","Dresden");
-  group("Wolfsburg","VfL Wolfsburg","VfL Wolfsbourg");
-  group("Arminia Bielefeld","DSC Arminia Bielefeld","Arminia","Bielefeld");
-  group("Sepsi OSK","Sepsi","Sepsi Sf. Gheorghe");
-  group("Miercurea Ciuc","FK Csikszereda Miercurea Ciuc","Csikszereda M. Ciuc","Csikszereda");
-  group("Western Sydney W","Western Sydney Wanderers FC W","Western Sydney Wanderers W");
-  group("La Horquetta Rangers","La Hopquetta Rangers","La Horquetta Rangers FC","La Horquetta");
-  group("Bayern Munich","Bayern Münih","Bayern München","FC Bayern München","Bayern","FC Bayern","Бавария","بايرن ميونخ");
-  group("Inter","Inter Milan","Internazionale","Inter Milano","Интер","إنتر ميلان");
-  group("Paris Saint Germain","Paris SG","PSG","ПСЖ","باريس سان جيرمان");
-  group("Newcastle United","Newcastle Utd","Newcastle","Ньюкасл Юнайтед");
-  group("West Ham United","West Ham","West Ham Utd");
-  group("Birmingham City","Birmingham");
-  group("Swansea City","Swansea");
-  group("Preston North End","Preston","Preston NE");
-  group("Bolton Wanderers","Bolton");
-  group("Cardiff City","Cardiff");
-  group("Charlton Athletic","Charlton");
-  group("West Bromwich Albion","West Bromwich","West Brom","WBA");
-  group("Sheffield Utd","Sheffield United");
-  group("Leeds United","Leeds Utd","Leeds","Лидс Юнайтед","Лидс");
-  group("Wolverhampton Wanderers","Wolverhampton","Wolves");
-  group("Queens Park Rangers","QPR");
-  group("Blackburn Rovers","Blackburn");
-  group("Coventry City","Coventry");
-  group("Hull City","Hull");
-  group("AFC Bournemouth","Bournemouth");
-  group("Sheffield Wednesday","Sheff Wed","Sheffield Wed");
-  group("Nottingham Forest","Nottm Forest","Notts Forest");
-  group("Manchester City","Man City","Манчестер Сити","مانشستر سيتي");
-  group("Atlético Madrid","Atletico de Madrid","Atlético de Madrid","Atleti");
-  group("Athletic Bilbao","Athletic Club");
-  group("AC Milan","Milan","Milan AC","Милан","ميلان");
-  group("Clermont","Clermont Foot 63","Clermont Foot");
-  group("Saint-Etienne","St Etienne","AS Saint Etienne");
-  group("Hapoel Jerusalem","Hapoel Katamon Jerusalem","Hapoel Yerushalayim","H. Jerusalem","Хапоэль Иерусалим","Хапоэль Катамон","הפועל ירושלים","هابوعيل القدس","هبوعيل القدس","هابويل القدس","هابوعيل اورشليم");
-  group("Hapoel Petah Tikva","Hapoel Petach Tikva","H. Petach-Tikva","H. Petah Tikva","Hapoel Petah Tikwa","Хапоэль Петах-Тиква","הפועל פתח תקווה","הפועל פתח תקוה","הפועל פ״ת","هابوعيل بيتح تكفا","هبوعيل بتاح تكفا","هابويل بيتاح تكفا");
-  group("Al Khaleej","Al Khaleej Club","Al Khaleej Saihat","الخليج","نادي الخليج","Аль-Халидж","Аль-Халидж Сайхат");
-  group("Diriyah","Al Diriyah","Al Diriah","Al Diraiyah","Al Diriyah FC","الدرعية","الدرعيه","الدرعيّة","Аль-Дирия","Аль-Диръия");
-  group("Amed Sportif","Amed SF","Amed","Amed SK","Amedspor","Amed Sportif Faaliyetler");
-  group("NK Istra 1961","Istra","Istra 1961");
-  group("Pyramids FC","Pyramids","بيراميدز");
-  group("CR Temouchent","Temouchent");
-  group("Fenerbahce","Fenerbahçe SK","Fenerbahce Istanbul","Фенербахче","فنربخشة","فنربهتشه");
-  group("Galatasaray","Galatasaray SK","Galatasaray Istanbul","Галатасарай","غلطة سراي","جالاتا سراي");
-  group("Besiktas","Besiktas JK","Besiktas Istanbul","Бешикташ","بشكتاش");
-  group("Trabzonspor","Трабзонспор","طرابزون سبور");
-  group("BB Erzurumspor","Erzurumspor FK","Erzurumspor","Büyükşehir Belediye Erzurumspor");
-  group("Esenler Erokspor","Erokspor");
-  group("CE Sabadell","Sabadell");
-  group("Basaksehir","Istanbul Basaksehir","İstanbul Başakşehir FK","Башакшехир","باشاك شهير");
-  group("Goztepe","Goztepe SK","Гёзтепе","Гезтепе","غوزتبه");
-  group("Fatih Karagümrük","Karagümrük","Fatih Karagümrük SK","Karagümrük SK");
-  group("Bodrumspor","Bodrum FK","Bodrumspor FK","Bodrum Futbol Kulübü","Bodrum Belediyesi Bodrumspor");
-  group("Bursaspor","Бурсаспор","بورصة سبور");
-  group("Umraniyespor","Умраниеспор","Умраниеспор Истанбул");
-  group("Rizespor","Caykur Rizespor","Ризеспор");
-  group("Turkiye","Turkey","Турция","تركيا");
-  group("Manchester United","Man United","Man Utd","Manchester Utd","Манчестер Юнайтед","مانشستر يونايتد");
-  group("1. FC Nuremberg","Nuremberg","Nürnberg","1 FC Nürnberg");
-  group("VfL Osnabrück","Osnabrück","Osnabrueck");
-  group("Kasimpasa","Касымпаша","قاسم باشا");
-  group("Al Hilal","الهلال","Аль-Хиляль","Аль-Хилаль");
-  group("Al Nassr","النصر","Аль-Наср");
-  group("Al Ittihad","الاتحاد","Аль-Иттихад");
-  group("Al Ahli","الأهلي","Аль-Ахли");
- }
+ static String norm(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ı','i'),Normalizer.Form.NFD).replaceAll("[^\\p{L}0-9]","");}
  static String keys(Set<String> set,String name){
-  Set<String> a=aliases.get(norm(name));return String.join(" ",set)+(a==null?"":" "+String.join(" ",a));
+  Set<String> a=TeamIndex.current.names.get(norm(name));return String.join(" ",set)+(a==null?"":" "+String.join(" ",a));
  }
  static boolean mentions(Set<String> set,String name,String text){
   for(String k:set)if(k.length()>=3&&text.contains(k))return true;
-  Set<String> a=aliases.get(norm(name));if(a!=null)for(String k:a)if(text.contains(k))return true;return false;
+  Set<String> a=TeamIndex.current.names.get(norm(name));if(a!=null)for(String k:a)if(text.contains(k))return true;return false;
  }
  static String slug(String s){return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+","-");}
  static List<Match> live(String raw,List<String> leagues)throws Exception{
@@ -297,8 +198,10 @@ class Feeds {
     if(e.optString("Eps").matches("(?i)NS|FT|AET|AP|Canc.*|Postp.*|Aban.*|Susp.*|Int.*|Delay.*"))continue;
     try{
      Match m=new Match();m.home=e.getJSONArray("T1").getJSONObject(0).getString("Nm");m.away=e.getJSONArray("T2").getJSONObject(0).getString("Nm");
-     m.country=country;m.league=stage.optString("Cnm")+" · "+stage.optString("Snm");m.path=leagues.contains(path)?path:"";
+     m.country=country;m.league=stage.optString("Cnm")+" · "+stage.optString("Snm");m.path=NetworkPolicy.validPath(path)?path:"";
      try{m.start=java.time.LocalDateTime.parse(e.optString("Esd"),java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.US)).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();}catch(Exception ignored){}
+     TeamIndex.alternates(e.getJSONArray("T1").getJSONObject(0),m.left);
+     TeamIndex.alternates(e.getJSONArray("T2").getJSONObject(0),m.right);
      m.time=e.optString("Eps");m.score=e.optString("Tr1")+" : "+e.optString("Tr2");
      JSONObject media=e.optJSONObject("Media");
      if(media!=null)for(Iterator<String> it=media.keys();it.hasNext();){
@@ -404,15 +307,13 @@ class Feeds {
   }
  }
  static String team(String s){
+  Map<String,Set<String>> aliases=TeamIndex.current.names;
   String n=norm(s);
   if(aliases.containsKey(n))return aliases.get(n).iterator().next();
   // Strip standalone suffixes before collapsing spaces (Sevilla FC vs AFC).
   String base=norm(s.trim().replaceFirst("(?iu) +(?:afc|fc|fk|cf)$",""));
   if(base.length()>=5)n=base;
   if(aliases.containsKey(n))return aliases.get(n).iterator().next();
-  if(n.equals("persitatangerang"))return "persita";
-  if(n.equals("fooladkhuzestan"))return "foolad";
-  if(n.equals("chadormaluyazd")||n.equals("chadormalusc"))return "chadormalu";
   return n;
  }
  static boolean same(String a,String b){
@@ -458,7 +359,7 @@ class Feeds {
   if(base.isEmpty())return;
   for(Element source:Jsoup.parse(raw,base).select("video[src],video source[src],a[itemprop=contentUrl][href],meta[itemprop=contentUrl][content]")){
    String url=source.absUrl(source.hasAttr("src")?"src":source.hasAttr("href")?"href":"content");
-   if(!url.matches("https://[A-Za-z0-9.-]+[.][A-Za-z]{2,}/[^?# ]+[.](m3u8|mpd)")||m.checked.containsValue(url))continue;
+   if(!url.matches("https?://[A-Za-z0-9.-]+[.][A-Za-z]{2,}(:[0-9]{1,5})?/[^?# ]+[.](m3u8|mpd)")||m.checked.containsValue(url))continue;
    m.checked.put("▶ Maç yayını · "+(m.checked.size()+1),url);
   }
  }
@@ -496,7 +397,7 @@ class Feeds {
    if(!m.find()||path.startsWith("#")||path.isEmpty())continue;
    String u=new URL(new URL(base),path).toString();
    boolean size=r.find();
-   if(u.startsWith("https://"))out.add(new Level(u,size?Integer.parseInt(r.group(1)):0,size?Integer.parseInt(r.group(2)):0,Long.parseLong(m.group(1))));
+   if(u.startsWith("https://")||u.startsWith("http://"))out.add(new Level(u,size?Integer.parseInt(r.group(1)):0,size?Integer.parseInt(r.group(2)):0,Long.parseLong(m.group(1))));
   }
   out.sort((a,b)->a.h!=b.h?Integer.compare(b.h,a.h):Long.compare(b.rate,a.rate));
   return out;
@@ -528,9 +429,10 @@ class Feeds {
    else if(playerPage(rule))m.routes.put(link,rule);
   }
  }
- // Only the dedicated sports host is allowed to serve cleartext, without credentials.
+ // Remote discovery accepts direct public HLS paths only.
  static boolean validSport(String u){
-  return u.matches("http://edge01[.]cdn[.]omxx[.]net/[A-Za-z0-9_/-]+[.]m3u8")||
+  return (u.startsWith("http://")&&!u.startsWith("http://edge01.cdn.omxx.net.")&&
+    u.matches("http://[a-zA-Z0-9.-]+[.][a-zA-Z0-9]{1,63}(:[0-9]{1,5})?/[a-zA-Z0-9_./-]+[.]m3u8"))||
    u.matches("https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[a-zA-Z0-9_./:-]+[.]m3u8");
  }
  static Map<String,String> sportOptions(Match game,JSONObject rules){
@@ -879,20 +781,29 @@ class Feeds {
  }
  static List<String[]> playlist(String raw){
   List<String[]> links=new ArrayList<>();String name="",id="";
+  Map<String,String> fields=new LinkedHashMap<>();
   for(String line:raw.split("\\r?\\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
-    name="";id=Directory.channelId(line);boolean quoted=false;
+    fields.clear();name="";id=Directory.channelId(line);boolean quoted=false;
     for(int i=8;i<line.length();i++){
      char ch=line.charAt(i);
      if(ch=='"')quoted=!quoted;
      if(!quoted&&ch==','){name=line.substring(i+1).trim();break;}
     }
    }
+   else if(line.startsWith("#EXTVLCOPT:")){
+    int eq=line.indexOf('=');
+    if(eq>11)StreamOptions.put(fields,line.substring(11,eq),line.substring(eq+1));
+   }else if(line.startsWith("#EXTHTTP:"))fields.putAll(StreamOptions.parse(line.substring(9)));
+   else if(line.startsWith("#KODIPROP:inputstream.adaptive.stream_headers="))
+    StreamOptions.pairs(fields,line.substring(line.indexOf('=')+1));
    else if(!line.isEmpty()&&!line.startsWith("#")){
     try{
+     int sep=line.indexOf('|');
+     if(sep>0){StreamOptions.pairs(fields,line.substring(sep+1));line=line.substring(0,sep);}
      String media=NetworkPolicy.media(line);
-     if(!name.isEmpty()&&!media.isEmpty())links.add(new String[]{name,media,id});
+     if(!name.isEmpty()&&!media.isEmpty())links.add(new String[]{name,media,id,fields.isEmpty()?"":new JSONObject(fields).toString()});
     }catch(Exception ignored){}
     name="";
    }

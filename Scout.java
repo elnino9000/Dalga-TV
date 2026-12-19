@@ -55,45 +55,7 @@ final class Scout {
  static String teamKey(String team,String country){
   String k=Feeds.team(team);
   String region=countryKey(country);
-  if(region.equals("turkey")){
-   if(k.matches("aliaga(bldspor|futbol)?"))return "aliaga";
-   if(k.matches("corluspor(1947)?"))return "corluspor";
-   if(k.matches("altay(izmir)?"))return "altay";
-   if(k.matches("etimesgut(belediyespor)?"))return "etimesgut";
-   if(k.matches("adana(1954|01)?(fk)?"))return "adana01";
-  }
-  // Scope local club abbreviations by country. Keep reserve teams separate.
-  if(region.equals("england")){
-   if(k.matches("(norwich|stoke|lincoln)(city)?"))return k.replaceFirst("city$","");
-   if(k.matches("derby(county)?"))return "derby";
-  }
-  if(region.equals("belgium")){
-   if(k.matches("(fcv)?dender(eh)?"))return "dender";
-   if(k.matches("(kas)?eupen"))return "eupen";
-   if(k.matches("(sk)?beveren"))return "beveren";
-   if(k.matches("(kv)?(mechelen|malines)"))return "mechelen";
-   if(k.matches("jonggent|gent(ii|u23)"))return "gentu23";
-   if(k.matches("(r?fc)?liege"))return "rfcliege";
-  }
-  if(region.equals("netherlands")){
-   if(k.matches("(vvv)?venlo"))return "vvvvenlo";
-   if(k.matches("jong(fc)?utrecht|utrechtii"))return "jongutrecht";
-   if(k.matches("az(alkmaar)?"))return "azalkmaar";
-  }
-  if(region.equals("spain")){
-   if(k.matches("(ad)?ceuta(fc)?"))return "ceuta";
-   if(k.matches("(sd)?eibar"))return "eibar";
-   if(k.matches("(rcd)?espanyol"))return "espanyol";
-  }
-  if(region.equals("spain")&&k.matches("racing(santander)?"))return "racingsantander";
-  if(region.equals("trinidadandtobago")){
-   if(k.matches("(fc)?phoenix(1976)?|1976phoenix(fc)?"))return "1976phoenixfc";
-   if(k.matches("lah(o|u)[pr]quetta(rangers)?(fc)?|stannsrangers(fc)?"))return "lahorquettarangers";
-   if(k.matches("(trinidadtobago)?police(fc)?"))return "police";
-   if(k.matches("qpcc(fc)?|queensparkcricketclub(fc)?"))return "qpcc";
-   if(k.matches("cunupia(fc)?|eagles(cunupia)?(fc)?"))return "eaglesfc";
-  }
-  return k;
+  return TeamIndex.current.local.getOrDefault(region+"/"+k,k);
  }
  static boolean equivalent(String a,String b,String country){
   return Feeds.same(a,b)||teamKey(a,country).equals(teamKey(b,country));

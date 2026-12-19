@@ -151,6 +151,15 @@ public class Main extends LydiaScreen {
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
   if(prefs.contains("recentLive"))prefs.edit().remove("recentLive").apply();
   try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
+  try(Scanner sc=new Scanner(getAssets().open("teams.json"),"UTF-8")){TeamIndex.install(sc.useDelimiter("\\A").next());}catch(Exception ignored){}
+  String savedTeams=prefs.getString("teamIndex","");
+  if(!savedTeams.isEmpty())TeamIndex.install(savedTeams);
+  catalogPool.execute(()->{
+   try{
+    String raw=Feeds.quick(NetworkPolicy.ROOT+"assets/teams.json");
+    if(raw.length()<500000&&TeamIndex.install(raw))prefs.edit().putString("teamIndex",raw).apply();
+   }catch(Exception ignored){}
+  });
   List<String> bundled=new ArrayList<>(leagues);
   leagues=NetworkPolicy.leagues(bundled,prefs.getString("leaguePaths",""));
   catalogPool.execute(()->{
@@ -299,7 +308,12 @@ public class Main extends LydiaScreen {
   trProbe.open();
  }
  void rebuildFixed(){
-  all.removeIf(row->row.length>4);
+  all.removeIf(row->row.length>4||row[1].equals("Kişisel • M3U"));
+  Set<String> known=new HashSet<>();
+  for(String[] row:all)known.add(row[2]);
+  for(String[] row:personal){
+   if(!Catalog.personalTR(row[0])&&known.add(row[1]))all.add(new String[]{row[0],"Kişisel • M3U",row[1],""+all.size()});
+  }
   updatePool();
   if(fixedPlaying)active=-1;
   for(int i=0;i<fixedGroups.size();i++){
@@ -454,8 +468,8 @@ public class Main extends LydiaScreen {
  void hideTools(){strip.setVisibility(View.GONE);outputs.setVisibility(View.GONE);}
  Runnable hide=()->{if(ready&&!paused)hideTools();};
  void reveal(){if(mini.active||isInPictureInPictureMode()){hideTools();return;}outputs.setVisibility(View.VISIBLE);strip.setVisibility(View.VISIBLE);pause.invalidate();screen.invalidate();timer.removeCallbacks(hide);timer.postDelayed(hide,3000);}
- ExoPlayer newPlayer(){
-  androidx.media3.datasource.DefaultHttpDataSource.Factory http=new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(NetworkPolicy.AGENT);
+ ExoPlayer newPlayer(String url){
+  androidx.media3.datasource.DefaultHttpDataSource.Factory http=MediaInput.http(url);
   return new ExoPlayer.Builder(this).setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
    new androidx.media3.datasource.DefaultDataSource.Factory(this,http))).build();
  }
@@ -593,8 +607,8 @@ public class Main extends LydiaScreen {
  }
  void qualityMenu(){
   if(cast!=null&&cast.connected()){
-   dialog().setTitle("Oynatma").setItems(new String[]{"Bu yayını TV’ye gönder","Görüntü kalitesi"},(d,i)->{
-    if(i==0)cast.send();else resolutionMenu();
+   dialog().setTitle("Oynatma").setItems(new String[]{"Bu yayını TV’ye gönder","Telefon üzerinden aktar","Görüntü kalitesi"},(d,i)->{
+    if(i<2)cast.send(i==1);else resolutionMenu();
    }).show();
   }else resolutionMenu();
  }
@@ -662,7 +676,9 @@ public class Main extends LydiaScreen {
   MediaItem.Builder media=new MediaItem.Builder().setUri(stream);
   if(fullHdOnly())media.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
     .setTargetOffsetMs(LiveBalance.TARGET).setMinOffsetMs(LiveBalance.MIN).setMaxOffsetMs(LiveBalance.MAX).setMinPlaybackSpeed(0.99f).setMaxPlaybackSpeed(1.03f).build());
-  engine.setMediaItem(media.build());engine.prepare();engine.play();
+  if(StreamOptions.forUrl(stream).isEmpty())engine.setMediaItem(media.build());
+  else engine.setMediaSource(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(MediaInput.http(stream)).createMediaSource(media.build()));
+  engine.prepare();engine.play();
   timer.postDelayed(()->{if(token==playId&&!stopped&&!paused&&!ready&&engine.getPlaybackState()!=Player.STATE_READY)nextMatchSource();},30000);
  }
  void play(int i){
@@ -943,7 +959,7 @@ public class Main extends LydiaScreen {
    try{
     texture=new android.graphics.SurfaceTexture(false);
     surface=new Surface(texture);
-    check=newPlayer();
+    check=newPlayer(media);
     check.setVolume(0);
     check.setTrackSelectionParameters(check.getTrackSelectionParameters().buildUpon()
       .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO,true)
@@ -1186,7 +1202,7 @@ public class Main extends LydiaScreen {
      return;
     }
     if(i==3){prefs.edit().putBoolean("autoPip",!mini.enabled()).apply();mini.refresh();return;}
-    if(i==2){personal.clear();rebuildFixed();cachedStreams.clear();deleteFile("local.m3u");refresh();return;}
+    if(i==2){personal.clear();StreamOptions.install(personal);rebuildFixed();cachedStreams.clear();deleteFile("local.m3u");refresh();return;}
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     try{startActivityForResult(pick,73+i);}catch(Exception ignored){Toast.makeText(this,"Dosya yöneticisi açılamadı",0).show();}
    }).setNegativeButton("Vazgeç",null).show();
@@ -1212,14 +1228,14 @@ public class Main extends LydiaScreen {
      try{
       int total=0;
       for(String[] row:entries){
-       byte[] bytes=("#EXTINF:-1 tvg-id=\""+row[2]+"\","+row[0]+"\n"+row[1]+"\n").getBytes("UTF-8");
+       byte[] bytes=("#EXTINF:-1 tvg-id=\""+row[2]+"\","+row[0]+"\n"+(row.length>3&&!row[3].isEmpty()?"#EXTHTTP:"+row[3]+"\n":"")+row[1]+"\n").getBytes("UTF-8");
        if((total+=bytes.length)>5000000)throw new IOException();
        output.write(bytes);
       }
       file.finishWrite(output);
      }catch(Exception error){file.failWrite(output);throw error;}
     }
-    runOnUiThread(()->{personal=entries;rebuildFixed();cachedStreams.clear();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
+    runOnUiThread(()->{personal=entries;StreamOptions.install(personal);rebuildFixed();cachedStreams.clear();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
    }catch(Exception e){if(uri!=null)runOnUiThread(()->Toast.makeText(this,"Geçerli HLS, DASH veya JSON listesi bulunamadı · En çok 5 MB",1).show());}
   }).start();
  }

@@ -76,3 +76,11 @@ class TestBein(unittest.TestCase):
             return {'tree':[dict(path='sample.m3u',size=1234,type='blob')]}
         with patch.object(discovery,'api',side_effect=mock_api):
             self.assertEqual(len(discovery.search(0)),1)
+
+    def test_plain_public_media(self):
+        url="http://media.example:8080/live.m3u8"
+        self.assertEqual(list(bein.discover("#EXTINF:-1,beIN Sports 1 TR\n"+url)),[url])
+        with self.assertRaises(ValueError):
+            bein.validate("http://127.0.0.1/live.m3u8")
+        with self.assertRaises(ValueError):
+            bein.validate("http://user:pass@media.example/live.m3u8")

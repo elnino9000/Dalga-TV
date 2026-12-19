@@ -21,7 +21,7 @@ final class TRProbe implements Player.Listener {
     output=androidx.media3.exoplayer.video.PlaceholderSurface.newInstance(host,false);
     test=new ExoPlayer.Builder(host.getApplicationContext())
       .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-       new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(NetworkPolicy.AGENT)
+       MediaInput.http(url)
         .setConnectTimeoutMs(4000).setReadTimeoutMs(5500)))
       .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
         .setBufferDurationsMs(1500,3500,650,1000).build()).build();

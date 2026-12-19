@@ -4,6 +4,11 @@ import java.util.Locale;
 import java.text.Normalizer;
 
 final class TeamNames {
+ static String squad(String name){
+  String s=name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9]+"," ").trim();
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^| )(u ?[0-9]{2}|ii|iii|b|reserves|women|w|ladies|kadin|kadın)(?: |$)").matcher(s);
+  return m.find()?m.group(1).replace(" ",""):"";
+ }
  static String key(String input){
   String s=Normalizer.normalize(input.toLowerCase(Locale.ROOT),Normalizer.Form.NFKC)
      .replace("ß","ss").replace("æ","ae").replace("œ","oe").replace('ø','o').replace('ł','l')

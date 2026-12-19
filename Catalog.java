@@ -40,6 +40,10 @@ final class Catalog {
   Source(String key,boolean event,String format,int height){this.height=height;this.key=key;this.event=event;this.format=format;}
   String title(int i){return TR1+" · "+(char)('A'+i)+(event?" (Maç yayını)":" (7/24)");}
  }
+ static boolean personalTR(String label){
+   String name=Feeds.norm(label).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
+   return name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))");
+ }
  static List<Source> sources(JSONObject rules,List<String[]> local){
   Map<String,Source> groups=new LinkedHashMap<>();
   Set<String> paths=new HashSet<>();
@@ -56,8 +60,7 @@ final class Catalog {
    add(groups,paths,key,url,r.optInt("height"),r.optBoolean("matchOnly"),r.optString("transport",url.startsWith("https:")?"HTTPS":"HTTP"));
   }
   for(String[] row:local){
-   String name=Feeds.norm(row[0]).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
-   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))add(groups,paths,domain(row[1]),row[1],1080,false,"HTTPS");
+   if(!NetworkPolicy.media(row[1]).isEmpty()&&personalTR(row[0]))add(groups,paths,domain(row[1]),row[1],1080,false,row[1].startsWith("https:")?"HTTPS":"HTTP");
   }
   return new ArrayList<>(groups.values());
  }

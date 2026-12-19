@@ -1,12 +1,14 @@
-# Lydia Live 6.0
+# Lydia Live 6.1
 
 ## Telefon ve TV
 
 Oynatıcıya dokununca sağ üstte küçük pencere ve uygun cihazlarda Google Cast simgesi görünür. Desteklenen telefonlarda ana ekrana dönünce küçük pencere otomatik açılır. Listeler menüsünden otomatik geçiş kapatılabilir. Arka plan kontrolleri için aynı menüde bildirim ayarları bulunur. Medya oturumu bildirimleri Android 13 bildirim izninden muaftır.
 
-Cast için iki cihazı aynı ağa bağlayın. Oynayan HTTPS yayını sırasında Cast simgesinden TV’yi seçin. Bağlantı kurulduğunda yeni bir yayın göndermek için kalite düğmesinden “Bu yayını TV’ye gönder” seçeneğini kullanın. Alıcı akışı doğrudan açar. Bağlantı alıcıyla paylaşılır. Alıcının erişimine, CORS ayarlarına ve desteklediği biçimlere göre sonuç değişebilir. Alıcının otomatik kalite seçimi telefondan bağımsızdır.
+Cast için iki cihazı aynı Wi-Fi ağına bağlayın. Oynatıcıdaki Cast simgesinden TV’yi seçin. Doğrudan gönderim başarısız olursa uygulama telefon üzerinden aktarımı dener. Bağlantı sonrasında kalite menüsünden “Telefon üzerinden aktar” seçilebilir. Bu özellik aynı yerel ağda özel IPv4 adresi olan bir alıcı gerektirir. Telefon açık ve bağlı kalmalıdır. Telefon alıcıya şifresiz yerel HTTP ile gönderir. Yalnızca seçilen alıcının IP adresinden oturuma özel bağlantılar kabul edilir. Korumalı içerikler, cihaz kısıtlamaları ve ağ yalıtımı aktarımı engelleyebilir.
 
-Kanal JSON ve M3U içe aktarmada standart HTTP adresleri için HTTPS denenir. Önceden izin verilen doğrudan spor kaynağı korunur. TLS desteklemeyen adresler çalışmayabilir. GitHub yedek API istekleri arasında en az iki dakika vardır. Bellekteki geçerli rapor en fazla on dakika kullanılır. Takım adları için kısaltma, harf çevrimi ve uzun adlarda tek komşu harf değişimi denetlenir. assets/leagues.txt içindeki gömülü liglere GitHub listesinden yeni yollar eklenebilir.
+Kişisel M3U ve kanal JSON dosyalarında HTTP ve HTTPS adresleri desteklenir. Şifresiz HTTP trafiği okunabilir ve değiştirilebilir. Güvenilir listeleri kullanın. Kişisel M3U için EXTHTTP, EXTVLCOPT, Kodi stream_headers ve dikey çizgiyle eklenen User-Agent, Referer ve Origin bilgileri okunur. Kişisel çerez ve yetkilendirme başlıkları içe aktarılmaz. Kişisel kaynaklar cihazda tutulur.
+
+Ayarlar ve yedek dosyalar GitHub Raw ve jsDelivr üzerinden HTTPS ile alınır. Android uygulaması GitHub REST API çağrısı yapmaz. Sunucu görevlerinin ayrı kotaları vardır. Önceki katalog ve kısa süreli maç önbelleği korunur. assets/teams.json telefon ve sunucuda ortak kullanılır. Canlı maçtaki alternatif takım isimleri o maç için birleştirilir. Karşılaştırma takım ve yaş kategorisini dikkate alır. Geçerli yeni lig yolları canlı veriden alınarak arşive eklenir. Önceki lig kapsamı korunur.
 
 ## Kullanım
 
@@ -68,7 +70,7 @@ Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçü
 
 ## Maç kalitesi
 
-32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android ağ ayarları yalnızca edge01.cdn.omxx.net, 31.43.191.68, 31.43.191.140, 31.43.191.154 ve 109.205.187.47 için HTTP izni verir. Kaynak çalışmazsa sıradaki seçenek denenir.
+32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android yayınlar için HTTP kullanımına izin verir. Kaynak çalışmazsa sıradaki seçenek denenir.
 
 ## Kanal listesi
 
@@ -85,7 +87,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v6.0 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v6.1 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.

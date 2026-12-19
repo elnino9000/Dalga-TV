@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from urllib.request import build_opener, Request, HTTPRedirectHandler
-from xml.etree import ElementTree
 if __package__:
     from .check import safe, normalize
 else:
@@ -18,12 +17,11 @@ else:
 CATALOGS = ('https://iptv-org.github.io/iptv/countries/tr.m3u',
             'https://iptv-org.github.io/iptv/categories/sports.m3u',
             'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8')
-HTTP = {e.text for e in ElementTree.parse('res/xml/network_security_config.xml').iter('domain')}
 
 
 def validate(url):
     p = urlsplit(url)
-    if p.scheme == 'http' and p.hostname in HTTP and p.port in (None,80,8008) and p.username is None:
+    if p.scheme == 'http' and p.hostname and p.port in (None,80,8000,8008,8080,8888) and p.username is None:
         safe('https://' + p.hostname)
     else:
         safe(url)
@@ -61,7 +59,7 @@ def discover(text):
             region = ident or country or '🇹🇷' in title or (group and re.search(r'(?i)\b(tr|turkey|türkiye|turkiye)\b',group[1]))
             if not re.fullmatch(r'(?:(?:tr|turk|turkey|turkiye)beinsports1|beinsports1(?:tr|turk|turkey|turkiye))',name) and not (region and name=='beinsports1'):
                 continue
-            if re.fullmatch(r'https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'(?i)/live/[^/]+/[^/]+/|/(?:auth|token|private|password)/|/\.\./|/[^/]+/[^/]+/\d+\.m3u8$|[a-z0-9_-]{48,}',line):
+            if re.fullmatch(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'(?i)/live/[^/]+/[^/]+/|/(?:auth|token|private|password)/|/\.\./|/[^/]+/[^/]+/\d+\.m3u8$|[a-z0-9_-]{48,}',line):
                 yield line
 
 

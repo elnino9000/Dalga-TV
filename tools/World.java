@@ -18,6 +18,7 @@ public class World {
   }));
  }
  static void run()throws Exception{
+  TeamIndex.install(Files.readString(Paths.get("assets/teams.json")));
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
@@ -128,6 +129,7 @@ public class World {
      m.stations.putIfAbsent(station+" · Turkey","");
    }
    JSONObject row=new JSONObject().put("sport",m.sport).put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
+   row.put("homeNames",new JSONArray(m.left)).put("awayNames",new JSONArray(m.right));
    row.put("evidence",new JSONArray(m.evidence));
    row.put("airIds",new JSONObject(m.airIds));
    row.put("routes",new JSONObject(m.routes));
@@ -149,7 +151,7 @@ public class World {
    }
    // Check direct matches through the same live segment probe as playlist entries.
    Feeds.sportOptions(m,corrections).forEach((label,link)->{
-    if(link.startsWith("https://"))candidates.putIfAbsent(link,label.substring(label.indexOf(" · ")+3));
+    if(Feeds.validSport(link))candidates.putIfAbsent(link,label.substring(label.indexOf(" · ")+3));
    });
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
@@ -157,6 +159,14 @@ public class World {
   }
   if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
   System.out.println("Total players "+web+" · Directory "+directory.urls.size());
+  SortedSet<String> discovered=new TreeSet<>();
+  for(Feeds.Match game:matches)if(NetworkPolicy.validPath(game.path))discovered.add(game.path);
+  for(String path:paths)if(NetworkPolicy.validPath(path))discovered.add(path);
+  discovered.removeAll(leagues);
+  if(!discovered.isEmpty()&&leagues.size()<3000){
+   leagues.addAll(discovered.stream().limit(3000-leagues.size()).collect(java.util.stream.Collectors.toList()));
+   Files.write(Paths.get("assets/leagues.txt"),leagues);
+  }
   Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("matches",output).toString().getBytes("UTF-8"));
  }
  public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}

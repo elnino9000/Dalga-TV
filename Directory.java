@@ -52,7 +52,7 @@ final class Directory {
  void add(String label,String iso,String id,String url){
   try{
    URI u=URI.create(url);String host=u.getHost();
-   if((!"https".equals(u.getScheme())&&!Feeds.validSport(url))||host==null||u.getUserInfo()!=null||u.getPort()>0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
+   if((!"https".equals(u.getScheme())&&!"http".equals(u.getScheme()))||host==null||u.getUserInfo()!=null||u.getPort()>65535||u.getPort()==0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
    urls.add(url);
    Entry row=new Entry(label,iso,url);row.height=heights.getOrDefault(url,0);
    if(VERSUS.matcher(label).find()&&events.stream().noneMatch(e->url.equals(e.url)&&label.equals(e.label)))events.add(row);

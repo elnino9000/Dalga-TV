@@ -4,15 +4,39 @@ import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
-  check(NetworkPolicy.media("http://tv.example:80/main.m3u8?a=1").equals("https://tv.example/main.m3u8?a=1"));
-  check(NetworkPolicy.media("http://tv.example:81/main.m3u8").isEmpty());
+  check(TeamIndex.install(new String(Files.readAllBytes(Paths.get("assets/teams.json")),"UTF-8")));
+  check(!TeamIndex.install("{}")&&Feeds.same("Köln","Cologne"));
+  org.json.JSONObject newTeam=new org.json.JSONObject().put("Nm","North Shore United").put("NmS","North Shore").put("NmAlt","North Shore U21");
+  Set<String> shortNames=new HashSet<>();
+  TeamIndex.alternates(newTeam,shortNames);
+  check(shortNames.contains("northshore")&&!shortNames.contains("northshoreu21"));
+  String unknown="{\"Ts\":"+(System.currentTimeMillis()/1000)+",\"Stages\":[{\"Ccd\":\"england\",\"Scd\":\"new-test-cup\",\"Events\":[{\"Eps\":\"1H\",\"T1\":["+newTeam+"],\"T2\":[{\"Nm\":\"South Coast\"}]}]}]}";
+  Feeds.Match debut=Feeds.live(unknown,Collections.emptyList()).get(0);
+  check(debut.path.equals("/competitions/england/new-test-cup/")&&debut.pair("North Shore","South Coast"));
+  String testLink="http://tv.example:8081/a.m3u8";
+  List<String[]> custom=Feeds.playlist("#EXTINF:-1,Sample\n#EXTVLCOPT:http-referrer=https://ref.example/\n#EXTVLCOPT:http-user-agent=Demo/2\n"+testLink+"|Origin=https%3A%2F%2Fo.example&Cookie=private\n");
+  StreamOptions.install(custom);
+  Map<String,String> requested=StreamOptions.forUrl(testLink);
+  check(requested.size()==3&&requested.get("User-Agent").equals("Demo/2")&&requested.get("Origin").equals("https://o.example")&&requested.get("Referer").equals("https://ref.example/"));
+  check(StreamOptions.forUrl(testLink+"2").isEmpty());
+  StreamOptions.install(Feeds.playlist("#EXTINF:-1,Sample\n#EXTHTTP:"+custom.get(0)[3]+"\n"+testLink));
+  check(StreamOptions.forUrl(testLink).equals(requested));
+  List<String> registered=new ArrayList<>();
+  String hlsText=CastRelay.rewrite("#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\nchunk.m4s\n",testLink,x->{registered.add(x);return "http://receiver/"+registered.size();});
+  check(hlsText.contains("URI=\"http://receiver/1\"")&&registered.get(1).equals("http://tv.example:8081/chunk.m4s"));
+  String dashText=CastRelay.rewrite("<MPD><BaseURL>vid/</BaseURL><Period><SegmentTemplate media=\"$Number$.m4s\"/></Period></MPD>",testLink,x->{registered.add(x);return "handle";});
+  check(dashText.contains("media=\"handle\"")&&registered.contains("http://tv.example:8081/vid/$Number$.m4s"));
+  check(CastRelay.expand("https://media.example/$RepresentationID$/$Number%05d$.m4s",new String[]{"a","00004"}).endsWith("/a/00004.m4s"));
+  try{CastRelay.expand("https://media.example/$Number$",new String[]{"../bad"});throw new AssertionError();}catch(java.io.IOException ok){}
+  check(NetworkPolicy.media("http://tv.example:80/main.m3u8?a=1").equals("http://tv.example:80/main.m3u8?a=1"));
+  check(NetworkPolicy.media("http://tv.example:81/main.m3u8").contains(":81/"));
   check(NetworkPolicy.media("http://a:b@tv.example/main.m3u8").isEmpty());
   check(NetworkPolicy.media("http://edge01.cdn.omxx.net/live/a.m3u8").startsWith("http://"));
-  check(Feeds.playlist("#EXTINF:-1,Demo\nhttp://tv.example/live.mpd").get(0)[1].startsWith("https://"));
+  check(Feeds.playlist("#EXTINF:-1,Demo\nhttp://tv.example/live.mpd").get(0)[1].startsWith("http://"));
   check(NetworkPolicy.leagues(Collections.singletonList("/local/"),"/competitions/test/cup/\n/competitions/test/cup/\n/competitions/../evil/").size()==2);
-  check(NetworkPolicy.reserve(1000)&&!NetworkPolicy.reserve(119999));
-  NetworkPolicy.limit(121000,600000);
-  check(!NetworkPolicy.reserve(599999)&&NetworkPolicy.reserve(600001));
+  check(NetworkPolicy.mirror(Feeds.WORLD).endsWith("/live.json"));
+  check(NetworkPolicy.mirror("https://example.org/live.json").isEmpty());
+  check(NetworkPolicy.mirror(NetworkPolicy.ROOT+"../private.json").isEmpty());
   String validReport="{\"updated\":1000000,\"matches\":[]}";
   NetworkPolicy.remember(validReport,1000000);
   NetworkPolicy.remember("{}",1000100);

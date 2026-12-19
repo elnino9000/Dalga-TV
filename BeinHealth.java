@@ -75,7 +75,7 @@ final class BeinHealth {
    if(r.optInt("height")<1080||r.optInt("failures")>=3||r.optLong("lastOK")<=0)continue;
    JSONObject item=fixed.get(url);
    if(item==null){
-    if(!r.optBoolean("discovered")||!url.startsWith("https://"))continue;
+    if(!r.optBoolean("discovered"))continue;
     item=new JSONObject().put("url",url).put("height",r.optInt("height"))
       .put("fixedTV",true).put("region","tr").put("name","beIN Sports 1")
       .put("matchOnly",r.optBoolean("matchOnly"));
