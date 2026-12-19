@@ -26,32 +26,48 @@ final class Catalog {
   if(rows.isEmpty())throw new IllegalArgumentException();
  }
  static final String TR1="beIN Sports 1 TR";
- static List<String> fixed(JSONObject rules,List<String[]> local){
-  Map<String,String> unique=new LinkedHashMap<>();
+ static final class Source {
+  final List<String> urls=new ArrayList<>();
+  final boolean event;
+  final String key,format;
+  Source(String key,boolean event,String format){this.key=key;this.event=event;this.format=format;}
+  String title(int i){return TR1+" · "+(char)('A'+i)+(event?" (Maç yayını)":" (7/24)");}
+ }
+ static List<Source> sources(JSONObject rules,List<String[]> local){
+  Map<String,Source> groups=new LinkedHashMap<>();
+  Set<String> paths=new HashSet<>();
   JSONArray items=rules.optJSONArray("sports");
   if(items!=null)for(int i=0;i<items.length();i++){
    JSONObject r=items.optJSONObject(i);
    if(r==null||!r.optBoolean("fixedTV")||!r.optString("region","tr").equals("tr")||
       !r.optString("name").equalsIgnoreCase("beIN Sports 1")||r.optInt("height")<1080)continue;
    String url=r.optString("url");
-   if(Feeds.validSport(url))addFixed(unique,url);
+   if(!Feeds.validSport(url))continue;
+   // For hosted playlists the catalog identifies the video origin, not the file host.
+   String key=r.optString("tvSource","");
+   if(!key.matches("[a-z0-9-]{1,40}"))key=domain(url);
+   add(groups,paths,key,url,r.optBoolean("matchOnly"),r.optString("transport",url.startsWith("https:")?"HTTPS":"HTTP"));
   }
   for(String[] row:local){
    String name=Feeds.norm(row[0]).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
-   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))addFixed(unique,row[1]);
+   if(row[1].startsWith("https://")&&name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))"))add(groups,paths,domain(row[1]),row[1],false,"HTTPS");
   }
-  return new ArrayList<>(unique.values());
+  return new ArrayList<>(groups.values());
  }
- private static void addFixed(Map<String,String> urls,String url){
-  if(urls.size()>=5)return;
+ static void add(Map<String,Source> groups,Set<String> paths,String key,String url,boolean event,String format){
+  if(key.isEmpty()||!paths.add(url.split("[?#]",2)[0]))return;
+  if(!groups.containsKey(key)&&groups.size()>=5)return;
+  Source src=groups.computeIfAbsent(key,k->new Source(k,event,format));
+  if(src.urls.size()<5)src.urls.add(url);
+ }
+ static String domain(String url){
   String host=URI.create(url).getHost();
-  if(host==null)return;
-  // Treat mirrors on the same domain as one source, even with different paths.
+  if(host==null)return "";
   String[] labels=host.toLowerCase(Locale.ROOT).split("[.]");
-  if(labels.length<2)return;
+  if(labels.length<2)return "";
   int i=labels.length-2;
   if(i>0&&labels[i+1].length()==2&&labels[i].matches("com|org|net|co|gov|edu"))i--;
-  urls.putIfAbsent(String.join(".",Arrays.copyOfRange(labels,i,labels.length)),url);
+  return String.join(".",Arrays.copyOfRange(labels,i,labels.length));
  }
  static String fallback(String playlist)throws Exception{
   Map<String,JSONArray> names=new LinkedHashMap<>();

@@ -14,7 +14,9 @@
       "url": "http://edge01.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8",
       "event": "749001559",
       "height": 1080,
-      "fixedTV": true
+      "fixedTV": true,
+      "tvSource": "tr-main",
+      "transport": "HTTP"
     },
     {
       "name": "beIN Sports 2",
@@ -253,6 +255,56 @@
       "region": "us",
       "height": 1080,
       "url": "https://bein-esp-xumo.amagi.tv/playlist.m3u8"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports150fps.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-50",
+      "matchOnly": false,
+      "transport": "HTTP · 50 fps / HEVC"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1h265.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-50",
+      "matchOnly": false,
+      "transport": "HTTP · 50 fps / HEVC"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1hdturkey.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-hevc",
+      "matchOnly": false,
+      "transport": "HTTP · HEVC"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1liveduringeventsonly.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-match",
+      "matchOnly": true,
+      "transport": "HTTPS · 50 / 25 fps"
+    },
+    {
+      "name": "beIN Sports 1",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1plus.m3u8",
+      "region": "tr",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-match",
+      "matchOnly": true,
+      "transport": "HTTPS · 50 / 25 fps"
     }
   ]
 }

@@ -160,7 +160,8 @@ public class Main extends Activity {
     }else{
      card.addView(text(id==active?"▶":row.length>4?row[4]:String.format(Locale.US,"%02d",id+1),14,mint),dp(52),dp(56));
      LinearLayout col=line(true);TextView n=text(row[0],17,Color.WHITE);n.setSingleLine();n.setEllipsize(TextUtils.TruncateAt.END);
-     col.addView(n);col.addView(text(row.length>4?"Spor · 1080p+ · "+(row[2].startsWith("http:")?"HTTP":"HTTPS"):row[1],12,gray));flex(card,col,62);
+     if(row.length>4){n.setTextSize(15);n.setSingleLine(false);n.setMaxLines(2);}
+     col.addView(n);col.addView(text(row.length>4?row[5]:row[1],12,gray));flex(card,col,62);
      TextView fav=text(prefs.getBoolean(favoriteKey(id),false)?"★":"☆",25,mint);fav.setGravity(Gravity.CENTER);
      if(!tv)fav.setOnClickListener(v->launchRow(i,true));card.addView(fav,dp(56),dp(56));
     }
@@ -224,9 +225,9 @@ public class Main extends Activity {
  Map<String,List<String>> backups=new HashMap<>();
  String catalogStatus="Liste indiriliyor…";
  JSONObject tvRules=new JSONObject();
- List<String> fixedUrls=new ArrayList<>();
+ List<Catalog.Source> fixedGroups=new ArrayList<>();
  boolean fixedPlaying;
- String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[4]:"fav"+id;}
+ String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[6]:"fav"+id;}
  void loadFixed(){
   try{tvRules=new JSONObject(prefs.getString("tvRules","{}"));rebuildFixed();}catch(Exception ignored){}
   new Thread(()->{
@@ -240,12 +241,12 @@ public class Main extends Activity {
  }
  void rebuildFixed(){
   all.removeIf(row->row.length>4);
-  fixedUrls=Catalog.fixed(tvRules,personal);
+  fixedGroups=Catalog.sources(tvRules,personal);
   if(fixedPlaying)active=-1;
-  for(int i=0;i<fixedUrls.size();i++){
-   String letter=String.valueOf((char)('A'+i)),url=fixedUrls.get(i);
-   if(fixedPlaying&&url.equals(playing))active=all.size();
-   all.add(new String[]{Catalog.TR1+" · "+letter,"Spor",url,""+all.size(),letter});
+  for(int i=0;i<fixedGroups.size();i++){
+   Catalog.Source src=fixedGroups.get(i);
+   if(fixedPlaying&&src.urls.contains(playing))active=all.size();
+   all.add(new String[]{src.title(i),"Spor",src.urls.get(0),""+all.size(),String.valueOf((char)('A'+i)),"1080p+ · "+src.format,src.key});
   }
  }
  boolean fullHdOnly(){return fixedPlaying||selectedGame!=null;}
@@ -376,12 +377,12 @@ public class Main extends Activity {
  void setupPlayer(){
 
   aspect=prefs.getInt("aspect",0);video=new ScreenVideo();player.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-  again=button("▶  İlk kanalı aç",v->{if(playing==null)play(fixedUrls.isEmpty()?0:all.size()-fixedUrls.size());else start();});
+  again=button("▶  İlk kanalı aç",v->{if(playing==null)play(fixedGroups.isEmpty()?0:all.size()-fixedGroups.size());else start();});
   player.addView(again,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
   strip=line(false);
   strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00000000,0x78000000,0xb8000000}));
   pause=new Icon("pause","Duraklat veya oynat",v->{
-   if(stopped){if(playing==null)play(fixedUrls.isEmpty()?0:all.size()-fixedUrls.size());else start();return;}
+   if(stopped){if(playing==null)play(fixedGroups.isEmpty()?0:all.size()-fixedGroups.size());else start();return;}
    if(!ready)return;
    if(paused){engine.play();paused=false;}else{engine.pause();paused=true;}
    reveal();
@@ -543,8 +544,12 @@ public class Main extends Activity {
   fixedPlaying=all.get(i).length>4;
   if(fixedPlaying){
    automatic=true;
-   for(int j=0;j<fixedUrls.size();j++)if(!playing.equals(fixedUrls.get(j)))
-    matchQueue.add(new String[]{Catalog.TR1+" · "+(char)('A'+j),fixedUrls.get(j)});
+   int chosen=i-(all.size()-fixedGroups.size());
+   for(int offset=0;offset<fixedGroups.size();offset++){
+    int j=(chosen+offset)%fixedGroups.size();
+    Catalog.Source src=fixedGroups.get(j);
+    for(String url:src.urls)if(!playing.equals(url))matchQueue.add(new String[]{src.title(j),url});
+   }
   }else for(String url:backups.getOrDefault(playing,Collections.emptyList()))if(!playing.equals(url))matchQueue.add(new String[]{label,url});
   start();
  }
@@ -960,7 +965,10 @@ public class Main extends Activity {
   if(selectedGame!=null)info.setText("Kaynaklar yanıt vermedi · Yenile veya başka bir kaynak seç");
  }
  void playSource(String name,String url){
-  if(fixedPlaying)active=fixedUrls.contains(url)?all.size()-fixedUrls.size()+fixedUrls.indexOf(url):-1;
+  if(fixedPlaying){
+   active=-1;
+   for(int i=0;i<fixedGroups.size();i++)if(fixedGroups.get(i).urls.contains(url))active=all.size()-fixedGroups.size()+i;
+  }
   if(selectedGame!=null)active=-1;label=name;playing=url;start();
  }
  void enrich(List<Feeds.Match> rows,int ticket,boolean complete){
