@@ -1,18 +1,18 @@
 {
-  "updated": 1797711536,
+  "updated": 1797715770,
   "sources": [
     {
       "height": 1080,
       "fps": 30,
       "samples": [
-        "dfd6801505072f56c9e1d870",
-        "3f027a7e463619bd4cfed09e"
+        "cb3f1ea4d0a764e9bfdb6785",
+        "3dfd9673fd2197fe822f17de"
       ],
       "transport": "HTTP",
-      "score": 37,
-      "lastOK": 1797708167,
-      "checked": 1797711536,
-      "failures": 2,
+      "score": 84,
+      "lastOK": 1797715770,
+      "checked": 1797715770,
+      "failures": 0,
       "url": "http://edge01.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8",
       "discovered": false,
       "matchOnly": false,
@@ -22,13 +22,13 @@
       "height": 1080,
       "fps": 25,
       "samples": [
-        "10ab284d2bd1394cdb39cb38",
-        "944210aadb75b5cb22115e24"
+        "9baa9afebab4265c0e6e2fe9",
+        "86882b01c40ecfd64a743b4c"
       ],
       "transport": "HTTP",
       "score": 87,
-      "lastOK": 1797711536,
-      "checked": 1797711536,
+      "lastOK": 1797715770,
+      "checked": 1797715770,
       "failures": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports150fps.m3u8",
       "discovered": false,
@@ -39,21 +39,21 @@
       "height": 1080,
       "fps": 50,
       "samples": [
-        "675405a8d86372d9745ddd28",
-        "d539e7b649fec1de6371968d"
+        "ac3a2ef1444842aff819b22f",
+        "84cd99c6348ffc7b20a1f15c"
       ],
       "transport": "HTTP",
-      "score": 67,
-      "lastOK": 1797710873,
-      "checked": 1797711536,
-      "failures": 1,
+      "score": 92,
+      "lastOK": 1797715770,
+      "checked": 1797715770,
+      "failures": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1720pfeed.m3u8",
       "discovered": false,
       "matchOnly": true,
       "group": "tr-ee95b02ec547b9f99a149496"
     },
     {
-      "checked": 1797711536,
+      "checked": 1797715770,
       "failures": 3,
       "score": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1h265.m3u8",
@@ -68,17 +68,17 @@
         "100e965924003aeddb6fee49"
       ],
       "transport": "HTTP",
-      "score": 44,
+      "score": 19,
       "lastOK": 1797708167,
-      "checked": 1797711536,
-      "failures": 2,
+      "checked": 1797715770,
+      "failures": 3,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1hd.m3u8",
       "discovered": false,
       "matchOnly": false,
       "group": "tr-25e7016e9280688c79d09da6"
     },
     {
-      "checked": 1797711536,
+      "checked": 1797715770,
       "failures": 3,
       "score": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1hdturkey.m3u8",
@@ -86,7 +86,7 @@
       "matchOnly": false
     },
     {
-      "checked": 1797711536,
+      "checked": 1797715770,
       "failures": 3,
       "score": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1liveduringeventsonly.m3u8",
@@ -94,7 +94,7 @@
       "matchOnly": true
     },
     {
-      "checked": 1797711536,
+      "checked": 1797715770,
       "failures": 3,
       "score": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1plus.m3u8",
@@ -105,13 +105,13 @@
       "height": 1080,
       "fps": 25,
       "samples": [
-        "10ab284d2bd1394cdb39cb38",
-        "944210aadb75b5cb22115e24"
+        "86882b01c40ecfd64a743b4c",
+        "48e773e9b43d963557fc28ba"
       ],
       "transport": "HTTP",
-      "score": 87,
-      "lastOK": 1797711536,
-      "checked": 1797711536,
+      "score": 86,
+      "lastOK": 1797715770,
+      "checked": 1797715770,
       "failures": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeedkutu.m3u8",
       "discovered": false,
@@ -119,7 +119,7 @@
       "group": "tr-eb3dff5a45523bd83bef77e8"
     },
     {
-      "checked": 1797711536,
+      "checked": 1797715770,
       "failures": 3,
       "score": 0,
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeeduydu.m3u8",
