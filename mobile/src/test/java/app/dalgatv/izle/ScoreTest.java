@@ -28,7 +28,7 @@ public class ScoreTest {
  }
  @Test public void automaticFallbackRefresh()throws Exception{
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
-   Main a=activity.setup().get();a.quiet();
+   Main a=activity.setup().get();a.quiet();a.prefs.edit().putBoolean("onlyStreams",false).apply();
    java.util.concurrent.atomic.AtomicInteger clock=new java.util.concurrent.atomic.AtomicInteger(30);
    a.scoreReader=url->{
     if(!Scout.FLASH.equals(url))throw new java.io.IOException();
@@ -44,11 +44,59 @@ public class ScoreTest {
    assertEquals("1 : 0",a.fixtures.get(0).score);assertEquals("32'",a.fixtures.get(0).time);
   }
  }
+ @Test public void heavyCatalogueNeverRunsOnUiThread()throws Exception{
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.stopScores();a.quiet();
+   a.applyScores(sample(0,319,34));
+   assertTrue(a.shown.isEmpty());assertEquals(320,a.fixtures.size());
+   java.util.concurrent.CountDownLatch started=new java.util.concurrent.CountDownLatch(1);
+   java.util.concurrent.CountDownLatch release=new java.util.concurrent.CountDownLatch(1);
+   a.candidatePool.execute(()->{
+    started.countDown();
+    try{release.await(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException stop){Thread.currentThread().interrupt();}
+   });
+   Feeds.Match match=a.fixtures.get(0);
+   match.checked.put("Test","https://video.example/test.m3u8");
+   a.browsing=true;a.refresh();
+   assertTrue(started.await(5,java.util.concurrent.TimeUnit.SECONDS));
+   try{
+    assertTrue(a.matching);assertTrue(a.candidates(match).isEmpty());
+    a.prefs.edit().putBoolean("onlyStreams",false).apply();
+    a.search.setText("Home 319");assertEquals(1,a.shown.size());
+    a.search.setText("");assertEquals(320,a.shown.size());
+    a.quiet();
+   }finally{release.countDown();}
+  }
+ }
+ @Test public void verifiedStreamRevealsRow()throws Exception{
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.stopScores();a.quiet();
+   a.applyScores(sample(0,3,30));
+   Feeds.Match game=a.fixtures.get(1);
+   String url="https://example.org/live.m3u8";
+   game.checked.put("Example",url);
+   a.browsing=true;a.refresh();
+   assertTrue(a.shown.isEmpty());
+   a.candidatePool.submit(()->{}).get(5,java.util.concurrent.TimeUnit.SECONDS);
+   org.robolectric.shadows.ShadowLooper loop=org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper());
+   loop.idle();
+   assertTrue(a.candidates(game).containsValue(url));
+   assertTrue(a.shown.isEmpty());
+   a.heights.put(url,720);a.gate.sampled(url,720);
+   loop.idleFor(100,java.util.concurrent.TimeUnit.MILLISECONDS);
+   assertEquals(1,a.shown.size());
+   assertEquals("1",a.shown.get(0)[3]);
+   a.gate.passed.clear();a.refreshList();
+   assertTrue(a.shown.isEmpty());
+  }
+ }
  @Test public void noStreamScrollAndQuality(){
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
    Main a=activity.setup().get();a.stopScores();a.quiet();
    assertNotNull(a.cast);assertNotNull(a.engine);
-   assertFalse(a.onlyStreams());
+   assertTrue(a.onlyStreams());
+   a.applyScores(sample(0,39,39));assertTrue(a.shown.isEmpty());
+   a.prefs.edit().putBoolean("onlyStreams",false).apply();
    a.applyScores(sample(0,39,39));assertEquals(40,a.shown.size());
    layout(a);a.list.setSelectionFromTop(13,-25);layout(a);
    int pos=a.list.getFirstVisiblePosition();
@@ -71,7 +119,7 @@ public class ScoreTest {
    for(int h:new int[]{720,1080}){
     String url="https://example.org/"+h+".m3u8";
     game.checked.put("▶ "+h+"p",url);
-    a.heights.put(url,h);a.gate.sampled(url,h);a.cachedStreams.clear();a.refresh();
+    a.heights.put(url,h);a.gate.sampled(url,h);a.cachedStreams.put(game,new LinkedHashMap<>(game.checked));a.refresh();
     assertEquals(1,a.shown.size());
     assertEquals(url,a.direct(game).values().iterator().next());
    }

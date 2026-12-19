@@ -466,8 +466,9 @@ class Feeds {
   }
   return result;
  }
+ static final java.util.regex.Pattern PLAYER_LINK=java.util.regex.Pattern.compile("https://livetv[.]sx/webplayer[0-9]*[.]php[?]t=(ifr|alieztv|tvope)&[A-Za-z0-9_=&.-]+");
  static boolean supported(String link){
-  return link.matches("https://livetv[.]sx/webplayer[0-9]*[.]php[?]t=(ifr|alieztv|tvope)&[A-Za-z0-9_=&.-]+");
+  return PLAYER_LINK.matcher(link).matches();
  }
  static boolean playerRedirect(String original,String redirect){
   if(!original.startsWith("https://emb.apl")||!playerPage(original))return false;
