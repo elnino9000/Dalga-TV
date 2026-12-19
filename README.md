@@ -1,6 +1,10 @@
-# Lydia Live 3.4
+# Lydia Live 3.5
 
-Android 8 ve üzeri için canlı futbol ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
+Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
+
+## Canlı Spor
+
+Futbol rehberlerine ek olarak iki genel spor dizinindeki canlı etkinlikler taranır. Aynı karşılaşma farklı dillerde listelendiğinde etkinlik numarasıyla birleştirilir. Takımsız turnuva ve yarışlar etkinlik adıyla aranabilir. Futbol dışı branşların kapsamı genel dizinlerdeki yayınlara bağlıdır. Cihaz dört oynatıcı adresini paralel çözebilir. Kartlarda cihazın desteklediği görüntü katmanları arasında saptanan en yüksek çözünürlük tercih edilir. Gerçek oynatma kalitesi bağlantıya göre değişebilir.
 
 ## TCL Google TV
 
@@ -25,7 +29,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v3.4 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v3.5 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
@@ -40,7 +44,7 @@ Başlama zamanları UTC olarak karşılaştırılır. Saat bilgisi olan iki kar�
 
 ## Her yenilemede arama
 
-Canlı Maçlar açıldığında ve Yenile seçildiğinde cihaz önce canlı maçları yeniden sorgular. Ardından etkinlik sayfalarını, bölgesel rehberleri ve M3U listelerini tekrar ister. Değişmeyen kataloglar sunucu onayıyla yeniden kullanılabilir. Her 90 saniyede bir, önceki tarama bittiyse yeni tarama başlar. Otomatik taramalar mobil veri kullanır. Eski GitHub sonuçları tek başına maçı listeye ekleyemez. İki takımın adıyla yayımlanan HLS girişleri kanal kimliği olmadan da eşleştirilebilir. Bu eşleşme, görüntünün açıldığını veya sahada doğru maçın olduğunu garanti etmez.
+Canlı Spor açıldığında ve Yenile seçildiğinde cihaz önce canlı maçları yeniden sorgular. Ardından etkinlik sayfalarını, bölgesel rehberleri ve M3U listelerini tekrar ister. Değişmeyen kataloglar sunucu onayıyla yeniden kullanılabilir. Her 90 saniyede bir, önceki tarama bittiyse yeni tarama başlar. Otomatik taramalar mobil veri kullanır. İki canlı spor dizinine de erişilemediğinde, en fazla 10 dakikalık sunucu kaydından yalnızca oynatıcı adresi eşleşen etkinlikler denenir. İlk görüntü karesi yine gereklidir. İki takımın adıyla yayımlanan HLS girişleri kanal kimliği olmadan da eşleştirilebilir. Bu eşleşme, görüntünün açıldığını veya sahada doğru maçın olduğunu garanti etmez.
 
 ## Lig sayfaları ve TV programları
 
@@ -48,7 +52,7 @@ Uygulama genel takvimde görünmeyen canlı karşılaşmalar için ülke ve lig 
 
 ## Dünya maç listesi
 
-Telefonun taramasına ek olarak GitHub Actions her 10 dakikada bir canlı futbol listesini oluşturmak üzere zamanlanır. Çalıştırma gecikebilir. 25 dakikadan eski ve üç saatten yeni kayıtlar yalnızca ayrı bir canlı kaynaktan iki takım ve başlama saati doğrulandığında kullanılır. Aynı maçın farklı ülkelerde görünen kanal bilgileri ortak etkinlik kimliği veya başlama saati ile iki takım eşleştiğinde birleştirilir.
+Telefonun taramasına ek olarak GitHub Actions her 10 dakikada bir canlı spor listesini oluşturmak üzere zamanlanır. Çalıştırma gecikebilir. 25 dakikadan eski ve üç saatten yeni kayıtlar yalnızca ayrı bir canlı kaynaktan iki takım ve başlama saati doğrulandığında kullanılır. Aynı maçın farklı ülkelerde görünen kanal bilgileri ortak etkinlik kimliği veya başlama saati ile iki takım eşleştiğinde birleştirilir.
 
 
 [Kaynak ayarları](assets/sources.json) bağlantıları değiştiğinde APK güncellemeden düzenlenebilir. Ek rehberler İspanya, Meksika, Kolombiya, Şili, Peru, Danimarka, İsveç, Norveç, Arjantin, Uruguay, Paraguay, Ekvador, Venezuela, Bolivya, Kosta Rika, Almanya, Portekiz, İrlanda, ABD ve Birleşik Krallık için kanal eşleştirmesini destekler. Bunlar ülke filtresi oluşturmaz. Yalnızca maç eşleşmesi olan kanallar gösterilir. Bir yayıncı adı tek başına oynatma seçeneği oluşturmaz.

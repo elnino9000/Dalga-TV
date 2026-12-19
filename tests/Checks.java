@@ -138,6 +138,22 @@ class Checks {
   check(Scout.air(Arrays.asList(trGame),slots,1797613201000L)==1);
   check(Feeds.sportOptions(trGame,sports).size()==1);
   check(!Feeds.localStation("NOW · UK")&&!Feeds.localStation("NOW")&&Feeds.localStation("TRT SPOR · Turkey"));
+  String rink="<table><tr><td><img alt='Ice Hockey. NHL' src='/icons/nhl.gif'></td><td><a class='live' href='/enx/eventinfo/752_city_club/'>Buffalo – Montreal</a><img src='/live.gif'><span class=evdesc>01:00 (NHL)</span></td></tr></table>";
+  List<Feeds.Match> multi=new ArrayList<>();
+  Feeds.allSports(multi,rink+rink+rink.replace("752_","801_").replace("/live.gif","/later.gif"));
+  check(multi.size()==1&&multi.get(0).sport.equals("Buz hokeyi")&&multi.get(0).multi);
+  Feeds.allSports(multi,rink.replace("752_","753_").replace("Ice Hockey. NHL","Basketball. NBA"));
+  check(multi.size()==2&&multi.get(1).sport.equals("Basketbol"));
+  Feeds.allSports(multi,rink.replace("752_","754_").replace("Ice Hockey. NHL","MMA").replace("Buffalo – Montreal","ONE Championship"));
+  check(multi.size()==3&&multi.get(2).name().equals("ONE Championship"));
+  String ice="/webplayer2.php?t=tvope&c=111&lang=en&eid=752&lid=9&ci=2&si=2";
+  Feeds.players(multi.get(0),"<a href='"+ice+"'></a><a href='"+ice.replace("752","753").replace("lid=9","lid=8")+"'></a>");
+  check(multi.get(0).web.size()==1&&multi.get(0).web.containsValue(Feeds.LIVE+ice));
+  String saved="{updated:1000000,matches:[{sport:'Buz hokeyi',league:'NHL',home:'Buffalo',away:'Montreal',id:'752',stations:[],evidence:['LiveTV'],players:{one:'"+Feeds.LIVE+ice+"'},routes:{'"+Feeds.LIVE+ice+"':'https://emb.tvp77.xyz/p2p/?id=111'}}]}";
+  List<Feeds.Match> restored=new ArrayList<>();
+  Feeds.sportsBackup(restored,saved,1600001L);check(restored.isEmpty());
+  Feeds.sportsBackup(restored,saved,1100000L);Feeds.sportsBackup(restored,saved,1100000L);
+  check(restored.size()==1&&restored.get(0).sport.equals("Buz hokeyi")&&restored.get(0).routes.size()==1);
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

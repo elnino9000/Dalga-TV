@@ -27,6 +27,7 @@ public class World {
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
   Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
+  Future<String> sports=fetch(Feeds.SPORTS),nowPage=fetch(Feeds.NOW);
   Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
   for(String url:scout.catalogs)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
@@ -44,6 +45,7 @@ public class World {
   Set<String> paths=Scout.competitionPaths(matches,leagues,schedule.get(),day.get(),yesterday.get());
   for(String path:paths)fetch(Feeds.TV+path);
   for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
+  Feeds.allSports(matches,sports.get());Feeds.allSports(matches,nowPage.get());
   Path air=Paths.get("out/air.json");
   if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));
   for(Feeds.Match m:matches){
@@ -77,7 +79,7 @@ public class World {
     boolean kickoff=m.start>0&&p.start==m.start&&p.pair(m.home,m.away);
     if(identity||kickoff)for(String n:p.stations.keySet())m.stations.putIfAbsent(n,"");
    }
-   JSONObject row=new JSONObject().put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
+   JSONObject row=new JSONObject().put("sport",m.sport).put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
    row.put("evidence",new JSONArray(m.evidence));
    row.put("routes",new JSONObject(m.routes));
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));

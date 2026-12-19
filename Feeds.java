@@ -16,7 +16,8 @@ class Feeds {
   String report(){return evidence.isEmpty()?"Canlı etkinlik":String.join(" · ",evidence);}
   boolean scheduled;
   long start;
-  String eventId="",competition="";
+  String eventId="",competition="",sport="Futbol";
+  boolean multi;
   Set<String> left=new LinkedHashSet<>(),right=new LinkedHashSet<>();
   void alias(String a,String b){left.add(norm(a));right.add(norm(b));}
   boolean pair(String a,String b){return (same(home,a)||left.contains(norm(a)))&&(same(away,b)||right.contains(norm(b)));}
@@ -29,7 +30,7 @@ class Feeds {
    return mentions(left,home,title)&&mentions(right,away,title);
   }
   Match copy(){
-   Match m=new Match();m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
+   Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
    m.evidence.addAll(evidence);m.routes.putAll(routes);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   Map<String,String> routes=new LinkedHashMap<>();
@@ -47,10 +48,22 @@ class Feeds {
    for(String k:labels)ordered.put(k,web.get(k));
    return ordered;
   }
-  String name(){return home+" - "+away;}
+  String name(){return away.isEmpty()?home:home+" - "+away;}
  }
  static final Set<String> TR_TEAMS=new HashSet<>(Arrays.asList(("turkiye turkey fenerbahce galatasaray besiktas trabzonspor basaksehir samsunspor goztepe kasimpasa amedsportif bursaspor umraniyespor alanyaspor antalyaspor kayserispor konyaspor rizespor gaziantep eyupspor kocaelispor genclerbirligi sivasspor bodrumspor fatihkaragumruk istanbulspor").split(" ")));
  static final String WORLD="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/live.json";
+ static void sportsBackup(List<Match> games,String raw,long now)throws Exception{
+  long age=now-new JSONObject(raw).getLong("updated");
+  if(age< -120000||age>600000)return;
+  List<Match> backup=new ArrayList<>();
+  world(backup,raw,now);
+  for(Match item:backup){
+   if(item.eventId.isEmpty()||!item.evidence.contains("LiveTV")||item.routes.isEmpty())continue;
+   boolean found=false;
+   for(Match current:games)if(current.eventId.equals(item.eventId)||current.sport.equals(item.sport)&&current.pair(item.home,item.away)){found=true;break;}
+   if(!found)games.add(item);
+  }
+ }
  static int attach(List<Match> games,String raw,long now)throws Exception{
   return world(new ArrayList<>(games),raw,now,true);
  }
@@ -71,12 +84,12 @@ class Feeds {
    if(start>0&&(now-start>14400000||start-now>300000))continue;
    Match m=null;
    for(Match old:games)if(!id.isEmpty()&&id.equals(old.eventId)){m=old;break;}
-   if(m==null)m=lookup(games,home,away,"",start);
+   if(m==null&&row.optString("sport","Futbol").equals("Futbol"))m=lookup(games,home,away,"",start);
    if(linksOnly&&m==null)continue;
    if(stale&&(m==null||m.scheduled||m.start==0||start==0||Math.abs(m.start-start)>300000||!m.pair(home,away)))continue;
    if(m==null){
     m=new Match();m.home=home;m.away=away;m.league=row.optString("league");m.country=row.optString("country");
-    m.time="CANLI";m.start=start;games.add(m);
+    m.sport=row.optString("sport","Futbol");m.time="CANLI";m.start=start;games.add(m);
    }
    if(!m.eventId.isEmpty()&&!id.isEmpty()&&!m.eventId.equals(id))continue;
    if(m.start==0)m.start=start;
@@ -213,6 +226,7 @@ class Feeds {
  static Match lookup(List<Match> games,String home,String away,String path,long start){
   Match candidate=null;int hits=0;
   for(Match m:games){
+   if(!m.sport.equals("Futbol")&&path!=null)continue;
    boolean timed=start>0&&m.start>0;
    if(timed&&Math.abs(m.start-start)>600000)continue;
    if(m.pair(home,away)||Scout.equivalent(m.home,home,m.country)&&Scout.equivalent(m.away,away,m.country))return m;
@@ -484,7 +498,7 @@ class Feeds {
  static void fetchPlayers(Match m,String html)throws Exception{
   eventMedia(m,html,m.event);
   players(m,html);
-  if(!m.web.isEmpty()||!html.contains("renewlinks2(")||m.event.isEmpty())return;
+  if(m.web.values().stream().anyMatch(Feeds::supported)||!html.contains("renewlinks2(")||m.event.isEmpty())return;
   String id=m.event.substring(m.event.lastIndexOf("/eventinfo/")+11).split("_")[0];
   if(!id.matches("[0-9]+"))return;
   HttpURLConnection c=(HttpURLConnection)new URL(LIVE+"/ajax/renewlinks.php").openConnection();
@@ -494,6 +508,57 @@ class Feeds {
    try(OutputStream os=c.getOutputStream()){os.write(("eid="+id+"&lng=en").getBytes("UTF-8"));}
    try(InputStream in=c.getInputStream()){players(m,Jsoup.parse(in,"UTF-8",LIVE).html());}
   }finally{c.disconnect();}
+ }
+ static final String SPORTS=LIVE+"/enx/allupcomingsports/", NOW=LIVE+"/enx/allupcoming/";
+ static String sportName(String name){
+  switch(name){
+   case "Football":return "Futbol";
+   case "Basketball":case "NBA":return "Basketbol";
+   case "Ice Hockey":case "NHL":return "Buz hokeyi";
+   case "Tennis":return "Tenis";
+   case "Volleyball":return "Voleybol";
+   case "Handball":return "Hentbol";
+   case "Boxing":return "Boks";
+   case "American Football":return "Amerikan futbolu";
+   case "Baseball":return "Beyzbol";
+   case "Motor Sport":case "Motorsport":return "Motor sporları";
+   case "Cricket":return "Kriket";
+   case "Rugby League":case "Rugby Union":return "Ragbi";
+   case "Water Sports":return "Su sporları";
+   case "Table Tennis":return "Masa tenisi";
+   case "Cycling":return "Bisiklet";
+   case "Winter Sport":return "Kış sporları";
+   default:return name.isEmpty()?"Spor":name;
+  }
+ }
+ static void allSports(List<Match> out,String raw){
+  if(raw.isEmpty())return;
+  Document doc=Jsoup.parse(raw);
+  Map<String,Match> ids=new HashMap<>();
+  for(Match game:out)if(!game.eventId.isEmpty())ids.put(game.eventId,game);
+  for(Element a:doc.select("a.live[href^=/enx/eventinfo/]")){
+   String caption=a.text().trim(),href=a.attr("href");
+   if(caption.isEmpty()||!href.matches("/enx/eventinfo/[0-9]+_[a-zA-Z0-9_-]+/"))continue;
+   Element td=a.closest("td"),row=a.closest("tr");
+   if(td==null||row==null||td.select("img[src$=/live.gif]").isEmpty())continue;
+   String id=href.substring("/enx/eventinfo/".length()).split("_")[0];
+   String icon=row.select("img[alt][src*=/icons/]").attr("alt");
+   String sport=sportName(icon.split("[.] ",2)[0]);
+   String league=td.select(".evdesc").text().replaceFirst("^.*?[(]","").replaceFirst("[)]$","");
+   String[] sides=caption.split(" +[–—-] +",2);
+   Match game=ids.get(id);
+   if(game==null&&sides.length==2&&sport.equals("Futbol")){
+    for(Match old:out)if(old.eventId.isEmpty()&&old.pair(sides[0],sides[1])){game=old;break;}
+   }
+   if(game==null){
+    game=new Match();game.home=sides[0];game.away=sides.length==2?sides[1]:"";
+    game.league=league;game.competition=league;game.time="CANLI";game.sport=sport;
+    out.add(game);
+   }
+   if(sides.length==2)game.alias(sides[0],sides[1]);
+   if(game.event.isEmpty())game.event=LIVE+href;
+   game.eventId=id;game.evidence.add("LiveTV");game.multi=true;ids.put(id,game);
+  }
  }
  static void events(List<Match> out,String raw){
   Document doc=Jsoup.parse(raw);
@@ -507,7 +572,7 @@ class Feeds {
    Match m=null;
    String id=href.substring(href.lastIndexOf("/eventinfo/")+11).split("_")[0];
    for(Match g:out)if(id.equals(g.eventId)){m=g;break;}
-   if(m==null)for(Match g:out)if(g.eventId.isEmpty()&&(g.pair(teams[0],teams[1])||Scout.equivalent(g.home,teams[0],g.country)&&Scout.equivalent(g.away,teams[1],g.country))){m=g;break;}
+   if(m==null)for(Match g:out)if(g.sport.equals("Futbol")&&g.eventId.isEmpty()&&(g.pair(teams[0],teams[1])||Scout.equivalent(g.home,teams[0],g.country)&&Scout.equivalent(g.away,teams[1],g.country))){m=g;break;}
    if(m==null){
     m=new Match();m.home=teams[0];m.away=teams[1];m.time="CANLI";m.league=td.select(".evdesc").text().replaceFirst("^.*?\\(","").replaceFirst("\\)$","");
     out.add(m);
@@ -528,7 +593,7 @@ class Feeds {
    for(String pair:path.substring(path.indexOf('?')+1).split("&")){
     String[] parts=pair.split("=",2);if(parts.length==2)q.put(parts[0],parts[1]);
    }
-   if(!id.equals(q.get("eid"))||!"1".equals(q.get("si"))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(q.get("lid")))continue;
+   if(!id.equals(q.get("eid"))||!(m.multi?q.getOrDefault("si","").matches("[1-9][0-9]{0,3}"):"1".equals(q.get("si")))||"youtube".equalsIgnoreCase(q.get("t"))||!q.containsKey("lid")||!seen.add(q.get("lid")))continue;
    if("acestream".equals(q.get("t"))){
     String hash=q.get("c");
     if(hash!=null&&hash.matches("[A-Fa-f0-9]{40}"))m.web.put("Ace Stream · "+q.get("lid")+" ↗","acestream://"+hash);

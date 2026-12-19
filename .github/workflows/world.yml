@@ -1,4 +1,4 @@
-name: Dünya futbol yayınları
+name: Dünya spor yayınları
 on:
   workflow_dispatch:
   schedule:

@@ -180,7 +180,7 @@ final class Scout {
    String title=slot.getString(4).replaceFirst("^.*?: +","").replaceFirst("(?i) +[(](live|canlı)[)]$","");
    String[] pair=Directory.VERSUS.split(title,2);
    if(pair.length!=2)continue;
-   Feeds.Match match=Feeds.lookup(games,pair[0],pair[1],"",start);
+   Feeds.Match match=Feeds.lookup(games,pair[0],pair[1],null,start);
    if(match==null||match.start==0||match.evidence.isEmpty()||match.scheduled)continue;
    String label=slot.getString(2)+" · "+slot.getString(3);
    if(match.stations.putIfAbsent(label,"")==null)count++;
