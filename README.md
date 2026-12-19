@@ -1,4 +1,4 @@
-# Lydia Live 5.1
+# Lydia Live 5.2
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
@@ -7,6 +7,8 @@ Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokunun
 Uygulama her yenilemede önce güncel canlı maçları belirler. Her maç için kaynaklar hemen kontrol edilir. Cihazda canlı video örneği veya ilk kare üzerinden en az 1080p doğrulanınca maç kartı görünür. Sunucu ölçümleri yalnızca kontrol sırasını etkiler. Eski maçlar açılışta veya yenilemede gösterilmez. Maç kartı en yüksek doğrulanmış çözünürlüğü açar. Video ölçümü sahada doğru takımların olduğunu ya da bağlantının kesintisiz süreceğini garanti etmez.
 
 ## Maç ve yayın eşleştirme
+
+Yedi canlı etkinlik listesi cihazda ayrı olarak taranır. İki takım adı ve varsa başlangıç saati, canlı olduğu teyit edilen karşılaşmayla karşılaştırılır. WIB saatleri Jakarta saat diliminden dönüştürülür. Geçici adresler yalnızca bellekte tutulur. Birden fazla maça işaret eden bağlantılar elenir. Sağlayıcının erişimi reddettiği kaynaklar o taramada yeniden denenmez. Yeni listeler sonraki yenilemede çekilir. Ek kontroller mobil veri kullanımını artırabilir.
 
 Canlı maçlar için XMLTV program başlıkları, alt başlıklar ve iki takımın adları karşılaştırılır. Program maçtan en fazla 45 dakika önce başlayabilir. Tek bir canlı eşleşme varsa yayın bitimine kadar kanal kimliği M3U içindeki tvg-id ile de eşleştirilir. Önceden içe aktarılan M3U dosyaları kimlik içermediğinden bu özellik için dosyayı yeniden seçmek gerekir. Kataloglar otomatik güncellenir.
 
@@ -34,7 +36,7 @@ Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçü
 
 ## Maç kalitesi
 
-26 katalog ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android ağ ayarları yalnızca edge01.cdn.omxx.net için HTTP izni verir. Kaynak çalışmazsa sıradaki seçenek denenir.
+32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android ağ ayarları yalnızca edge01.cdn.omxx.net için HTTP izni verir. Kaynak çalışmazsa sıradaki seçenek denenir.
 
 ## Kanal listesi
 
@@ -51,7 +53,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v5.1 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v5.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.

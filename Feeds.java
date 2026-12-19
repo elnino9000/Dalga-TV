@@ -184,7 +184,8 @@ class Feeds {
   group("Mainz 05","1. FSV Mainz 05","FSV Mainz","Mainz","Mainz 05 FSV");
   group("FC Cologne","1. FC Köln","FC Köln","Cologne","Köln","Koeln");
   group("Augsburg","FC Augsburg","FC Augsbourg");
-  group("Paderborn","SC Paderborn","SC Paderborn 07");
+  group("Paderborn","SC Paderborn","SC Paderborn 07","Paderborn 07");
+  group("Excelsior","Excelsior SBV","SBV Excelsior");
   group("Elversberg","SV Elversberg","SV 07 Elversberg");
   group("Hamburger SV","Hamburg","Hamburger","HSV");
   group("La Tamponnaise","Tamponnaise","Stade Tamponnaise");
@@ -616,21 +617,28 @@ class Feeds {
  }
  // For direct HLS, probe only same-origin unencrypted media playlists.
  // Keep the master URL for playback, including external audio renditions.
- static String bestLayer(String base,String manifest)throws Exception{
+ static boolean normalPort(URL url){return url.getPort()==-1||url.getPort()==443;}
+ static List<String> hdLayers(String base,String manifest)throws Exception{
   URL root=new URL(base);
-  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||root.getPort()!=-1)return "";
-  List<Level> layers=variants(base,manifest,true);
-  for(Level layer:layers){
-   URL child=new URL(layer.url);
-   if(layer.h>=1080&&layer.h<=4320&&child.getHost().equalsIgnoreCase(root.getHost())&&
-      child.getUserInfo()==null&&child.getPort()==-1&&!layer.url.equals(base))return layer.url;
+  Set<String> choices=new LinkedHashSet<>();
+  if("https".equals(root.getProtocol())&&root.getUserInfo()==null&&normalPort(root)){
+   for(Level layer:variants(base,manifest,true)){
+    URL child=new URL(layer.url);
+    if(layer.h>=1080&&layer.h<=4320&&child.getHost().equalsIgnoreCase(root.getHost())&&
+       child.getUserInfo()==null&&normalPort(child)&&!layer.url.equals(base))choices.add(layer.url);
+   }
   }
-  return "";
+  return new ArrayList<>(choices);
  }
+ static String bestLayer(String base,String manifest)throws Exception{
+  List<String> layers=hdLayers(base,manifest);
+  return layers.isEmpty()?"":layers.get(0);
+ }
+ static final class Denied extends IOException{}
  static Sample liveSample(String media)throws Exception{return liveSample(media,true);}
  private static Sample liveSample(String media,boolean master)throws Exception{
   URL root=new URL(media);
-  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||root.getPort()!=-1||
+  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||!normalPort(root)||
      !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
   HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
@@ -638,7 +646,9 @@ class Feeds {
   manifest.setRequestProperty("User-Agent","Mozilla/5.0");
   String body;
   try{
-   if(manifest.getResponseCode()!=200)return null;
+   int status=manifest.getResponseCode();
+   if(status==401||status==403||status==410)throw new Denied();
+   if(status!=200)return null;
    try(InputStream input=manifest.getInputStream()){
     byte[] bytes=new byte[131072];int used=0;
     while(used<bytes.length){
@@ -651,11 +661,15 @@ class Feeds {
   if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(body.contains("#EXT-X-STREAM-INF")){
    if(!master)return null;
-   String layer=bestLayer(media,body);
-   if(layer.isEmpty())return null;
-   Sample measured=liveSample(layer,false);
-   if(measured!=null)measured.fromMaster=true;
-   return measured;
+   int tries=0;
+   for(String layer:hdLayers(media,body)){
+    if(++tries>3)break;
+    try{
+     Sample measured=liveSample(layer,false);
+     if(measured!=null){measured.fromMaster=true;return measured;}
+    }catch(IOException unavailable){/* Another rendition may still be live. */}
+   }
+   return null;
   }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
@@ -669,17 +683,30 @@ class Feeds {
    }
   }
   if(segments.size()<2)return null;
-  URL part=new URL(root,segments.get(segments.size()-2));
-  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return null;
+  for(int lag:new int[]{2,1}){
+   try{
+    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==2?previous:seconds);
+    if(sample!=null)return sample;
+   }catch(Denied denied){throw denied;}catch(IOException unavailable){}
+  }
+  return null;
+ }
+ private static Sample readPart(URL root,URL part,double previous)throws Exception{
+  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||!normalPort(part))return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   c.setRequestProperty("User-Agent","Mozilla/5.0");c.setRequestProperty("Accept-Encoding","identity");
-  try(InputStream in=c.getInputStream()){
+  try{
+   int status=c.getResponseCode();
+   if(status==403||status==401)throw new Denied();
+   if(status!=200)return null;
+   try(InputStream in=c.getInputStream()){
    byte[] buf=new byte[188*1024];int n=0;
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
    }
    return videoPackets(buf,n)?new Sample(Arrays.copyOf(buf,n),c.getContentLengthLong(),previous):null;
+   }
   }finally{c.disconnect();}
  }
  static String resolve(String link,String page)throws Exception{return resolve(link,page,false);}

@@ -639,6 +639,25 @@ public class Main extends Activity {
   });
  }
  final java.util.concurrent.ExecutorService samplePool=java.util.concurrent.Executors.newFixedThreadPool(3);
+ final Map<String,Map<String,List<FixtureFeeds.Item>>> fixtureLists=new LinkedHashMap<>();
+ final java.util.concurrent.ExecutorService feedReaders=java.util.concurrent.Executors.newFixedThreadPool(3);
+ void fetchFixtureLists(int ticket){
+  fixtureLists.clear();
+  Scout sources=scout;
+  if(sources==null)return;
+  sources.fixtures.forEach((feed,hosts)->feedReaders.execute(()->{
+   if(ticket!=seq)return;
+   try{
+    Map<String,List<FixtureFeeds.Item>> index=FixtureFeeds.index(
+      FixtureFeeds.parse(Feeds.quick(feed),hosts,System.currentTimeMillis()));
+    if(index.isEmpty())return;
+    timer.post(()->{
+     if(ticket!=seq||isDestroyed()||!sports)return;
+     fixtureLists.put(feed,index);cachedStreams.clear();debounce();
+    });
+   }catch(Exception ignored){}
+  }));
+ }
  void sampleDirect(String url,int owner){
   samplePool.execute(()->{
    if(owner!=seq)return;
@@ -649,7 +668,7 @@ public class Main extends Activity {
      value=VideoHeight.read(sample.data);
      if(sample.fromMaster&&!LiveGate.fullHd(value))value=0;
     }
-   }catch(Exception ignored){}
+   }catch(Feeds.Denied denied){value=-1;}catch(Exception ignored){}
    int height=value;
    timer.post(()->{
     if(owner!=seq||isDestroyed())return;
@@ -663,7 +682,7 @@ public class Main extends Activity {
  boolean foreground;
  Probe probe;
  void resetProbe(){
-  currentCatalog="";polling.clear();guideRequests.clear();pulseRound=0;
+  fixtureLists.clear();currentCatalog="";polling.clear();guideRequests.clear();pulseRound=0;
   if(probe!=null)probe.close();
   timer.removeCallbacks(pulse);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();verifiedAt.clear();resolving.clear();lateHints.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
@@ -767,6 +786,7 @@ public class Main extends Activity {
   Map<String,String> hd=Feeds.sportOptions(m,sportsCatalog);
   opts.putAll(hd);
   opts.putAll(m.checked);
+  FixtureFeeds.append(m,fixtureLists.values(),opts,now);
   for(Map.Entry<String,String> item:m.ranked().entrySet()){
    String link=item.getValue();
    if(!Feeds.supported(link)||opts.containsValue(link))continue;
@@ -926,7 +946,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if(code==73&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData());
  }
- protected void onDestroy(){seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){seq++;resetProbe();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -1143,6 +1163,7 @@ public class Main extends Activity {
   started=SystemClock.elapsedRealtime();
   int ticket=++seq;
   resetProbe();
+  fetchFixtureLists(ticket);
   showGames(Collections.emptyList());
   timer.postDelayed(()->{if(ticket==seq&&foreground&&sports&&shown.isEmpty())refresh();},18500);
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);

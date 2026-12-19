@@ -118,6 +118,25 @@ class Checks {
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
   check(registry.guides.size()==21&&registry.catalogs.size()==32&&new HashSet<>(registry.catalogs).size()==32);
+  check(registry.fixtures.size()==7);
+  long stamp=java.time.Instant.parse("2026-12-31T19:15:00Z").toEpochMilli();
+  String item="#EXTINF:-1,[01/01 02:00 WIB] [Bundesliga] FC Augsburg vs Paderborn 07 (LIVE) (Server 1)\n"
+    +"#EXTVLCOPT:http-user-agent=ignored\nhttps://cdn.example:443/match.m3u8?quality=high\n";
+  Set<String> allowed=Collections.singleton("cdn.example");
+  List<FixtureFeeds.Item> offers=FixtureFeeds.parse(item+item.replace("01/01","30/12")
+    +item.replace("cdn.example","cdn.example.evil")+item.replace("443","999")
+    +item.replace("Bundesliga","U19")+item.replace("Bundesliga","Replay"),allowed,stamp);
+  check(offers.size()==1);
+  Feeds.Match game52=new Feeds.Match();game52.home="Augsburg";game52.away="SC Paderborn 07";
+  game52.start=stamp-900000;game52.evidence.add("Footlive");
+  Map<String,String> picks=new LinkedHashMap<>();
+  FixtureFeeds.append(game52,Collections.singletonList(FixtureFeeds.index(offers)),picks,stamp);
+  check(picks.size()==1);
+  game52.away="Bayern";check(!offers.get(0).matches(game52));
+  game52.away="Paderborn";game52.start-=3600000;check(!offers.get(0).matches(game52));
+  game52.start=stamp-900000;game52.scheduled=true;picks.clear();
+  FixtureFeeds.append(game52,Collections.singletonList(FixtureFeeds.index(offers)),picks,stamp);
+  check(picks.isEmpty());
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
@@ -419,6 +438,14 @@ class Checks {
   String master="#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=audio\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1280x720\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080\nhigh.m3u8";
   String root="https://video.example/master.m3u8";
   check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
+  String adaptive=master+"\n#EXT-X-STREAM-INF:BANDWIDTH=10000000,RESOLUTION=3840x2160\nutra.m3u8";
+  check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8")));
+  check(Feeds.hdLayers(root.replace(".example/",".example:443/"),adaptive).size()==2);
+  check(Feeds.hdLayers(root.replace(".example/",".example:8443/"),adaptive).isEmpty());
+  LiveGate deniedGate=new LiveGate();
+  deniedGate.samples(checks,Collections.emptyMap(),2);deniedGate.sampled(aUrl,-1);
+  deniedGate.retryFailures("");check(deniedGate.attempted.contains(aUrl));
+  deniedGate.reset();check(!deniedGate.attempted.contains(aUrl)&&deniedGate.unavailable.isEmpty());
   check(Feeds.highest(root,master).equals(root));
   check(Feeds.bestLayer(root,master.replace("high.m3u8","https://other.example/high.m3u8")).isEmpty());
   check(Feeds.bestLayer(root,master.replace("1920x1080","1280x720")).isEmpty());

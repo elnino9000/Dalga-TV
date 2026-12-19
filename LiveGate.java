@@ -13,6 +13,7 @@ final class LiveGate {
   result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
+ final Set<String> unavailable=new HashSet<>();
  final Set<String> sampling=new HashSet<>(),sampled=new HashSet<>();
  // Run cheap transport checks alongside the one hardware decoder.
  // Give each unserved fixture a turn before trying secondary sources.
@@ -31,7 +32,8 @@ final class LiveGate {
  }
  void sampled(String url,int height){
   sampling.remove(url);
-  if(height<=0)attempted.remove(url);
+  if(height<0){unavailable.add(url);passed.remove(url);}
+  else if(height==0)attempted.remove(url);
   else finish(url,url,true,fullHd(height));
  }
  final Map<String,String> passed=new HashMap<>();
@@ -49,11 +51,11 @@ final class LiveGate {
  final Map<String,Long> lastAttempt=new HashMap<>();
  long turn;
  void reset(){
-  sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
+  unavailable.clear();sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();
  }
  void retryFailures(String inFlight){
-  attempted.removeIf(url->!sampling.contains(url)&&!url.equals(inFlight)&&!passed.containsKey(url));
+  attempted.removeIf(url->!unavailable.contains(url)&&!sampling.contains(url)&&!url.equals(inFlight)&&!passed.containsKey(url));
  }
  void finish(String url,String media,boolean live,boolean frame){
   if(live&&frame&&media!=null&&!media.isEmpty())passed.put(url,media);

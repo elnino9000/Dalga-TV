@@ -12,10 +12,23 @@ final class Scout {
  static final String FOOT="https://www.footlive.com/";
  static final String RULE="https://[A-Za-z0-9.-]+[.][a-zA-Z]{2,}/[a-zA-Z0-9._/-]*";
  final Map<String,String[]> guides=new LinkedHashMap<>();
+ final Map<String,Set<String>> fixtures=new LinkedHashMap<>();
  final List<String> catalogs=new ArrayList<>();
  String scores=FOOT;
  Scout(String text)throws Exception{
   JSONObject obj=new JSONObject(text);
+  JSONObject live=obj.optJSONObject("fixtures");
+  if(live!=null)for(Iterator<String> it=live.keys();it.hasNext()&&fixtures.size()<12;){
+   String feed=it.next();
+   if(!feed.matches(RULE)||!feed.startsWith("https://raw.githubusercontent.com/"))continue;
+   JSONArray names=live.optJSONArray(feed);if(names==null)continue;
+   Set<String> domains=new HashSet<>();
+   for(int i=0;i<Math.min(60,names.length());i++){
+    String host=names.optString(i);
+    if(host.matches("[a-z0-9.-]+[.][a-z]{2,}")&&!host.endsWith(".local"))domains.add(host);
+   }
+   if(!domains.isEmpty())fixtures.put(feed,domains);
+  }
   String url=obj.optString("scores");
   if(url.matches(RULE))scores=url;
   JSONArray g=obj.getJSONArray("guides"),c=obj.getJSONArray("catalogs");

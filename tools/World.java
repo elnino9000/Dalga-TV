@@ -52,8 +52,15 @@ public class World {
   matches.sort(Comparator.comparingInt(Competitions::priority));
   Path air=Paths.get("out/air.json");
   if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));
+  // Localized indexes sometimes publish different links for the same event.
+  // Never create a new fixture from an alternate player page.
+  List<Feeds.Match> regional=new ArrayList<>();
+  Feeds.events(regional,tr.get());
+  Map<String,String> extraPages=new HashMap<>();
+  for(Feeds.Match page:regional)if(!page.eventId.isEmpty())extraPages.put(page.eventId,page.event);
   for(Feeds.Match m:matches){
    if(!m.event.isEmpty())fetch(m.event);
+   if(extraPages.containsKey(m.eventId))fetch(extraPages.get(m.eventId));
    if(!m.url.isEmpty())fetch(m.url);
   }
   // Preserve regional channel names only while the same fixture is still live.
@@ -65,11 +72,18 @@ public class World {
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
+  int additional=0;
   Map<Feeds.Match,Future<Feeds.Match>> renewals=new HashMap<>();
   for(Feeds.Match m:matches){
    if(!m.event.isEmpty()){
     String html=fetch(m.event).get();
     Feeds.players(m,html);Feeds.eventMedia(m,html,m.event);
+    String extra=extraPages.get(m.eventId);
+    if(extra!=null&&!extra.equals(m.event)){
+     int before=m.web.size();
+     Feeds.players(m,fetch(extra).get());
+     additional+=m.web.size()-before;
+    }
     if(html.contains("renewlinks2(")){
      Feeds.Match copy=m.copy();
      renewals.put(m,pool.submit(()->{
@@ -85,6 +99,7 @@ public class World {
    Competitions.append(game.web,item.getValue().get().web);
    for(String link:game.web.values())if(Feeds.supported(link))fetch(link);
   }
+  System.out.println("Additional localized player links "+additional);
   JSONArray output=new JSONArray();
   int web=0;
   for(Feeds.Match m:matches){

@@ -40,11 +40,23 @@ public class Quality {
    String media=Feeds.media(page);
    if(media.isEmpty())return 0;
    String manifest=new String(fetch(media,100000),java.nio.charset.StandardCharsets.UTF_8);
+   int height=0;
    if(manifest.contains("#EXT-X-STREAM-INF")){
-    media=Feeds.bestLayer(media,manifest);
-    if(media.isEmpty())return 0;
-    manifest=new String(fetch(media,131072),java.nio.charset.StandardCharsets.UTF_8);
-   }
+    int tries=0;
+    for(String variant:Feeds.hdLayers(media,manifest)){
+     if(++tries>3)break;
+     try{
+      String child=new String(fetch(variant,131072),java.nio.charset.StandardCharsets.UTF_8);
+      height=Math.max(height,segmentHeight(variant,child));
+      if(height>=1080)break;
+     }catch(Exception unavailable){}
+    }
+   }else height=segmentHeight(media,manifest);
+   if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
+   return height;
+  }catch(Exception failure){return 0;}
+ }
+ static int segmentHeight(String media,String manifest)throws Exception{
    if(manifest.contains("#EXT-X-KEY")||manifest.contains("#EXT-X-BYTERANGE"))return 0;
    if(!manifest.startsWith("#EXTM3U")||manifest.contains("#EXT-X-ENDLIST")||
       !manifest.contains("#EXT-X-MEDIA-SEQUENCE")||!manifest.contains("#EXTINF:"))return 0;
@@ -54,14 +66,16 @@ public class Quality {
     if(!t.isEmpty()&&!t.startsWith("#"))parts.add(t);
    }
    if(parts.size()<2)return 0;
-   java.net.URI root=java.net.URI.create(media),part=root.resolve(parts.get(parts.size()-2));
-   if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
-     part.getUserInfo()!=null||part.getPort()!=-1)return 0;
-   byte[] data=fetch(part.toASCIIString(),188*1024);
-   int height=Feeds.videoPackets(data,data.length)?VideoHeight.read(data):0;
-   if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
-   return height;
-  }catch(Exception failure){return 0;}
+   java.net.URI root=java.net.URI.create(media);
+   for(int lag:new int[]{2,1}){
+    java.net.URI part=root.resolve(parts.get(parts.size()-lag));
+    if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
+      part.getUserInfo()!=null||(part.getPort()!=-1&&part.getPort()!=443))continue;
+    byte[] bytes=fetch(part.toASCIIString(),188*1024);
+    int height=Feeds.videoPackets(bytes,bytes.length)?VideoHeight.read(bytes):0;
+    if(height>0)return height;
+   }
+   return 0;
  }
  public static void main(String[] args)throws Exception{
   Path file=Paths.get(args.length==0?"live.json":args[0]);
@@ -109,6 +123,7 @@ public class Quality {
     int h=job.get();
     if(h>0){sizes.put(link,h);measured++;if(h>=1080)hd++;}
    }
+   row.remove("videoHeights");row.remove("alternatePages");
    if(sizes.length()>0)row.put("videoHeights",sizes);
    JSONObject alternates=new JSONObject();
    for(String link:sizes.keySet())if(finalPages.containsKey(link))alternates.put(link,finalPages.get(link));
