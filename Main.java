@@ -274,6 +274,7 @@ public class Main extends LydiaScreen {
   try{
    candidatesTR=Catalog.sources(health.merge(tvRules,reports,System.currentTimeMillis()),personal);
    fixedGroups=health.menu(candidatesTR,System.currentTimeMillis());
+   cachedStreams.clear();
    if(!sports&&foreground&&stopped)queueTR(200);
   }catch(JSONException ignored){}
  }
@@ -647,7 +648,7 @@ public class Main extends LydiaScreen {
   if(Feeds.supported(playing)){
    String link=playing;
    String cached=resolved.get(link);
-   if(selectedGame!=null&&cached!=null&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
+   if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
       LiveGate.fullHd(heights.getOrDefault(cached,0))&&verifiedAt.containsKey(cached)&&
       android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<25000){
     reused=true;prepareStream(cached,token);return;
@@ -818,7 +819,7 @@ public class Main extends LydiaScreen {
  final Map<String,List<String[]>> byChannel=new HashMap<>();
  JSONObject sportsCatalog=new JSONObject();
  final Map<Feeds.Match,LinkedHashMap<String,String>> cachedStreams=new IdentityHashMap<>();
- void index(String title,String url){byChannel.computeIfAbsent(norm(title),k->new ArrayList<>()).add(new String[]{title,url});}
+ void index(String title,String url){byChannel.computeIfAbsent(Feeds.stationKey(title),k->new ArrayList<>()).add(new String[]{title,url});}
  final LiveScan scan=new LiveScan();
  final java.util.concurrent.ExecutorService indexes=java.util.concurrent.Executors.newFixedThreadPool(6);
  final LiveGate gate=new LiveGate();
@@ -879,15 +880,15 @@ public class Main extends LydiaScreen {
  final Map<String,Map<String,List<FixtureFeeds.Item>>> fixtureLists=new LinkedHashMap<>();
  final java.util.concurrent.ExecutorService feedReaders=java.util.concurrent.Executors.newFixedThreadPool(3);
  void fetchFixtureLists(int ticket){
-  fixtureLists.clear();
   Scout sources=scout;
   if(sources==null)return;
   sources.fixtures.forEach((feed,hosts)->feedReaders.execute(()->{
    if(ticket!=seq)return;
    try{
+    String playlist=Feeds.quick(feed);
+    if(!playlist.contains("#EXTINF:")&&!playlist.trim().equals("#EXTM3U"))return;
     Map<String,List<FixtureFeeds.Item>> index=FixtureFeeds.index(
-      FixtureFeeds.parse(Feeds.quick(feed),hosts,System.currentTimeMillis()));
-    if(index.isEmpty())return;
+      FixtureFeeds.parse(playlist,hosts,System.currentTimeMillis()));
     timer.post(()->{
      if(ticket!=seq||isDestroyed()||!sports)return;
      fixtureLists.put(feed,index);cachedStreams.clear();debounce();
@@ -1015,13 +1016,27 @@ public class Main extends LydiaScreen {
  }
  LinkedHashMap<String,String> candidates(Feeds.Match m){
   if(m.airIds.values().removeIf(stop->stop<=System.currentTimeMillis()))cachedStreams.remove(m);
-  if(cachedStreams.containsKey(m))return cachedStreams.get(m);
+  if(cachedStreams.containsKey(m)){
+   LinkedHashMap<String,String> current=cachedStreams.get(m);
+   long clock=System.currentTimeMillis();
+   current.values().removeIf(url->NetworkPolicy.expired(url,clock));
+   return current;
+  }
   LinkedHashMap<String,String> opts=new LinkedHashMap<>();
   int slot=0;
   long now=System.currentTimeMillis();
   for(String[] row:personal)if(Feeds.listed(m,row,now)&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
   Map<String,String> hd=Feeds.sportOptions(m,sportsCatalog);
   opts.putAll(hd);
+  // Require guide evidence for TR1. Never infer the broadcast from a club or league alone.
+  if(Feeds.listed(m,"beIN Sports 1 TR")&&m.stations.keySet().stream().anyMatch(station->{
+   StationId id=StationId.parse(station);
+   return id!=null&&id.key.equals("beinsports1")&&id.region.equals("tr");
+  })){
+   int index=0;
+   for(Catalog.Source source:candidatesTR)for(String url:source.urls)
+    if(!opts.containsValue(url))opts.put("▶ "+source.height+"p · TR · "+Catalog.TR1+" · Ek "+(++index),url);
+  }
   opts.putAll(m.checked);
   FixtureFeeds.append(m,fixtureLists.values(),opts,now);
   for(Map.Entry<String,String> item:m.ranked().entrySet()){
@@ -1036,13 +1051,14 @@ public class Main extends LydiaScreen {
    opts.put(key,media);
   }
   for(String channel:m.stations.keySet()){
-   String k=Feeds.norm(channel.split(" · ")[0]).replaceFirst("turkey$","");
+   String k=Feeds.stationKey(channel.split(" · ")[0]);
    int j=0;
-   for(String[] src:byChannel.getOrDefault(k,Collections.emptyList()))if((!domestic.contains(src[1])||Feeds.localStation(channel))&&!opts.containsValue(src[1]))opts.put("▶ "+src[0]+" · "+(++j),src[1]);
+   for(String[] src:byChannel.getOrDefault(k,Collections.emptyList()))if(StationId.compatible(src[0],channel)&&(!domestic.contains(src[1])||Feeds.localStation(channel))&&!opts.containsValue(src[1]))opts.put("▶ "+src[0]+" · "+(++j),src[1]);
   }
   int n=0;
   for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+(e.height>0?e.height+"p · ":"")+e.label+(e.iso.isEmpty()?"":" · "+e.iso.toUpperCase(Locale.ROOT))+" · "+(++n),e.url);
 
+  opts.values().removeIf(url->NetworkPolicy.expired(url,now));
   LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,false);
   cachedStreams.put(m,ordered);return ordered;
  }
@@ -1424,6 +1440,7 @@ public class Main extends LydiaScreen {
    int ticket=seq;
    timer.postDelayed(this,LiveScan.PULSE_MS);
    int round=pulseRound++;
+   if(round%3==2&&!fixtures.isEmpty())fetchFixtureLists(ticket);
    pollLive(Feeds.INDEX,ticket);
    pollLive(round%2==0?Scout.FLASH:Scout.FOOT,ticket);
    pollLive(new String[]{Feeds.SPORTS,Scout.SCORES,Feeds.NOW,Scout.STATS}[round%4],ticket);
@@ -1438,7 +1455,7 @@ public class Main extends LydiaScreen {
        if(media==null||link.equals(playing)||resolving.contains(link))continue;
        // Give temporary failures a new player URL, including a low rendition
        // which may have been replaced during a live broadcast.
-       if(media.isEmpty()||round%4==0&&!gate.passed.containsKey(media)
+       if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||round%4==0&&!gate.passed.containsKey(media)
           &&!gate.sampling.contains(media)&&(probe==null||!media.equals(probe.link))){
         resolved.remove(link);
         gate.sampled.remove(media);gate.attempted.remove(media);heights.remove(media);

@@ -48,13 +48,13 @@ def discover(text):
             meta,_,title = label.rpartition(',')
             label = ''
             name = re.sub(r'(?:fullhd|fhd|uhd|hd|sd|(?:720|1080|1440|2160)p|[256]0fps|4k)+$', '', normalize(title))
-            name = name.replace('beinsport1','beinsports1')
+            name = re.sub(r'bein(?:sports?)?0?1(?=tr|tur|$)', 'beinsports1', name)
             group = re.search(r'(?i)\bgroup-title="([^"]+)"',meta)
             ident = re.search(r'(?i)\btvg-id="([^"]+)"',meta)
             country = re.search(r'(?i)\btvg-country="([^"]+)"',meta)
             if country and country[1].lower() not in ('tr','tur','turkey','türkiye'):
                 continue
-            if ident and not re.fullmatch(r'(?i)beinsports1\.tr(?:@[-\w]+)?',ident[1]):
+            if ident and not re.fullmatch(r'(?i)bein(?:sports?)?0?1\.tr(?:@[-\w]+)?',ident[1]):
                 continue
             region = ident or country or '🇹🇷' in title or (group and re.search(r'(?i)\b(tr|turkey|türkiye|turkiye)\b',group[1]))
             if not re.fullmatch(r'(?:(?:tr|turk|turkey|turkiye)beinsports1|beinsports1(?:tr|turk|turkey|turkiye))',name) and not (region and name=='beinsports1'):

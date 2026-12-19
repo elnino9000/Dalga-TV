@@ -4,6 +4,29 @@ import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
+  check(TeamIndex.current.names.isEmpty());
+  Feeds.Match unnamed=new Feeds.Match();
+  unnamed.home="FC Northfield United";unnamed.away="Southfield Sporting";
+  unnamed.evidence.add("live");
+  check(unnamed.pair("Northfield Utd","Southfield Sporting FC"));
+  String testHttp="http://media.example:8080/live.m3u8";
+  String newFixture="#EXTINF:-1,Northfield Utd vs Southfield Sporting FC\n"+testHttp;
+  Map<String,String> byTeam=new LinkedHashMap<>();
+  FixtureFeeds.append(unnamed,Collections.singletonList(FixtureFeeds.index(FixtureFeeds.parse(newFixture,Collections.singleton("media.example"),1000))),byTeam,1000);
+  check(byTeam.containsValue(testHttp));
+  check(!Feeds.listed(unnamed,"beIN 1 TR"));
+  unnamed.stations.put("beIN Sports 1 · Turkey","");
+  check(Feeds.listed(unnamed,"beIN 1 TR")&&Feeds.listed(unnamed,"TR | beIN 01 HD"));
+  check(!Feeds.listed(unnamed,"beIN 1 France")&&!Feeds.listed(unnamed,"beIN 11 TR"));
+  check(Catalog.personalTR("beIN 1 TR")&&!Catalog.personalTR("beIN 1 France"));
+  Directory shortLabels=Directory.build(Collections.singletonList("#EXTINF:-1,beIN 1 TR\n"+testHttp+"\n#EXTINF:-1,beIN 1 FR\nhttps://other.example/one.m3u8"));
+  check(shortLabels.find(unnamed).size()==1&&shortLabels.find(unnamed).containsKey(testHttp));
+  unnamed.stations.clear();unnamed.stations.put("beIN Sports 1 · France","");
+  check(!Feeds.listed(unnamed,"beIN 1 TR"));
+  check(!shortLabels.find(unnamed).containsKey(testHttp));
+  check(new LiveGate().samples(Collections.singletonList(byTeam),Collections.emptyMap(),2).contains(testHttp));
+  check(NetworkPolicy.expired(testHttp+"?expires=1700000000",1700000000001L));
+  check(!NetworkPolicy.expired(testHttp+"?exp=1800000000000",1700000000001L));
   check(TeamIndex.install(new String(Files.readAllBytes(Paths.get("assets/teams.json")),"UTF-8")));
   check(!TeamIndex.install("{}")&&Feeds.same("Köln","Cologne"));
   org.json.JSONObject newTeam=new org.json.JSONObject().put("Nm","North Shore United").put("NmS","North Shore").put("NmAlt","North Shore U21");
@@ -571,6 +594,9 @@ class Checks {
   check(Scout.air(Arrays.asList(broadcast,broadcast.copy()),programme,clock)==0);
   String master="#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=audio\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1280x720\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080\nhigh.m3u8";
   String root="https://video.example/master.m3u8";
+  check(Feeds.bestLayer(testHttp,master).equals("http://media.example:8080/high.m3u8"));
+  check(Feeds.bestLayer(testHttp,master.replace("high.m3u8","http://media.example:8008/high.m3u8")).isEmpty());
+  check(Feeds.bestLayer(root,master.replace("high.m3u8","http://video.example/high.m3u8")).isEmpty());
   check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
   String adaptive=master+"\n#EXT-X-STREAM-INF:BANDWIDTH=10000000,RESOLUTION=3840x2160\nutra.m3u8";
   check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8")));

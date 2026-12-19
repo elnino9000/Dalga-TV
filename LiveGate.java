@@ -23,7 +23,7 @@ final class LiveGate {
    if(sampling.size()>=slots)return next;
    if(visible(row).isEmpty()==served)continue;
    for(String url:row.values()){
-    if(!url.startsWith("https://")||!url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
+    if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||!url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
        conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||heights.containsKey(url))continue;
     sampled.add(url);sampling.add(url);attempted.add(url);next.add(url);break;
    }

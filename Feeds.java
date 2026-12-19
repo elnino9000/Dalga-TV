@@ -448,7 +448,10 @@ class Feeds {
    String region=row.optString("region","tr");
    for(String station:game.stations.keySet()){
     String[] parts=station.split(" · ",2);
-    if(parts.length>1){
+    StationId id=StationId.parse(station);
+    if(id!=null&&!id.region.isEmpty()){
+     if(!region.equals(id.region))continue;
+    }else if(parts.length>1){
      if(!region.equals(Directory.countries.get(norm(parts[1]))))continue;
     }else if(!region.equals("tr")||(!game.turkish()&&!norm(parts[0]).endsWith("turkey")))continue;
     if(Directory.key(parts[0]).equals(Directory.key(name)))matches=true;
@@ -523,15 +526,23 @@ class Feeds {
  }
  // For direct HLS, probe only same-origin unencrypted media playlists.
  // Keep the master URL for playback, including external audio renditions.
- static boolean normalPort(URL url){return url.getPort()==-1||url.getPort()==443;}
+ static boolean normalPort(URL url){
+  int port=url.getPort();
+  if("https".equals(url.getProtocol()))return port==-1||port==443;
+  return "http".equals(url.getProtocol())&&(port==-1||port==80||port==8000||port==8008||port==8080||port==8888);
+ }
+ static boolean sameOrigin(URL root,URL child){
+  return child.getUserInfo()==null&&normalPort(root)&&normalPort(child)&&
+    root.getProtocol().equals(child.getProtocol())&&root.getHost().equalsIgnoreCase(child.getHost())&&
+    (root.getPort()<0?root.getDefaultPort():root.getPort())==(child.getPort()<0?child.getDefaultPort():child.getPort());
+ }
  static List<String> hdLayers(String base,String manifest)throws Exception{
   URL root=new URL(base);
   Set<String> choices=new LinkedHashSet<>();
-  if("https".equals(root.getProtocol())&&root.getUserInfo()==null&&normalPort(root)){
+  if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>=1080&&layer.h<=4320&&child.getHost().equalsIgnoreCase(root.getHost())&&
-       child.getUserInfo()==null&&normalPort(child)&&!layer.url.equals(base))choices.add(layer.url);
+    if(layer.h>=1080&&layer.h<=4320&&sameOrigin(root,child)&&!layer.url.equals(base))choices.add(layer.url);
    }
   }
   return new ArrayList<>(choices);
@@ -544,7 +555,7 @@ class Feeds {
  static Sample liveSample(String media)throws Exception{return liveSample(media,true);}
  private static Sample liveSample(String media,boolean master)throws Exception{
   URL root=new URL(media);
-  if(!"https".equals(root.getProtocol())||root.getUserInfo()!=null||!normalPort(root)||
+  if(root.getUserInfo()!=null||!normalPort(root)||
      !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
   HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
@@ -598,7 +609,7 @@ class Feeds {
   return null;
  }
  private static Sample readPart(URL root,URL part,double previous)throws Exception{
-  if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||!normalPort(part))return null;
+  if(!sameOrigin(root,part))return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);c.setRequestProperty("Accept-Encoding","identity");
@@ -824,6 +835,7 @@ class Feeds {
   if(m.inTitle(norm(name)))return true;
   String key=stationKey(name);
   for(String s:m.stations.keySet()){
+   if(!StationId.compatible(name,s))continue;
    String ch=stationKey(s.split(" · ")[0]);
    if(ch.length()>=3&&(key.equals(ch)||key.equals(ch+norm(m.country))))return true;
   }

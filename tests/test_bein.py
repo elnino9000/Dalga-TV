@@ -84,3 +84,8 @@ class TestBein(unittest.TestCase):
             bein.validate("http://127.0.0.1/live.m3u8")
         with self.assertRaises(ValueError):
             bein.validate("http://user:pass@media.example/live.m3u8")
+
+    def test_short_numbered_channel(self):
+        text='\n'.join('#EXTINF:-1,'+title+'\nhttp://media.example/'+str(i)+'.m3u8'
+                       for i,title in enumerate(['beIN 1 TR','TR beIN 01 HD','beIN 11 TR','beIN 1 FR','beIN 1']))
+        self.assertEqual(list(bein.discover(text)),['http://media.example/0.m3u8','http://media.example/1.m3u8'])

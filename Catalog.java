@@ -41,8 +41,8 @@ final class Catalog {
   String title(int i){return TR1+" · "+(char)('A'+i)+(event?" (Maç yayını)":" (7/24)");}
  }
  static boolean personalTR(String label){
-   String name=Feeds.norm(label).replaceFirst("(?:fullhd|uhd|fhd|hd|1080p|1440p|2160p|4k)+$","");
-   return name.matches("(?:(?:tr|turkey|turkiye)beinsports1|beinsports1(?:tr|turkey|turkiye))");
+   StationId id=StationId.parse(label);
+   return id!=null&&id.key.equals("beinsports1")&&id.region.equals("tr");
  }
  static List<Source> sources(JSONObject rules,List<String[]> local){
   Map<String,Source> groups=new LinkedHashMap<>();

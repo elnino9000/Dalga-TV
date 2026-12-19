@@ -23,6 +23,8 @@ final class Directory {
   countries.put("turkey","tr");countries.put("turkiye","tr");countries.put("greatbritain","gb");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
  }
  static String key(String name){
+  StationId numbered=StationId.parse(name);
+  if(numbered!=null)return numbered.key;
   String n=Feeds.norm(name.replaceFirst("(?i)^(EN|AR|FR):\\s*(?=beIN)","")).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
   n=n.replaceFirst("^beinsportshd([0-9]+)$","beinsports$1").replaceFirst("^beinsports([0-9]+)(turkey|turk|france)$","beinsports$1");
   if(n.equals("beinsportsxtraespanol"))return "beinsportsxtraenespanol";
@@ -80,6 +82,11 @@ final class Directory {
     if(code.equals("uk"))code="gb";
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
     if(spanish)code="es";
+    StationId station=StationId.parse(name);
+    if(station!=null&&!station.region.isEmpty()){
+     if(station.region.equals("invalid")||!code.isEmpty()&&!code.equals(station.region)){name="";continue;}
+     code=station.region;
+    }
     if(code.isEmpty()&&channel.isEmpty()&&!VERSUS.matcher(name).find())name="";
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
@@ -103,7 +110,10 @@ final class Directory {
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);
+   StationId edition=StationId.parse(station);
+   if(edition!=null&&edition.region.equals("invalid"))continue;
    Set<String> codes=regions.computeIfAbsent(name,k->new HashSet<>());
+   if(edition!=null&&!edition.region.isEmpty()){codes.add(edition.region);continue;}
    if(fields.length>1){
     String cc=countries.get(Feeds.norm(fields[1]));
     if(cc!=null)codes.add(cc);

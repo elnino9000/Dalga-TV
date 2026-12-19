@@ -48,9 +48,9 @@ final class FixtureFeeds {
    if(label.length()>240||line.length()>2048||REJECT.matcher(label).find())continue;
    URI uri;
    try{uri=URI.create(line);}catch(IllegalArgumentException bad){continue;}
-   if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||
-      uri.getFragment()!=null||(uri.getPort()!=-1&&uri.getPort()!=443)||
-      !uri.getPath().endsWith(".m3u8")||!hosts.contains(uri.getHost().toLowerCase(Locale.ROOT)))continue;
+   if(uri.getHost()==null||!hosts.contains(uri.getHost().toLowerCase(Locale.ROOT))||
+      NetworkPolicy.media(line).isEmpty())continue;
+   try{if(!Feeds.normalPort(uri.toURL()))continue;}catch(Exception bad){continue;}
    Matcher t=TIME.matcher(label);
    long start=t.find()?kickoff(t,now):0;
    if(start<0)continue;
@@ -68,7 +68,8 @@ final class FixtureFeeds {
  static Map<String,List<Item>> index(List<Item> rows){
   Map<String,List<Item>> result=new HashMap<>();
   for(Item row:rows)for(String team:new String[]{row.home,row.away}){
-   result.computeIfAbsent(Feeds.team(team),k->new ArrayList<>()).add(row);
+   for(String key:new HashSet<>(Arrays.asList(Feeds.team(team),TeamNames.key(team),Feeds.norm(team))))
+    if(key.length()>=2)result.computeIfAbsent(key,k->new ArrayList<>()).add(row);
   }
   return result;
  }
@@ -76,9 +77,13 @@ final class FixtureFeeds {
   if(!game.live(now)||!"Futbol".equals(game.sport))return;
   int n=0;
   Set<String> found=new HashSet<>(out.values());
+  Set<String> keys=new LinkedHashSet<>(game.left);keys.addAll(game.right);
+  for(String team:new String[]{game.home,game.away}){
+   keys.add(Feeds.team(team));keys.add(TeamNames.key(team));keys.add(Feeds.norm(team));
+  }
   for(Map<String,List<Item>> catalog:catalogs){
-   for(String team:new String[]{game.home,game.away}){
-    for(Item row:catalog.getOrDefault(Feeds.team(team),Collections.emptyList())){
+   for(String key:keys){
+    for(Item row:catalog.getOrDefault(key,Collections.emptyList())){
      if(found.contains(row.url)||!row.matches(game))continue;
      found.add(row.url);out.put("▶ Maç yayını · "+(++n),row.url);
      if(n>=18)return;
