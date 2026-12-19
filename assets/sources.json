@@ -49,6 +49,12 @@
   "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ru.m3u",
   "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us.m3u",
   "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/mx.m3u",
-  "https://raw.githubusercontent.com/Tundrak/IPTV-Italia/main/iptvitaplus.m3u"
+  "https://raw.githubusercontent.com/Tundrak/IPTV-Italia/main/iptvitaplus.m3u",
+  "https://raw.githubusercontent.com/iqbal8846/sports-iptv/main/output/sports_all.m3u",
+  "https://raw.githubusercontent.com/eakcabag/canli-tv/main/spor.m3u",
+  "https://raw.githubusercontent.com/eakcabag/canli-tv/main/paket.m3u",
+  "https://raw.githubusercontent.com/gsenbasak-stack/tivimate-tr/main/output/tivimate_tr.m3u",
+  "https://raw.githubusercontent.com/Kacrut88/IPTV_inspirationlinks/live/Freetv.m3u",
+  "https://raw.githubusercontent.com/luchochavezfacebook-byte/lista-clasica-/main/lista_clasica.m3u"
  ]
 }

@@ -83,6 +83,11 @@ public class World {
     boolean kickoff=m.start>0&&p.start==m.start&&p.pair(m.home,m.away);
     if(identity||kickoff)for(String n:p.stations.keySet())m.stations.putIfAbsent(n,"");
    }
+   // Some international guides omit the country for Turkish TV brands.
+   for(String station:new ArrayList<>(m.stations.keySet())){
+    if(!station.contains(" · ")&&Directory.key(station).matches("tabiispor[0-9]?|trtspor[12]?|trt1|htspor|tivibuspor[1-4]?"))
+     m.stations.putIfAbsent(station+" · Turkey","");
+   }
    JSONObject row=new JSONObject().put("sport",m.sport).put("home",m.home).put("away",m.away).put("league",m.league).put("country",m.country).put("competition",m.competition).put("id",m.eventId).put("start",m.start);
    row.put("evidence",new JSONArray(m.evidence));
    row.put("airIds",new JSONObject(m.airIds));
@@ -103,6 +108,10 @@ public class World {
     JSONArray urls=channel.getJSONArray("urls");
     for(int j=0;j<urls.length();j++)candidates.put(urls.getString(j),name);
    }
+   // Check direct matches through the same live segment probe as playlist entries.
+   Feeds.sportOptions(m,corrections).forEach((label,link)->{
+    if(link.startsWith("https://"))candidates.putIfAbsent(link,label.substring(label.indexOf(" · ")+3));
+   });
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());

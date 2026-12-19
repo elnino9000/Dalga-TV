@@ -19,7 +19,11 @@ REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'PT1':'Portugal', 'UY1':'Uruguay', 'MX1':'Mexico', 'PE1':'Peru',
            'UK1':'UK', 'BR1':'Brazil', 'BR2':'Brazil', 'FR1':'France',
            'DE1':'Germany', 'IT1':'Italy', 'ES1':'Spain', 'NL1':'Netherlands',
-           'BE2':'Belgium', 'SSPORTPLUS1':'Turkey'}
+           'BE2':'Belgium', 'SSPORTPLUS1':'Turkey',
+           'US_SPORTS1':'USA', 'AT1':'Austria', 'CH1':'Switzerland', 'IE1':'Ireland',
+           'DK1':'Denmark', 'NO1':'Norway', 'SE1':'Sweden', 'PL1':'Poland',
+           'RO1':'Romania', 'GR1':'Greece', 'CA2':'Canada', 'CR1':'Costa Rica',
+           'EC1':'Ecuador', 'AU1':'Australia'}
 FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra)\s+', re.I)
 REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|VT|a venir|reprise|repetición)\b', re.I)
 

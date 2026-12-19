@@ -38,6 +38,19 @@ class Checks {
   check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
   check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
   org.json.JSONObject sports=new org.json.JSONObject(new String(Files.readAllBytes(Paths.get("events.json")),"UTF-8"));
+  org.json.JSONArray direct=sports.getJSONArray("sports");
+  Set<String> uniqueUrls=new HashSet<>();
+  for(int i=0;i<direct.length();i++){
+   org.json.JSONObject entry=direct.getJSONObject(i);
+   String url=entry.getString("url");
+   check(Feeds.validSport(url)&&uniqueUrls.add(url));
+   if(entry.has("event"))continue;
+   String country=new Locale("",entry.optString("region","tr")).getDisplayCountry(Locale.ENGLISH);
+   Feeds.Match fixture=new Feeds.Match();
+   fixture.stations.put(entry.getString("name")+" HD · "+country,"");
+   check(Feeds.sportOptions(fixture,sports).containsValue(url));
+  }
+  check(uniqueUrls.size()>=32);
   Feeds.Match testMatch=new Feeds.Match();testMatch.home="Amed";testMatch.away="Göztepe";testMatch.country="turkey";
   testMatch.stations.put("beIN Sports 2 Turkey · Turkey","");
   check(Feeds.sportOptions(testMatch,sports).size()==1);
@@ -87,7 +100,7 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==21&&registry.catalogs.size()==26&&new HashSet<>(registry.catalogs).size()==26);
+  check(registry.guides.size()==21&&registry.catalogs.size()==32&&new HashSet<>(registry.catalogs).size()==32);
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
   String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);

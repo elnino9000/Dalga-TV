@@ -54,6 +54,162 @@
       "region": "qa",
       "url": "http://edge01.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8",
       "height": 1080
+    },
+    {
+      "name": "Tabii Spor",
+      "region": "tr",
+      "url": "https://kL9mR2vXw7nQ5pY1sH4tJ3gB6.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "Tabii Spor 1",
+      "region": "tr",
+      "url": "https://Pz4qT7nW1mR9sH2vL5xK8jG3y.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "Tabii Spor 2",
+      "region": "tr",
+      "url": "https://mR8bV4kL1nQ7sH9tW2xP5zJ6g.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "Tabii Spor 4",
+      "region": "tr",
+      "url": "https://sH7tQ2nW5mR1vL9xP4zK3gJ8k.medya.trt.com.tr/master.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Tabii Spor 6",
+      "region": "tr",
+      "url": "https://nW5mR1vL9xP4zK2sH7tQ3gJ6b.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "Tabii Spor 7",
+      "region": "tr",
+      "url": "https://Pz2rT7nW1mR9sH4vL6xK3gJ5b.medya.trt.com.tr/master.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Tabii Spor 8",
+      "region": "tr",
+      "url": "https://vL9nQ2sH5tW1mR7xP4zK8gJ3k.medya.trt.com.tr/master.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "HT Spor",
+      "region": "tr",
+      "url": "https://ciner-live.ercdn.net/htspor/htspor_1080p.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "TRT Spor",
+      "region": "tr",
+      "url": "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "TRT Spor Yıldız",
+      "region": "tr",
+      "url": "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
+      "height": 1440
+    },
+    {
+      "name": "TV8",
+      "region": "tr",
+      "url": "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8/tv8.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "İdman TV",
+      "region": "az",
+      "url": "https://str2.yodacdn.net/idman_300_to_small/tracks-v1a1/mono.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "TV Globo",
+      "region": "br",
+      "url": "https://live.mediapro.com.br/hls/bh-globo/index.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "ETB Deportes",
+      "region": "es",
+      "url": "https://cdn1.etbon.eus/oc1/index.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "TOP Barça",
+      "region": "es",
+      "url": "https://amg17560-fcb-amg17560c2-rakuten-es-4889.playouts.now.amagi.tv/playlist.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "FIFA+",
+      "region": "us",
+      "url": "https://95cedebd.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Real Madrid TV",
+      "region": "es",
+      "url": "https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Das Erste",
+      "region": "de",
+      "url": "https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "CBC TV8",
+      "region": "bb",
+      "url": "https://1740288887.rsc.cdn77.org/1740288887/index.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Rai 2",
+      "region": "it",
+      "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Rai 1",
+      "region": "it",
+      "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "L'Equipe",
+      "region": "fr",
+      "url": "https://dq37unyetkpcz.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-m04j89j7k5gtp/LEquipe_FR.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Telemundo Deportes Ahora",
+      "region": "us",
+      "url": "https://d1rqgw5gocwo9i.cloudfront.net/manifest/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-nbcu-stitched/6a4c908e-7980-4fcb-93e3-584472a5f9a3/4.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "AYM Sports",
+      "region": "mx",
+      "url": "https://aym-as.otteravision.com/aym/as/as.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "Women's Sports Network",
+      "region": "us",
+      "url": "https://womensnetwork-vizio.amagi.tv/playlist.m3u8",
+      "height": 1080
+    },
+    {
+      "name": "wedotv Sports",
+      "region": "us",
+      "url": "https://amg00735-amg00735c7-tcl-us-3621.playouts.now.amagi.tv/playlist.m3u8",
+      "height": 1080
     }
   ]
 }
