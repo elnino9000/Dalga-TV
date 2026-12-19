@@ -240,6 +240,15 @@ class Checks {
   check(new LiveScan().batch(Collections.singletonList(fixtureNow),empty,empty,1,190000L).containsKey(altLink));
   LiveScan.reconcile(fixtureNow,freshEvent);
   check(!fixtureNow.web.containsValue(french)&&!fixtureNow.routes.containsKey(french)&&fixtureNow.web.containsValue(altLink));
+  String[] partial=new String[6];
+  partial[5]="{updated:1000000,matches:[{sport:'Futbol',league:'Spain. La Liga',home:'Sevilla',away:'Racing',stations:[],evidence:['Footlive'],players:{},checked:[{name:'HD',height:1080,url:'https://media.example/one.m3u8'}]}]}";
+  List<Feeds.Match> firstPage=LiveScan.preview(partial,1010000L);
+  check(firstPage.size()==1&&firstPage.get(0).checked.size()==1);
+  check(LiveScan.preview(partial,1180001L).isEmpty());
+  check(new LiveGate().visible(firstPage.get(0).checked).isEmpty());
+  fixtureNow.web.put("FR",french);
+  fixtureNow.routes.put(french,"https://emb.tvp77.xyz/p2p/?id=111");
+  check(new LiveScan().batch(Arrays.asList(fixtureNow),empty,empty,1,190000L).containsKey(french));
   Feeds.Match premier=new Feeds.Match();premier.home="Brentford";premier.away="Newcastle United";premier.country="england";
   premier.start=1797683400000L;premier.evidence.add("Footlive");
   check(Scout.air(Collections.singletonList(premier),new org.json.JSONArray("[[1797683100000,1797689800000,'Station','France','Brentford / Newcastle']]"),1797684000000L)==1);

@@ -21,6 +21,6 @@ fi
 (cd "$work" && zip -q base.apk classes*.dex)
 "$T/zipalign" -f 4 "$work/base.apk" out/unsigned.apk
 if [[ -n "${KEYSTORE:-}" ]]; then
- "$T/apksigner" sign --ks "$KEYSTORE" --ks-pass env:PASS --out out/Lydia-Live-4.3.apk out/unsigned.apk
- "$T/apksigner" verify --verbose --print-certs out/Lydia-Live-4.3.apk
+ "$T/apksigner" sign --ks "$KEYSTORE" --ks-pass env:PASS --out out/Lydia-Live-4.4.apk out/unsigned.apk
+ "$T/apksigner" verify --verbose --print-certs out/Lydia-Live-4.4.apk
 fi

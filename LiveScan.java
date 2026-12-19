@@ -4,9 +4,26 @@ import java.util.*;
 
 // Each refresh builds a new list. Never carry a live flag forward from a previous scan.
 final class LiveScan {
+ static final int SLOTS=6;
  static final long PULSE_MS=20000;
  static final long INTERVAL_MS=90000;
  static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
+ static List<Feeds.Match> preview(String[] pages,long now){
+  List<Feeds.Match> rows=new ArrayList<>();
+  merge(rows,pages,now);
+  // Include very recent station-only matches while independent indexes load.
+  if(pages[5]!=null)try{
+   org.json.JSONObject data=new org.json.JSONObject(pages[5]);
+   long age=now-data.getLong("updated");
+   if(age>=-120000&&age<=180000){
+    List<Feeds.Match> saved=new ArrayList<>();
+    Feeds.world(saved,pages[5],now);
+    saved.removeIf(m->m.checked.isEmpty()&&m.routes.isEmpty());
+    addNew(rows,saved,now);
+   }
+  }catch(Exception ignored){}
+  return rows;
+ }
  static void merge(List<Feeds.Match> rows,String[] pages,long now){
 
   for(int i=0;i<5;i++){
@@ -83,7 +100,7 @@ final class LiveScan {
     if(done.contains(link)||running.contains(link)){count++;continue;}
     if(!Feeds.supported(link))continue;
     valid.add(link);
-    if(game.routes.containsKey(link))routes.put(link,game.routes.get(link));
+    if(game.routes.containsKey(link)&&Feeds.playerPage(game.routes.get(link)))routes.put(link,game.routes.get(link));
    }
    if(valid.isEmpty())continue;
    Map<String,String> ranked=game.ranked();
@@ -96,6 +113,7 @@ final class LiveScan {
    links.sort(Comparator.<String>comparingInt(k->countForRanking(previous.getOrDefault(k,0)))
      .thenComparingInt(k->countForRanking(sizes.get(k)))
      .thenComparingInt(k->last.containsKey(k)?1:0)
+     .thenComparingInt(k->routes.containsKey(k)?0:1)
      .thenComparingInt(k->-rates.get(k))
      .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparingLong(k->last.getOrDefault(k,0L)));
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));

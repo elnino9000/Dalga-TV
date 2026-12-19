@@ -128,11 +128,13 @@ class Feeds {
   }
   return accepted;
  }
- static String get(String url)throws Exception{
+ static String get(String url)throws Exception{return readPage(url,6500,9000);}
+ static String quick(String url)throws Exception{return readPage(url,2600,3300);}
+ static String readPage(String url,int connect,int read)throws Exception{
   URLConnection c=new URL(url).openConnection();
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
   c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
-  c.setConnectTimeout(6500);c.setReadTimeout(9000);c.setRequestProperty("User-Agent","Mozilla/5.0");
+  c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent","Mozilla/5.0");
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
    while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
@@ -544,7 +546,7 @@ class Feeds {
  static Sample videoSample(String media)throws Exception{
   if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
   URL root=new URL(media);
-  String body=get(media);
+  String body=quick(media);
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
   double seconds=0,previous=0,pending=0;
@@ -569,15 +571,16 @@ class Feeds {
    return videoPackets(buf,n)?new Sample(Arrays.copyOf(buf,n),c.getContentLengthLong(),previous):null;
   }finally{c.disconnect();}
  }
- static String resolve(String link,String page)throws Exception{
+ static String resolve(String link,String page)throws Exception{return resolve(link,page,false);}
+ static String resolve(String link,String page,boolean scan)throws Exception{
   if(!supported(link))return "";
-  if(!playerPage(page))page=embed(get(link));
+  if(!playerPage(page))page=embed(scan?quick(link):get(link));
   if(!playerPage(page))return "";
-  String html=get(page);
+  String html=scan?quick(page):get(page);
   if(page.startsWith("https://aliez.click/")&&!page.contains("/aliez-player.php")){
    for(Element frame:Jsoup.parse(html,page).select("iframe[src^=/aliez-player.php]")){
     String child=frame.absUrl("src");
-    if(playerPage(child))return media(get(child));
+    if(playerPage(child))return media(scan?quick(child):get(child));
    }
   }
   return media(html);
@@ -588,6 +591,9 @@ class Feeds {
  static void fetchPlayers(Match m,String html)throws Exception{
   eventMedia(m,html,m.event);
   players(m,html);
+  renewPlayers(m,html);
+ }
+ static void renewPlayers(Match m,String html)throws Exception{
   if(!html.contains("renewlinks2(")||m.event.isEmpty())return;
   String id=m.event.substring(m.event.lastIndexOf("/eventinfo/")+11).split("_")[0];
   if(!id.matches("[0-9]+"))return;

@@ -22,11 +22,12 @@ import java.text.SimpleDateFormat;
 import org.json.*;
 
 public class Main extends Activity {
- final int bg=0xff090d1a,panel=0xff1c2440,mint=0xff77f4cc,gray=0xffa9b4d0;
+ final int bg=0xff080c13,panel=0xff171e2b,mint=0xff74caff,gray=0xffa6b3c7;
  LinearLayout root,top,buttons,controls;
  ScreenVideo video;
  FrameLayout player;
  TextView title,info,channels,football,star,notice,again;
+ ProgressBar progress;
  EditText search;
  ListView list;
  SharedPreferences prefs;
@@ -48,17 +49,17 @@ public class Main extends Activity {
  android.graphics.drawable.StateListDrawable reactive(boolean selected,boolean card){
   android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
   for(int key:new int[]{android.R.attr.state_pressed,android.R.attr.state_focused,android.R.attr.state_selected}){
-   GradientDrawable focus=surface(0xff39366a,0xff213355,mint,card?18:13);
+   GradientDrawable focus=surface(0xff244489,0xff162f62,mint,card?18:12);
    focus.setStroke(dp(2),mint);
    states.addState(new int[]{key},focus);
   }
-  states.addState(new int[]{},selected?surface(0xff8efad6,0xff5ae4c3,0xffa1fce0,13):
-    card?surface(0xff1a2137,0xff13192a,0xff2b354e,18):surface(panel,0xff181f34,0xff303951,13));
+  states.addState(new int[]{},selected?surface(0xff2869ea,0xff204dcc,0xff4387ff,12):
+    card?surface(0xff192436,0xff101722,0xff273449,18):surface(panel,0xff121a27,0xff283449,12));
   return states;
  }
  void style(TextView t,boolean selected){
   t.setBackground(reactive(selected,false));
-  t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{android.R.attr.state_pressed},{}},new int[]{Color.WHITE,Color.WHITE,selected?bg:Color.WHITE}));
+  t.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{android.R.attr.state_pressed},{}},new int[]{Color.WHITE,Color.WHITE,selected?Color.WHITE:0xffc5d1e5}));
  }
  void launchRow(int pos,boolean menu){
   if(pos<0||pos>=shown.size())return;
@@ -72,6 +73,29 @@ public class Main extends Activity {
   if(opts.isEmpty())return;
   if(menu)sources(game);
   else {automatic=true;playMatch(game,opts.keySet().iterator().next(),opts);}
+ }
+ // Uptime keeps visible cards in phase even when ListView rebinds them.
+ class LiveDot extends View{
+  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  LiveDot(){super(Main.this);}
+  protected void onDraw(Canvas c){
+   float pulse=android.animation.ValueAnimator.areAnimatorsEnabled()?
+      (float)(.5+.5*Math.cos(SystemClock.uptimeMillis()*Math.PI/900)):1;
+   ink.setColor(0xffff5166);
+   float x=getWidth()/2f,y=getHeight()/2f;
+   ink.setAlpha((int)(50*pulse));c.drawCircle(x,y,dp(6),ink);
+   ink.setAlpha(105+(int)(150*pulse));c.drawCircle(x,y,dp(3),ink);
+   if(isShown()&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(60);
+  }
+ }
+ LinearLayout badge(boolean live){
+  LinearLayout tag=line(false);
+  tag.setBackground(surface(live?0xff421c2c:panel,live?0xff351725:panel,live?0xff632338:panel,7));
+  tag.setPadding(dp(5),0,dp(7),0);
+  if(live)tag.addView(new LiveDot(),dp(15),dp(20));
+  TextView label=text(live?"LIVE":"KONTROL",10,live?0xffff909c:gray);
+  label.setLetterSpacing(.07f);label.setTypeface(Typeface.DEFAULT_BOLD);label.setPadding(dp(2),0,0,0);
+  tag.addView(label,-2,dp(22));return tag;
  }
  void installList(){
   list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -94,24 +118,30 @@ public class Main extends Activity {
     LinearLayout wrap=line(true),card=line(false);
     wrap.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
     card.setDuplicateParentStateEnabled(true);card.setBackground(reactive(false,true));
-    card.setPadding(dp(tv?18:5),dp(tv?10:6),dp(8),dp(tv?10:6));
+    card.setPadding(dp(tv?18:12),dp(12),dp(12),dp(10));
     if(sports){
      Feeds.Match game=fixtures.get(id);
      int section=section(game);
      if(i==0||section!=section(fixtures.get(Integer.parseInt(shown.get(i-1)[3])))){
       String heading=section==0?"TÜRKİYE":section==1?"ŞAMPİYONLAR LİGİ":"DİĞER LİGLER VE KUPALAR";
-      TextView marker=text(heading,11,0xffb7a9ff);
+      TextView marker=text(heading,11,gray);marker.setPadding(dp(3),0,0,0);
       marker.setLetterSpacing(.14f);marker.setTypeface(Typeface.DEFAULT_BOLD);wrap.addView(marker,-1,dp(31));
      }
      LinearLayout teams=line(true);
      String league=game.league==null||game.league.isEmpty()?game.competition:game.league;
-     TextView meta=text((game.evidence.contains("Son kontrol")||gate.visible(candidates(game)).isEmpty()?"Son kontrol":"●  "+game.sport)+"   ·   "+league,12,mint);
-     meta.setSingleLine();meta.setEllipsize(TextUtils.TruncateAt.END);teams.addView(meta);
+     LinearLayout caption=line(false);
+     caption.addView(badge(!gate.visible(candidates(game)).isEmpty()));
+     String display=league.replaceFirst("(?iu)^(Turkey|Turkiye|Türkiye) *[·.:]? *","")
+       .replace("1st Lig","1. Lig").replace("2nd Lig","2. Lig").replace("3rd Lig","3. Lig");
+     TextView meta=text(display,12,0xffb8c9e2);
+     meta.setPadding(dp(8),0,0,0);meta.setSingleLine();meta.setEllipsize(TextUtils.TruncateAt.END);
+     caption.addView(meta,new LinearLayout.LayoutParams(0,-2,1));caption.setPadding(0,0,0,dp(7));
+     teams.addView(caption,-1,-2);
      for(String team:new String[]{game.home,game.away}){
       if(team.isEmpty())continue;
       LinearLayout line=line(false);
-      TextView name=text(team,17,Color.WHITE);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
-      name.setPadding(dp(10),0,dp(3),0);line.addView(name,new LinearLayout.LayoutParams(0,dp(27),1));
+      TextView name=text(team,18,0xfff6f9ff);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
+      name.setPadding(0,0,dp(6),0);name.setLetterSpacing(-.02f);line.addView(name,new LinearLayout.LayoutParams(0,dp(29),1));
       teams.addView(line);
      }
      card.addView(teams,new LinearLayout.LayoutParams(0,-2,1));
@@ -121,13 +151,13 @@ public class Main extends Activity {
      LinearLayout actions=line(true);
      TextView play=text(h>0?"▶  "+h+"p":"▶  İzle",14,bg);
      play.setGravity(Gravity.CENTER);play.setPadding(0,0,0,0);
-     play.setBackground(surface(0xff96ffde,mint,mint,11));
-     play.setTextColor(bg);play.setTypeface(Typeface.DEFAULT_BOLD);
-     actions.addView(play,dp(89),dp(38));
-     TextView more=text(links.size()+" yayın  ›",12,0xffccc4ff);
+     play.setBackground(surface(0xff3479ff,0xff2050db,0xff4581ff,13));
+     play.setTextColor(Color.WHITE);play.setTypeface(Typeface.DEFAULT_BOLD);
+     actions.addView(play,dp(90),dp(43));
+     TextView more=text(links.size()+" yayın  ›",12,0xffb5c8e4);
      more.setGravity(Gravity.CENTER);more.setPadding(0,0,0,0);
      if(!tv){more.setContentDescription("Yayın kaynakları");more.setOnClickListener(v->sources(game));}
-     actions.addView(more,dp(89),dp(39));card.addView(actions);
+     actions.addView(more,dp(90),dp(42));card.addView(actions);
     }else{
      card.addView(text(id==active?"▶":String.format(Locale.US,"%02d",id+1),14,mint),dp(52),dp(56));
      LinearLayout col=line(true);TextView n=text(row[0],17,Color.WHITE);n.setSingleLine();n.setEllipsize(TextUtils.TruncateAt.END);
@@ -155,14 +185,15 @@ public class Main extends Activity {
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
   recent.read(prefs.getString("recentLive","[]"),System.currentTimeMillis());
   try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
-  root=line(true);root.setBackground(surface(0xff171a36,bg,bg,0));setContentView(root);
+  getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+  root=line(true);root.setBackgroundColor(bg);setContentView(root);
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((view,in)->{
    android.graphics.Insets v=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
    if(full)view.setPadding(0,0,0,0);else view.setPadding(v.left,v.top,v.right,v.bottom);return in;});
-  top=line(false);root.addView(top,-1,dp(tv?68:60));
+  top=line(false);root.addView(top,-1,dp(tv?68:66));
   top.setPadding(dp(tv?34:11),0,dp(tv?34:13),0);
-  ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("dalga","drawable",getPackageName()));top.addView(mark,dp(44),dp(44));
-  title=text("Lydia Live",23,Color.WHITE);title.setSingleLine();title.setPadding(dp(5),0,0,0);
+  ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("dalga","drawable",getPackageName()));top.addView(mark,dp(39),dp(39));
+  title=text("Lydia Live",24,Color.WHITE);title.setSingleLine();title.setPadding(dp(5),0,0,0);
   SpannableString word=new SpannableString("Lydia Live");
   word.setSpan(new android.text.style.ForegroundColorSpan(mint),6,10,0);
   title.setText(word);title.setLetterSpacing(-.04f);flex(top,title,46);
@@ -173,9 +204,9 @@ public class Main extends Activity {
   controls=line(true);root.addView(controls,new LinearLayout.LayoutParams(-1,0,1));
   controls.setPadding(dp(tv?36:12),0,dp(tv?36:12),dp(tv?18:0));
   info=text("Kanal seçerek izlemeye başla",15,mint);info.setSingleLine();controls.addView(info,-1,dp(34));
-  buttons=line(false);controls.addView(buttons);
-  channels=button("TR Kanallar",v->tab(false));football=button("Canlı Maçlar",v->tab(true));flex(buttons,football,44);flex(buttons,channels,44);
-  LinearLayout bar=line(false);controls.addView(bar);
+  buttons=line(false);buttons.setBackground(surface(0xff121a28,0xff121a28,0xff202b3b,15));controls.addView(buttons);
+  channels=button("TV Kanalları",v->tab(false));football=button("Canlı Maçlar",v->tab(true));flex(buttons,football,44);flex(buttons,channels,44);
+  LinearLayout bar=line(false);bar.setPadding(0,dp(8),0,dp(3));controls.addView(bar);
   search=new EditText(this);search.setSingleLine();search.setTextSize(15);search.setHintTextColor(gray);search.setTextColor(Color.WHITE);
   search.setBackground(reactive(false,false));search.setPadding(dp(16),0,dp(8),0);
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable s){refresh();}});
@@ -184,8 +215,11 @@ public class Main extends Activity {
    ArrayList<String> g=new ArrayList<>();g.add("Tümü");for(String[] a:all)if(!g.contains(a[1]))g.add(a[1]);
    new AlertDialog.Builder(this).setTitle("Kategoriler").setItems(g.toArray(new String[0]),(d,i)->{filter=i==0?"":g.get(i);refresh();}).show();
   });bar.addView(groups,-2,dp(40));groups.setId(1234);
-  notice=text("",12,gray);controls.addView(notice);
-  list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(8));
+  notice=text("",13,gray);notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
+  progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+  progress.setIndeterminate(true);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(mint));
+  controls.addView(progress,-1,dp(4));
+  list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(12));
   installList();
   tab(true);resize();loadPersonal(null);loadCatalog();if(tv)football.requestFocus();
  }
@@ -459,21 +493,31 @@ public class Main extends Activity {
   if(sports){
    pump();
    considerUpgrade();
-   List<String[]> worldRows=new ArrayList<>();
+   List<String[]> worldRows=new ArrayList<>();int detected=0;
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
     if(m.evidence.contains("Son kontrol")&&recent.options(m,System.currentTimeMillis()).isEmpty())continue;
-    if(!LiveGate.eligible(m,System.currentTimeMillis())||direct(m).isEmpty())continue;
+    if(!LiveGate.eligible(m,System.currentTimeMillis()))continue;
+    if(!m.evidence.contains("Son kontrol"))detected++;
+    if(direct(m).isEmpty())continue;
     if(m.turkish())shown.add(row);else worldRows.add(row);
    }
    int trCount=shown.size();shown.addAll(worldRows);
    boolean busy=scanning||probe!=null||!resolving.isEmpty()||eventResults.size()<requestedEvents.size();
-   String msg="Türkiye "+trCount+"    Dünya "+worldRows.size()+(busy?"    Yayınlar taranıyor…":"");
+   progress.setVisibility(busy?View.VISIBLE:View.INVISIBLE);
+   String msg=shown.size()+" izlenebilir   ·   "+trCount+" Türkiye   ·   "+worldRows.size()+" Dünya";
+   if(busy&&detected>shown.size())msg+="   ·   "+(detected-shown.size())+" aranıyor";
    if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
-   if(shown.isEmpty())msg=busy?"1080p+ aranıyor · "+eventResults.size()+"/"+requestedEvents.size()+" maç tarandı":!q.isEmpty()?"Eşleşen yayın yok":available?(fixtures.isEmpty()?"Seçili liglerde canlı maç bulunamadı":"1080p+ yayın bulunamadı · Tarama sürecek"):"Kaynaklara erişilemedi · Yenile";
+   if(shown.isEmpty()){
+    if(detected>0)msg=detected+" canlı maç   ·   "+(busy?"1080p+ yayın aranıyor":"1080p+ bulunamadı, tekrar denenecek");
+    else if(!q.isEmpty())msg="Eşleşen yayın yok";
+    else if(busy)msg="Canlı maçlar taranıyor…";
+    else msg=available?"Seçili liglerde canlı maç bulunamadı":"Kaynaklara erişilemedi · Yenile";
+   }
    notice.setText(msg);
   }else{
+   progress.setVisibility(View.GONE);
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
    notice.setText(shown.size()+" kanal · "+(filter.isEmpty()?catalogStatus:filter));
   }
@@ -481,18 +525,22 @@ public class Main extends Activity {
   if(tv&&sports&&!shown.isEmpty()&&!full&&!search.hasFocus()&&(getCurrentFocus()==null||football.hasFocus()))list.requestFocus();
  }
  volatile int seq;
+ final java.util.concurrent.ExecutorService catalogPool=java.util.concurrent.Executors.newFixedThreadPool(3);
  volatile Directory directory=Directory.build(Collections.emptyList());
 
  synchronized void loadDirectory(int ticket){
   if(ticket!=seq)return;
   if(System.currentTimeMillis()-configAt>1800000){
-   try{scout=new Scout(Feeds.get(Scout.CONFIG));configAt=System.currentTimeMillis();}catch(Exception ignored){}
+   try{scout=new Scout(Feeds.quick(Scout.CONFIG));configAt=System.currentTimeMillis();}catch(Exception ignored){}
   }
 
   List<java.util.concurrent.Future<String>> files=new ArrayList<>();
   // Load the small sports archive first so a slow country catalogue cannot block it.
   files.add(read(Feeds.WORLD.replace("live.json","sports.m3u")));
-  for(String url:scout==null?Arrays.asList(Directory.URLS):scout.catalogs)files.add(read(url));
+  for(String url:scout==null?Arrays.asList(Directory.URLS):scout.catalogs){
+   if(ticket!=seq)return;
+   files.add(catalogPool.submit(()->ticket==seq?Feeds.get(url):""));
+  }
   List<String> texts=new ArrayList<>();
   for(java.util.concurrent.Future<String> f:files){
    if(ticket!=seq)return;
@@ -515,7 +563,7 @@ public class Main extends Activity {
  final LiveScan scan=new LiveScan();
  final java.util.concurrent.ExecutorService indexes=java.util.concurrent.Executors.newFixedThreadPool(6);
  final LiveGate gate=new LiveGate();
- final java.util.concurrent.ExecutorService lookup=java.util.concurrent.Executors.newFixedThreadPool(4);
+ final java.util.concurrent.ExecutorService lookup=java.util.concurrent.Executors.newFixedThreadPool(LiveScan.SLOTS);
  final Set<String> resolving=new HashSet<>();
  final Map<String,String> resolved=new HashMap<>();
  final Map<String,Integer> heights=new HashMap<>(),frameRates=new HashMap<>(),bitrates=new HashMap<>();
@@ -525,10 +573,10 @@ public class Main extends Activity {
   lookup.execute(()->{
    if(ticket!=seq)return;
    String result="";
-   try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
+   try{result=Feeds.resolve(link,route,true);}catch(Exception ignored){}
    // The provider can replace the embedded player between index updates.
    if(ticket==seq&&result.isEmpty()&&Feeds.playerPage(route))
-    try{result=Feeds.resolve(link,"");}catch(Exception ignored){}
+    try{result=Feeds.resolve(link,"",true);}catch(Exception ignored){}
    final String stream=result;
    Feeds.Sample sample=null;
    if(ticket==seq&&!stream.isEmpty())try{sample=Feeds.videoSample(stream);}catch(Exception ignored){}
@@ -576,8 +624,8 @@ public class Main extends Activity {
   List<Map<String,String>> rows=new ArrayList<>();
   for(Feeds.Match m:fixtures)if(LiveGate.eligible(m,System.currentTimeMillis())){Map<String,String> options=candidates(m);if(!options.isEmpty())rows.add(options);}
   gate.index(rows);
-  if(resolving.size()<4)
-   scan.batch(fixtures,resolved.keySet(),resolving,4-resolving.size(),System.currentTimeMillis()).forEach(this::resolveCandidate);
+  if(resolving.size()<LiveScan.SLOTS)
+   scan.batch(fixtures,resolved.keySet(),resolving,LiveScan.SLOTS-resolving.size(),System.currentTimeMillis()).forEach(this::resolveCandidate);
   if(probe!=null)return;
   String link=gate.next(rows,heights);
   if(link==null)return;
@@ -781,7 +829,7 @@ public class Main extends Activity {
  }
  final Runnable repaint=()->{queued=false;refresh();};
  boolean queued;
- void debounce(){if(!queued){queued=true;timer.postDelayed(repaint,180);}}
+ void debounce(){if(!queued){queued=true;timer.postDelayed(repaint,90);}}
  List<String[]> personal=new ArrayList<>();
  final java.util.concurrent.ExecutorService pool=java.util.concurrent.Executors.newFixedThreadPool(6);
  String result(java.util.concurrent.Future<String> f){
@@ -821,7 +869,7 @@ public class Main extends Activity {
   super.onActivityResult(code,status,data);
   if(code==73&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData());
  }
- protected void onDestroy(){seq++;resetProbe();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){seq++;resetProbe();catalogPool.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.release();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -832,17 +880,21 @@ public class Main extends Activity {
   for(String url:chunks.keySet()){
    if(ticket!=seq)return;
    String html=result(chunks.get(url));if(html.isEmpty())continue;
-   try{Scout.guide(copies,registry.guides.get(url),html);}catch(Exception ignored){}
+   try{
+    if(Scout.guide(copies,registry.guides.get(url),html)==0)continue;
+    // Copy on the worker before processing the next guide.
+    List<Map<String,String>> stations=new ArrayList<>();
+    for(Feeds.Match copy:copies)stations.add(new LinkedHashMap<>(copy.stations));
+    timer.post(()->{
+     if(ticket!=seq||isDestroyed()||!sports)return;
+     for(int i=0;i<rows.size();i++){
+      Feeds.Match item=rows.get(i);
+      item.stations.putAll(stations.get(i));cachedStreams.remove(item);
+     }
+     debounce();
+    });
+   }catch(Exception ignored){}
   }
-
-  runOnUiThread(()->{
-   if(ticket!=seq||isDestroyed()||!sports)return;
-   for(int i=0;i<rows.size();i++){
-    Feeds.Match item=rows.get(i);
-    item.stations.putAll(copies.get(i).stations);
-   }
-   cachedStreams.clear();refresh();
-  });
  }
  // Resolve the live-event index immediately while the regional guides load.
  final java.util.concurrent.ExecutorService eventPool=java.util.concurrent.Executors.newFixedThreadPool(5);
@@ -867,7 +919,19 @@ public class Main extends Activity {
    Feeds.Match copy=new Feeds.Match();copy.event=item.event;copy.eventId=item.eventId;copy.multi=item.multi;
    eventPool.execute(()->{
     if(ticket!=seq)return;
-    try{Feeds.fetchPlayers(copy,Feeds.get(copy.event));}catch(Exception ignored){}
+    try{
+     String html=Feeds.get(copy.event);
+     Feeds.eventMedia(copy,html,copy.event);Feeds.players(copy,html);
+     if(!copy.web.isEmpty()||!copy.checked.isEmpty()){
+      Feeds.Match first=copy.copy();
+      timer.post(()->{
+       if(ticket!=seq||isDestroyed()||!sports)return;
+       for(Feeds.Match current:fixtures)if(first.eventId.equals(current.eventId))mergeEvent(current,first);
+       debounce();
+      });
+     }
+     if(ticket==seq)Feeds.renewPlayers(copy,html);
+    }catch(Exception ignored){}
     timer.post(()->{
      if(ticket!=seq||isDestroyed()||!sports)return;
      eventResults.put(copy.eventId,copy);
@@ -895,8 +959,8 @@ public class Main extends Activity {
     java.util.concurrent.Future<Integer> job=jobs.poll(Math.max(0,deadline-SystemClock.elapsedRealtime()),java.util.concurrent.TimeUnit.MILLISECONDS);
     if(job==null)break;
     int i=job.get();pages[i]=responses[i];
-    if(!preview&&i<3&&pages[i]!=null){
-     preview=publishIndex(ticket,pages,now);
+    if((!preview||i==5||i==2)&&pages[i]!=null&&!pages[i].isEmpty()){
+     preview=publishIndex(ticket,pages,now)||preview;
     }
    }
   }catch(InterruptedException stop){Thread.currentThread().interrupt();}
@@ -905,12 +969,13 @@ public class Main extends Activity {
   return pages;
  }
  boolean publishIndex(int ticket,String[] pages,long now){
-  List<Feeds.Match> quick=new ArrayList<>();
-  LiveScan.merge(quick,pages,now);
+  List<Feeds.Match> quick=LiveScan.preview(pages,now);
   if(quick.isEmpty())return false;
   timer.post(()->{
    if(ticket!=seq||finalTicket==ticket||!sports||isDestroyed()||!foreground)return;
-   requestEvents(quick,ticket);showGames(quick,true);
+   List<Feeds.Match> merged=new ArrayList<>(quick);
+   LiveScan.addNew(merged,fixtures,now);
+   requestEvents(merged,ticket);showGames(merged,true);
   });
   return true;
  }
@@ -975,24 +1040,31 @@ public class Main extends Activity {
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
   timer.postDelayed(pulse,LiveScan.PULSE_MS);
   timer.postDelayed(expireRecent,5000);
-  if(shown.isEmpty())notice.setText("Canlı maç yayınları aranıyor…");
+  if(shown.isEmpty())notice.setText("Canlı maçlar taranıyor…");
   new Thread(()->{
    long now=System.currentTimeMillis();
    java.util.concurrent.FutureTask<String[]> currentPages=new java.util.concurrent.FutureTask<>(()->fastIndex(ticket,now));
    new Thread(currentPages).start();
    java.util.concurrent.Future<String> scores=read("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0"),
     foot=read(scout==null?Scout.FOOT:scout.scores),flash=read(Scout.FLASH),stats=read(Scout.STATS);
+   java.util.concurrent.Future<String> rules=read(Feeds.RULES);
+   Thread directoryScan=new Thread(()->{loadDirectory(ticket);runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});});
+   directoryScan.start();
    String scoreBody=result(scores);
    List<Feeds.Match> rows=Scout.detect(scoreBody,result(foot),result(flash),result(stats),leagues,now);
    if(ticket!=seq)return;
+   List<Feeds.Match> detected=new ArrayList<>();
+   for(Feeds.Match m:rows)if(Competitions.includes(m))detected.add(m.copy());
+   timer.post(()->{
+    if(ticket!=seq||finalTicket==ticket||detected.isEmpty())return;
+    List<Feeds.Match> merged=new ArrayList<>(fixtures);
+    if(LiveScan.addNew(merged,detected,now))showGames(merged,true);
+   });
    boolean ok=scoreBody.contains("\"Stages\"");
-   runOnUiThread(()->{if(ticket==seq&&shown.isEmpty())notice.setText("Canlı yayınlar aranıyor…");});
-   java.util.concurrent.Future<String> rules=read(Feeds.RULES);
+
    java.util.concurrent.Future<String> tr=read("https://www.sporekrani.com/");
    java.util.concurrent.Future<String> utc=read(Scout.dated(now,0)),previous=read(Scout.dated(now,-1));
    java.util.concurrent.Future<String> global=read(Feeds.TV+"/schedules/");
-   Thread directoryScan=new Thread(()->{loadDirectory(ticket);runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});});
-   directoryScan.start();
    String[] livePages;
    try{livePages=currentPages.get();}catch(Exception failure){livePages=new String[LiveScan.INDEXES.length];}
    if(ticket!=seq)return;
@@ -1009,7 +1081,7 @@ public class Main extends Activity {
    LiveScan.merge(early,livePages,now);
    if(!early.isEmpty())timer.post(()->{
     if(ticket!=seq||!foreground||!sports||isDestroyed())return;
-    requestEvents(early,ticket);showGames(early,true);
+    LiveScan.addNew(early,fixtures,now);requestEvents(early,ticket);showGames(early,true);
    });
    String current=result(global),today=result(utc),yesterday=result(previous);
    try{Feeds.detect(rows,current,"");}catch(Exception ignored){}
@@ -1039,7 +1111,7 @@ public class Main extends Activity {
    });
    supplement(snapshot,guideCopies,ticket,scout);
    if(ticket!=seq)return;
-   try{directoryScan.join();}catch(InterruptedException stop){return;}
+   // Guide enrichment does not depend on all catalogues completing.
    enrich(snapshot,ticket);
   }).start();
  }
