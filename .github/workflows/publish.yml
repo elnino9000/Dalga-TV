@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 5.7
+on:
+  push:
+    branches: ['distribution/v5.7']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "b5ecac08ccd2ab740d9fa0cb13b7c0e7491627ba644398988ce504849dbfb55e  Lydia-Live-5.7.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-5.7.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v5.7 Lydia-Live-5.7.apk SHA256SUMS --target a1205371491afb5a3118e4a17576f89d082faf9e --title 'Lydia Live 5.7' --notes 'Android telefon ve Google TV için Lydia-Live-5.7.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Otomatik denetim yalnızca beIN Sports 1 TR satırları için çalışır. TV Kanalları açıkken ve oynatma durmuşken cihaz ses ve hareketli Full HD görüntü kontrolü yapar. İlk sonuçlar birkaç saniye sürebilir. Üç hatada kaynak menüden çıkar, düzelince geri gelir. Kontroller veri harcar. Bazı yayınlar şifresiz HTTP kullanır.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50522727479) mevcut uygulama anahtarıyla yerelde imzalandı.'
