@@ -802,3 +802,4 @@
 /competitions/holland/eredivisie/
 /competitions/spain/laliga-2/
 /competitions/spain/laliga/
+/competitions/portugal/primeira-liga/
