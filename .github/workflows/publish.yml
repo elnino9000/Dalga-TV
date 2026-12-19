@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 6.1
+on:
+  push:
+    branches: ['distribution/v6.1']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "62d1646e0be1d905ad6733a380155bd5a1a6bddba889acc2195e281763d61c9d  Lydia-Live-6.1.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-6.1.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.1 Lydia-Live-6.1.apk SHA256SUMS --target ef8351aef70abac9379d5e27ec9270f783f78760 --title 'Lydia Live 6.1' --notes 'Android telefon ve Google TV için Lydia-Live-6.1.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          HTTP ve HTTPS yayınlar, kişisel M3U başlıkları ve Google Cast için telefon üzerinden aktarım desteği eklendi. Android uygulamasındaki GitHub REST API çağrısı kaldırıldı. Takım sözlüğü uzaktan yenilenir, yeni lig yolları canlı veriden eklenir. HTTP ve yerel Cast aktarımı şifresizdir. Aktarım için güvenilir bir yerel Wi-Fi ağı ve uyumlu bir alıcı kullanın.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50533802405) mevcut uygulama anahtarıyla yerelde imzalandı.'
