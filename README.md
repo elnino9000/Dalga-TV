@@ -1,4 +1,4 @@
-# Lydia Live 3.7
+# Lydia Live 3.8
 
 Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokununca Media3 oynatıcısı açılır. Telefonda kaynak sayısına dokunarak veya karta uzun basarak alternatif seçebilirsiniz. Harici tarayıcı ve P2P yönlendirmeleri kapalıdır.
 
@@ -33,7 +33,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - Derleme için JDK 17, Python 3, curl, zip, Android SDK 35 ve Build Tools 35.0.0 gerekir. ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutu out/unsigned.apk üretir. Yerel imzalama için KEYSTORE dosya yolunu ve PASS ortam değişkenini güvenli ortamdan sağlayın.
-- Android APK iş akışı ana dalda derleme yapar. v3.7 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v3.8 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - İzinler, ana dala katalog güncellemesi ve Releases için contents write gerektirir. Android uygulaması yalnızca INTERNET izni ister.
 
 Bağımlılıklar tools/deps.py ve deps.sha256 içindedir. jsoup 1.18.3 lisansı assets/jsoup-license.txt içindedir. AndroidX Media3, AndroidX ve Guava Apache License 2.0 kapsamında dağıtılır.
@@ -48,7 +48,7 @@ Başlama zamanları UTC olarak karşılaştırılır. Saat bilgisi olan iki kar�
 
 ## Her yenilemede arama
 
-Canlı Spor açıldığında ve Yenile seçildiğinde cihaz önce canlı maçları yeniden sorgular. Ardından etkinlik sayfalarını, bölgesel rehberleri ve M3U listelerini tekrar ister. Değişmeyen kataloglar sunucu onayıyla yeniden kullanılabilir. Her 90 saniyede bir, önceki tarama bittiyse yeni tarama başlar. Otomatik taramalar mobil veri kullanır. İki canlı spor dizinine de erişilemediğinde, en fazla 10 dakikalık sunucu kaydından yalnızca oynatıcı adresi eşleşen etkinlikler denenir. Cihazda canlı video kontrolü yine gereklidir. İki takımın adıyla yayımlanan HLS girişleri kanal kimliği olmadan da eşleştirilebilir. Bu eşleşme, görüntünün açıldığını veya sahada doğru maçın olduğunu garanti etmez.
+Canlı Spor açıldığında ve Yenile seçildiğinde cihaz önce canlı maçları yeniden sorgular. Ardından etkinlik sayfalarını, bölgesel rehberleri ve M3U listelerini tekrar ister. Değişmeyen kataloglar sunucu onayıyla yeniden kullanılabilir. Canlı Spor ön plandayken 90 saniyede bir yeni tarama başlar. Yenile düğmesi beklemeden aynı işlemi başlatır. İki genel dizin, üç dilde futbol dizini ve sunucu kaydı paralel sorgulanır. İlk sonuçlar bölgesel rehberleri beklemez. Dört eşzamanlı bağlantı denemesi maçlar arasında paylaştırılır. Yeni doğrulanan seçenekler kartın kalite sıralamasına girer. Oynayan yayın kendiliğinden değiştirilmez. Otomatik taramalar mobil veri kullanır. Canlı dizinlerden sonuç alınamadığında, en fazla 10 dakikalık sunucu kaydından yalnızca oynatıcı adresi eşleşen etkinlikler denenir. Cihazda canlı video kontrolü yine gereklidir. İki takımın adıyla yayımlanan HLS girişleri kanal kimliği olmadan da eşleştirilebilir. Bu eşleşme, görüntünün açıldığını veya sahada doğru maçın olduğunu garanti etmez.
 
 ## Lig sayfaları ve TV programları
 

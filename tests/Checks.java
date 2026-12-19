@@ -170,6 +170,32 @@ class Checks {
   Feeds.Match current=new Feeds.Match();current.home="Buffalo";current.away="Montreal";current.eventId="752";
   current.evidence.add("LiveTV");
   check(Feeds.attach(Arrays.asList(current),saved,4600000)==1&&current.routes.size()==1);
+  // Different scans, different fixtures. A failed global listing must not block football.
+  List<Feeds.Match> updated=new ArrayList<>();
+  String nextGame=body.replace("1234","9876").replace("Kasimpasa","Lyon").replace("Fenerbahce","Nantes");
+  LiveScan.merge(updated,new String[]{"","",nextGame,body,body,null},100000L);
+  check(updated.size()==2&&updated.get(0).turkish()&&updated.get(1).eventId.equals("9876"));
+  String firstLink=Feeds.LIVE+"/webplayer.php?t=ifr&eid=1234&lid=1&si=1";
+  String secondLink=firstLink.replace("lid=1","lid=2");
+  String french=firstLink.replace("1234","9876");
+  updated.get(0).web.put("TR",firstLink);updated.get(0).web.put("DE",secondLink);
+  updated.get(1).web.put("FR",french);
+  LiveScan scan=new LiveScan();Set<String> empty=new HashSet<>();
+  check(scan.batch(updated,empty,empty,2,100000L).keySet().equals(new HashSet<>(Arrays.asList(firstLink,french))));
+  check(scan.batch(updated,Collections.singleton(firstLink),Collections.singleton(french),1,100000L).containsKey(secondLink));
+  updated.get(0).time="FT";
+  check(scan.batch(updated,empty,empty,4,100000L).size()==1);
+  updated.clear();
+  LiveScan.merge(updated,new String[]{null,null,nextGame,body.replace("/live.gif","/later.gif"),null,null},190000L);
+  check(updated.size()==1&&updated.get(0).eventId.equals("9876"));
+  LiveGate playGate=new LiveGate();
+  Map<String,String> alternatives=new LinkedHashMap<>();
+  alternatives.put("▶ 720p · TR",firstLink);alternatives.put("▶ 1080p · FR",secondLink);
+  playGate.finish(firstLink,firstLink,true,true);
+  check(playGate.visible(alternatives).size()==1);
+  playGate.finish(secondLink,secondLink,true,true);
+  check(Scout.order(playGate.visible(alternatives),empty,false).values().iterator().next().equals(secondLink));
+  playGate.reset();check(playGate.visible(alternatives).isEmpty());
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }
