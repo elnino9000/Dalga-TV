@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 6.3
+on:
+  push:
+    branches: ['distribution/v6.3']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "ccac33e4316a0901fa24abac99f464e7df2e8adf9cf2444016c0c3feafb7ec09  Lydia-Live-6.3.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-6.3.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.3 Lydia-Live-6.3.apk SHA256SUMS --target 4207407a36df30f615f041937de5d1c365e50c3f --title 'Lydia Live 6.3' --notes 'Android telefon ve Google TV için Lydia-Live-6.3.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı maçlar yayın araması beklenmeden listelenir. Skorlar 45 saniyede bir yenilenir. Listeler menüsündeki yayın filtresi varsayılan olarak kapalıdır. 720p dahil ölçülen kalitelerden en yükseği önce denenir. HTTP şifresizdir. Yayın erişimi kaynağa göre değişebilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50536798057) mevcut uygulama anahtarıyla yerelde imzalandı.'
