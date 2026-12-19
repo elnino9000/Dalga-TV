@@ -30,7 +30,7 @@ public final class PlaybackService extends Service implements Player.Listener {
    player=new ExoPlayer.Builder(app)
      .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(ahead))
      .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-       .setBufferDurationsMs(20000,48000,3500,6500).setPrioritizeTimeOverSizeThresholds(true).build())
+       .setBufferDurationsMs(12000,30000,3000,4500).setPrioritizeTimeOverSizeThresholds(true).build())
      .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,true)
      .setHandleAudioBecomingNoisy(true)
      .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build();

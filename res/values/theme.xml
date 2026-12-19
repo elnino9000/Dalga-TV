@@ -1,0 +1,8 @@
+<resources>
+ <style name="LydiaDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+  <item name="android:colorAccent">#54F5D0</item>
+  <item name="android:colorBackground">#161A1B</item>
+  <item name="android:textColorPrimary">#F6FAF9</item>
+  <item name="android:windowBackground">@drawable/sheet</item>
+ </style>
+</resources>

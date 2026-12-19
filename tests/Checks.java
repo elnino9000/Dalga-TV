@@ -4,6 +4,20 @@ import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
+  LiveBalance balance=new LiveBalance();
+  check(balance.position(1000,180000,168000,true)==LiveBalance.NONE);
+  check(!balance.stall(3000));
+  check(balance.position(5000,180000,30000,true)==168000);
+  check(!balance.stall(5100));
+  check(balance.position(7000,180000,30000,true)==LiveBalance.NONE);
+  check(balance.stall(18000));
+  check(balance.position(19000,30000,14000,true)==18000);
+  balance.reset();
+  check(balance.position(21000,30000,13000,true)==LiveBalance.NONE);
+  check(!balance.stall(22000));
+  check(balance.position(23000,-1,0,false)==LiveBalance.DEFAULT);
+  check(!balance.stall(82000));
+  check(balance.position(83000,14000,0,true)==LiveBalance.NONE);
   String baseUri="http://edge01.cdn.omxx.net/live/index.fmp4.m3u8";
   String sampleBody="#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.fmp4\n#EXTINF:6,\nb.fmp4\n#EXTINF:6,\nc.fmp4\n#EXTINF:6,\nd.fmp4\n";
   List<String> parts=LiveWindow.parse(baseUri,sampleBody);
