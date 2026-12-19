@@ -71,7 +71,7 @@ public class Main extends Activity {
   Feeds.Match game=fixtures.get(id);Map<String,String> opts=direct(game);
   if(opts.isEmpty())return;
   if(menu)sources(game);
-  else playMatch(game,opts.keySet().iterator().next(),opts);
+  else {automatic=true;playMatch(game,opts.keySet().iterator().next(),opts);}
  }
  void installList(){
   list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -370,6 +370,8 @@ public class Main extends Activity {
     if(token!=playId)return;
     String result="";
     try{result=Feeds.resolve(link,route);}catch(Exception ignored){}
+    if(result.isEmpty()&&Feeds.playerPage(route)&&token==playId)
+     try{result=Feeds.resolve(link,"");}catch(Exception ignored){}
     final String stream=result;
     runOnUiThread(()->{
      if(token!=playId||stopped||isDestroyed())return;
@@ -445,6 +447,7 @@ public class Main extends Activity {
  void refresh(){if(list==null)return;shown.clear();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
    pump();
+   considerUpgrade();
    List<String[]> worldRows=new ArrayList<>();
    for(String[] row:games){
     if(!q.isEmpty()&&!norm(row[0]+row[1]+row[2]).replace("saudi","suudi").contains(q))continue;
@@ -527,7 +530,7 @@ public class Main extends Activity {
  Probe probe;
  void resetProbe(){
   if(probe!=null)probe.close();
-  scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
+  timer.removeCallbacks(pulse);pulseGames.clear();scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
  void pump(){
   if(!sports||!foreground||isDestroyed())return;
@@ -646,11 +649,37 @@ public class Main extends Activity {
  }
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();
  Feeds.Match selectedGame;
+ boolean automatic;
+ int highestTried;
+ // Store the stable player link in the fallback queue. Temporary HLS URLs may
+ // expire between the first check and the user's tap.
+ String playbackLink(Feeds.Match game,String media){
+  for(String link:game.web.values())if(media.equals(resolved.get(link)))return link;
+  return media;
+ }
+ void considerUpgrade(){
+  if(selectedGame==null||stopped||paused||!ready)return;
+  for(Feeds.Match current:fixtures){
+   if(selectedGame.eventId.isEmpty()?!(selectedGame.start>0&&current.start==selectedGame.start&&current.pair(selectedGame.home,selectedGame.away)):!selectedGame.eventId.equals(current.eventId))continue;
+   selectedGame=current;
+   if(!automatic||!LiveGate.eligible(current,System.currentTimeMillis()))return;
+   Map<String,String> opts=direct(current);
+   if(opts.isEmpty())return;
+   String name=opts.keySet().iterator().next(),next=playbackLink(current,opts.get(name));
+   int h=heights.getOrDefault(opts.get(name),0);
+   if(next.equals(playing)||!LiveScan.upgrade(prefs.getInt("resolution",1),Math.max(vh,highestTried),h))return;
+   highestTried=h;
+   matchQueue.addFirst(new String[]{label,playing});
+   Toast.makeText(this,h+"p yayın bulundu",Toast.LENGTH_SHORT).show();
+   playSource(name,next);
+   return;
+  }
+ }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
-  selectedGame=game;matchQueue.clear();
+  selectedGame=game;highestTried=0;matchQueue.clear();
   Set<String> seen=new HashSet<>();seen.add(options.get(name));
-  for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),e.getValue()});
-  playSource(name,options.get(name));
+  for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
+  playSource(name,playbackLink(game,options.get(name)));
  }
  void nextMatchSource(){
   if(stopped)return;
@@ -764,6 +793,7 @@ public class Main extends Activity {
  final Map<String,Feeds.Match> eventResults=new HashMap<>();
  int finalTicket=-1;
  void mergeEvent(Feeds.Match item,Feeds.Match result){
+  LiveScan.reconcile(item,result);
   for(String link:result.checked.values())if(!item.checked.containsValue(link))
    item.checked.put("▶ Etkinlik · "+(item.checked.size()+1),link);
   for(String key:result.web.keySet())if(!item.web.containsValue(result.web.get(key)))
@@ -827,10 +857,50 @@ public class Main extends Activity {
   });
   return true;
  }
+ // Lightweight independent live checks between full guide refreshes.
+ final List<Feeds.Match> pulseGames=new ArrayList<>();
+ final Runnable pulse=new Runnable(){
+  public void run(){
+   if(!foreground||!sports||isDestroyed())return;
+   int ticket=seq;
+   timer.postDelayed(this,LiveScan.PULSE_MS);
+   for(String url:new String[]{Feeds.INDEX,Scout.FOOT}){
+    indexes.execute(()->{
+     if(ticket!=seq)return;
+     List<Feeds.Match> fresh=new ArrayList<>();
+     try{
+      String html=Feeds.get(url);
+      if(url.equals(Feeds.INDEX))Feeds.events(fresh,html);
+      else Scout.foot(fresh,html,System.currentTimeMillis());
+      Competitions.filter(fresh);
+     }catch(Exception ignored){return;}
+     timer.post(()->{
+      if(ticket!=seq||!sports||!foreground||isDestroyed())return;
+      List<Feeds.Match> combined=new ArrayList<>(fixtures);
+      LiveScan.addNew(pulseGames,fresh,System.currentTimeMillis());
+      boolean changed=LiveScan.addNew(combined,fresh,System.currentTimeMillis());
+      if(changed){
+       requestEvents(combined,ticket);showGames(combined,true);
+      }
+      if(!url.equals(Feeds.INDEX))return;
+      for(Feeds.Match game:combined){
+       Feeds.Match old=eventResults.get(game.eventId);
+       if(old==null||game.event.isEmpty()||!direct(game).isEmpty())continue;
+       if(fresh.stream().noneMatch(row->row.eventId.equals(game.eventId)))continue;
+       for(String link:game.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
+       requestedEvents.remove(game.eventId);eventResults.remove(game.eventId);
+       requestEvents(Collections.singletonList(game),ticket);
+      }
+     });
+    });
+   }
+  }
+ };
  void schedule(){
   int ticket=++seq;scanning=true;
   resetProbe();fixtures.clear();games.clear();cachedStreams.clear();refresh();
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
+  timer.postDelayed(pulse,LiveScan.PULSE_MS);
   notice.setText("Canlı maç yayınları aranıyor…");
   new Thread(()->{
    long now=System.currentTimeMillis();
@@ -901,6 +971,10 @@ public class Main extends Activity {
  }
  boolean available;
  void showGames(List<Feeds.Match> ms,boolean ok){
+  if(!fixtures.isEmpty()&&ms!=fixtures){
+   List<Feeds.Match> live=new ArrayList<>(ms);
+   LiveScan.addNew(live,pulseGames,System.currentTimeMillis());ms=live;
+  }
   for(Feeds.Match item:ms)Feeds.correct(item,sportsCatalog);
   cachedStreams.clear();available=ok;fixtures=new ArrayList<>(ms);games.clear();int i=0;
 
@@ -916,7 +990,7 @@ public class Main extends Activity {
   if(options.isEmpty())return;
   String[] names=options.keySet().toArray(new String[0]);
   new AlertDialog.Builder(this).setTitle(game.name()).setItems(names,(d,i)->{
-   if(fixtures.contains(game))playMatch(game,names[i],options);
+   if(fixtures.contains(game)){automatic=false;playMatch(game,names[i],options);}
   }).setNegativeButton("Kapat",null).show();
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground)schedule();}};

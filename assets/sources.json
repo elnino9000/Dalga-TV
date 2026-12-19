@@ -24,6 +24,9 @@
   ["fixtures","UK","https://www.live-footballontv.com/"]
  ],
  "catalogs":[
+  "https://raw.githubusercontent.com/iqbal8846/sports-iptv/HEAD/output/football.m3u",
+  "https://raw.githubusercontent.com/jmb988/UKFreeviewIPTV/HEAD/config.m3u",
+  "https://raw.githubusercontent.com/bstillitano/free-iptv/HEAD/playlists/au-uk-mt.m3u",
   "https://iptv-org.github.io/iptv/index.m3u",
   "https://iptv-org.github.io/iptv/categories/sports.m3u",
   "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",

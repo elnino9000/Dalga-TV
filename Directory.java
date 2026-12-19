@@ -13,7 +13,7 @@ final class Directory {
  static final Map<String,String> countries=new HashMap<>();
  static {
   for(String code:Locale.getISOCountries())countries.put(Feeds.norm(new Locale("",code).getDisplayCountry(Locale.ENGLISH)),code.toLowerCase(Locale.ROOT));
-  countries.put("turkey","tr");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
+  countries.put("turkey","tr");countries.put("turkiye","tr");countries.put("greatbritain","gb");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
  }
  static String key(String name){
   String n=Feeds.norm(name).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
@@ -28,7 +28,7 @@ final class Directory {
   Entry(String n,String c,String u){label=n;iso=c;url=u;}
  }
  final List<Entry> events=new ArrayList<>();
- static final Pattern VERSUS=Pattern.compile("(?iu) +(?:vs?\\.?|[-–—]|x|karşı|contra) +");
+ static final Pattern VERSUS=Pattern.compile("(?iu) +(?:/|vs?\\.?|[-–—]|x|karşı|contra) +");
  static boolean matches(Feeds.Match game,String title){
   String[] sides=VERSUS.split(title,2);
   if(sides.length!=2)return false;
@@ -60,10 +60,10 @@ final class Directory {
     name="";h=Scout.height(l);Matcher m=ID.matcher(l);
     if(!l.contains(","))continue;
     id="";code="";
-    if(m.find()){id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);}
+    if(m.find()){id=m.group(1);code=m.group(2).toLowerCase(Locale.ROOT);if(code.equals("uk"))code="gb";}
     name=PAREN.matcher(l.substring(l.lastIndexOf(',')+1)).replaceAll("").trim();
-    if(code.isEmpty()&&!VERSUS.matcher(name).find())name="";
     if(spanish)code="es";
+    if(code.isEmpty()&&!VERSUS.matcher(name).find())name="";
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){

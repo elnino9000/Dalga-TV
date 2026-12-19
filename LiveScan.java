@@ -4,6 +4,7 @@ import java.util.*;
 
 // Each refresh builds a new list. Never carry a live flag forward from a previous scan.
 final class LiveScan {
+ static final long PULSE_MS=20000;
  static final long INTERVAL_MS=90000;
  static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
  static void merge(List<Feeds.Match> rows,String[] pages,long now){
@@ -32,6 +33,31 @@ final class LiveScan {
  // Keep only a bounded number of lookups running. New games can join between
  // completions instead of waiting behind all alternatives of earlier games.
  final Map<String,Long> last=new HashMap<>();
+ // Mid-scan updates must not invalidate working streams or pending checks.
+ static boolean addNew(List<Feeds.Match> active,List<Feeds.Match> fresh,long now){
+  boolean changed=false;
+  for(Feeds.Match game:fresh){
+   if(!LiveGate.eligible(game,now)||!Competitions.includes(game))continue;
+   Feeds.Match match=null;
+   for(Feeds.Match old:active)if(!game.eventId.isEmpty()&&game.eventId.equals(old.eventId)){match=old;break;}
+   if(match==null)match=Feeds.lookup(active,game.home,game.away,null,game.start);
+   if(match==null){active.add(game);changed=true;}
+   else if(match.eventId.isEmpty()&&!game.eventId.isEmpty()){
+    match.eventId=game.eventId;match.event=game.event;match.evidence.addAll(game.evidence);
+    match.alias(game.home,game.away);changed=true;
+   }
+  }
+  if(changed)active.sort(Comparator.comparingInt(Competitions::priority));
+  return changed;
+ }
+ static void reconcile(Feeds.Match game,Feeds.Match fresh){
+  if(!game.eventId.equals(fresh.eventId)||!fresh.web.values().stream().anyMatch(Feeds::supported))return;
+  game.web.values().removeIf(url->Feeds.supported(url)&&!fresh.web.containsValue(url));
+  game.routes.keySet().retainAll(fresh.web.values());
+ }
+ static boolean upgrade(int mode,int playing,int best){
+  return playing>0&&best>=1080&&best>playing&&(mode==1||mode==2&&playing<1080);
+ }
  // A previous measurement affects the testing order only. Never reuse a pass.
  final Map<String,Integer> previous=new HashMap<>(),current=new HashMap<>();
  void measured(String link,int height){if(height>0)current.put(link,height);}
@@ -63,9 +89,11 @@ final class LiveScan {
    links.retainAll(valid);
    Map<String,Integer> rates=new HashMap<>();
    ranked.forEach((label,url)->rates.put(url,Scout.rate(label)));
-   // Recheck the best Full HD or UHD option first, then explore untested alternatives.
+   // Probe a high bitrate alternative early, even when the default feed responds first.
+   // Reported rates are hints only. Playback still requires a fresh video check.
    links.sort(Comparator.<String>comparingInt(k->countForRanking(previous.getOrDefault(k,0)))
-     .thenComparingLong(k->last.getOrDefault(k,0L)).thenComparingInt(k->-rates.get(k)));
+     .thenComparingInt(k->k.contains("t=alieztv&")?0:1)
+     .thenComparingInt(k->-rates.get(k)).thenComparingLong(k->last.getOrDefault(k,0L)));
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));
    choices.add(links);
   }

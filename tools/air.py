@@ -16,15 +16,18 @@ else:
 REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'AE1':'United Arab Emirates', 'BEIN1':'Qatar', 'BB1':'Barbados',
            'JM1':'Jamaica', 'AR1':'Argentina', 'CL1':'Chile', 'CO1':'Colombia',
-           'PT1':'Portugal', 'UY1':'Uruguay', 'MX1':'Mexico', 'PE1':'Peru'}
-FIXTURE = re.compile(r'\s+(?:vs?\.?|[-–—]|x|contra)\s+', re.I)
-REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|reprise|repetición)\b', re.I)
+           'PT1':'Portugal', 'UY1':'Uruguay', 'MX1':'Mexico', 'PE1':'Peru',
+           'UK1':'UK', 'BR1':'Brazil', 'BR2':'Brazil', 'FR1':'France',
+           'DE1':'Germany', 'IT1':'Italy', 'ES1':'Spain', 'NL1':'Netherlands',
+           'BE2':'Belgium', 'SSPORTPLUS1':'Turkey'}
+FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra)\s+', re.I)
+REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|VT|a venir|reprise|repetición)\b', re.I)
 
 
 def parse(data, region, now):
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
-        xml = stream.read(25_000_001)
-    if len(xml)>25_000_000 or b'<!ENTITY' in xml:
+        xml = stream.read(80_000_001)
+    if len(xml)>80_000_000 or b'<!ENTITY' in xml:
         raise ValueError('XML limit')
     names = {}
     for _, node in ET.iterparse(io.BytesIO(xml)):
@@ -37,6 +40,7 @@ def parse(data, region, now):
         elif node.tag == 'programme':
             name = names.get(node.get('channel'))
             title = node.findtext('title','').strip()
+            title = re.sub(r'(?i)\s+[-–]\s+(?:ao vivo|live|en direct)$', '', title)
             start, stop = node.get('start',''), node.get('stop','')
             node.clear()
             if not name or not FIXTURE.search(title) or REPEAT.search(title):
@@ -51,7 +55,7 @@ def parse(data, region, now):
 
 def feed(key):
     try:
-        _, body = read('https://epgshare01.online/epgshare01/epg_ripper_'+key+'.xml.gz',4_000_000)
+        _, body = read('https://epgshare01.online/epgshare01/epg_ripper_'+key+'.xml.gz',10_000_000)
         return list(parse(body,REGIONS[key],time.time()))
     except Exception as err:
         print(key,type(err).__name__)
@@ -59,7 +63,7 @@ def feed(key):
 
 
 if __name__=='__main__':
-    with ThreadPoolExecutor(5) as pool:
+    with ThreadPoolExecutor(3) as pool:
         items = [row for rows in pool.map(feed,REGIONS) for row in rows]
     print('Current XMLTV event candidates',len(items))
     Path('out/air.json').write_text(json.dumps(items,ensure_ascii=False))

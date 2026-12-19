@@ -163,6 +163,14 @@ class Feeds {
   group("Bayern Munich","Bayern Münih","Bayern München","FC Bayern München","Bayern","FC Bayern","Бавария","بايرن ميونخ");
   group("Inter","Inter Milan","Internazionale","Inter Milano","Интер","إنتر ميلان");
   group("Paris Saint Germain","Paris SG","PSG","ПСЖ","باريس سان جيرمان");
+  group("Newcastle United","Newcastle Utd","Newcastle","Ньюкасл Юнайтед");
+  group("West Ham United","West Ham","West Ham Utd");
+  group("Birmingham City","Birmingham");
+  group("Swansea City","Swansea");
+  group("Preston North End","Preston","Preston NE");
+  group("Bolton Wanderers","Bolton");
+  group("Cardiff City","Cardiff");
+  group("Charlton Athletic","Charlton");
   group("West Bromwich Albion","West Bromwich","West Brom","WBA");
   group("Sheffield Utd","Sheffield United");
   group("Manchester City","Man City","Манчестер Сити","مانشستر سيتي");

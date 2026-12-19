@@ -15,3 +15,7 @@ class AirTest(unittest.TestCase):
         self.assertFalse(rows(xml,1797613199))
         self.assertFalse(rows(xml.replace('</title>', ' (Tekrar)</title>')))
         self.assertFalse(rows(xml.replace('</title>', ' Highlights</title>')))
+
+        self.assertEqual(rows(xml.replace('Bursaspor - Ümraniyespor','A / B'))[0][-1],'A / B')
+        self.assertEqual(rows(xml.replace('Bursaspor - Ümraniyespor','A x B - Ao Vivo'))[0][-1],'A x B')
+        self.assertFalse(rows(xml.replace('Bursaspor','VT - Bursaspor')))
