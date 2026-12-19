@@ -255,6 +255,10 @@ final class Scout {
  static int rate(String label){
   Matcher m=RATE.matcher(label);return m.find()?Integer.parseInt(m.group(1)):0;
  }
+ static final Pattern FPS=Pattern.compile("([0-9]{2,3})fps");
+ static int fps(String label){
+  Matcher m=FPS.matcher(label);return m.find()?Integer.parseInt(m.group(1)):0;
+ }
  static boolean local(String label){
   return label.contains(" · TR · ")||label.contains(" · TR ")||Feeds.norm(label).matches(".*(turkce|turkish|турецкий).*");
  }
@@ -266,7 +270,7 @@ final class Scout {
   Comparator<String> quality=Comparator.comparingInt(k->-height(k));
   Comparator<String> language=Comparator.comparingInt(k->local(k)||domestic.contains(opts.get(k))?0:1);
   labels.sort((turkishFirst?language.thenComparing(quality):quality.thenComparing(language))
-    .thenComparingInt(k->-rate(k)).thenComparingInt(k->k.startsWith("▶ Listem")?0:1));
+    .thenComparingInt(k->-fps(k)).thenComparingInt(k->-rate(k)).thenComparingInt(k->k.startsWith("▶ Listem")?0:1));
   LinkedHashMap<String,String> ordered=new LinkedHashMap<>();
   Set<String> seen=new HashSet<>();
   for(String k:labels)if(seen.add(opts.get(k)))ordered.put(k,opts.get(k));

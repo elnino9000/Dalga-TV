@@ -514,13 +514,30 @@ class Feeds {
   }
   return false;
  }
- static byte[] videoSample(String media)throws Exception{
+ static final class Sample{
+  final byte[] data;
+  final int kbps;
+  Sample(byte[] bytes,long length,double seconds){
+   data=bytes;
+   double rate=seconds>0?length*0.008/seconds:0;
+   kbps=rate>=100&&rate<100000?(int)Math.round(rate):0;
+  }
+ }
+ static Sample videoSample(String media)throws Exception{
   if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
   URL root=new URL(media);
   String body=get(media);
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
-  for(String line:body.split("\\r?\\n"))if(!line.trim().isEmpty()&&!line.startsWith("#"))segments.add(line.trim());
+  double seconds=0,previous=0,pending=0;
+  for(String raw:body.split("\r?\n")){
+   String line=raw.trim();
+   if(line.startsWith("#EXTINF:")){
+    try{pending=Double.parseDouble(line.substring(8).split(",",2)[0]);}catch(NumberFormatException invalid){pending=0;}
+   }else if(!line.isEmpty()&&!line.startsWith("#")){
+    segments.add(line);previous=seconds;seconds=pending;pending=0;
+   }
+  }
   if(segments.size()<2)return null;
   URL part=new URL(root,segments.get(segments.size()-2));
   if(!part.getProtocol().equals("https")||!root.getHost().equals(part.getHost())||part.getUserInfo()!=null||part.getPort()!=-1)return null;
@@ -531,7 +548,7 @@ class Feeds {
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
    }
-   return videoPackets(buf,n)?Arrays.copyOf(buf,n):null;
+   return videoPackets(buf,n)?new Sample(Arrays.copyOf(buf,n),c.getContentLengthLong(),previous):null;
   }finally{c.disconnect();}
  }
  static String resolve(String link,String page)throws Exception{

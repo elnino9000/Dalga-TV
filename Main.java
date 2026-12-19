@@ -99,7 +99,7 @@ public class Main extends Activity {
      Feeds.Match game=fixtures.get(id);
      int section=section(game);
      if(i==0||section!=section(fixtures.get(Integer.parseInt(shown.get(i-1)[3])))){
-      String heading=section==0?"TÜRKİYE":"DÜNYA SPORLARI";
+      String heading=section==0?"TÜRKİYE":section==1?"ŞAMPİYONLAR LİGİ":"DİĞER LİGLER VE KUPALAR";
       TextView marker=text(heading,11,0xffb7a9ff);
       marker.setLetterSpacing(.14f);marker.setTypeface(Typeface.DEFAULT_BOLD);wrap.addView(marker,-1,dp(31));
      }
@@ -140,7 +140,7 @@ public class Main extends Activity {
    }
   });
  }
- int section(Feeds.Match m){return m.turkish()?0:1;}
+ int section(Feeds.Match m){return Competitions.priority(m);}
  TextView button(String s,View.OnClickListener fn){TextView t=text(s,15,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER);style(t,false);t.setOnClickListener(fn);t.setFocusable(true);return t;}
  void flex(LinearLayout l,View v,int h){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(h),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));l.addView(v,p);}
  String norm(String s){return Feeds.norm(s);}
@@ -173,7 +173,7 @@ public class Main extends Activity {
   controls.setPadding(dp(tv?36:12),0,dp(tv?36:12),dp(tv?18:0));
   info=text("Kanal seçerek izlemeye başla",15,mint);info.setSingleLine();controls.addView(info,-1,dp(34));
   buttons=line(false);controls.addView(buttons);
-  channels=button("TR Kanallar",v->tab(false));football=button("Canlı Spor",v->tab(true));flex(buttons,football,44);flex(buttons,channels,44);
+  channels=button("TR Kanallar",v->tab(false));football=button("Canlı Maçlar",v->tab(true));flex(buttons,football,44);flex(buttons,channels,44);
   LinearLayout bar=line(false);controls.addView(bar);
   search=new EditText(this);search.setSingleLine();search.setTextSize(15);search.setHintTextColor(gray);search.setTextColor(Color.WHITE);
   search.setBackground(reactive(false,false));search.setPadding(dp(16),0,dp(8),0);
@@ -219,7 +219,7 @@ public class Main extends Activity {
    }
   }).start();
  }
- void tab(boolean s){seq++;resetProbe();sports=s;player.setVisibility(s&&stopped?8:0);info.setVisibility(s&&stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Spor, takım veya lig ara":"Kanal ara");search.setText("");refresh();if(s&&hasWindowFocus())schedule();}
+ void tab(boolean s){seq++;resetProbe();sports=s;player.setVisibility(s&&stopped?8:0);info.setVisibility(s&&stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");refresh();if(s&&hasWindowFocus())schedule();}
  LinearLayout strip;
  Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
@@ -456,7 +456,7 @@ public class Main extends Activity {
    boolean busy=scanning||probe!=null||!resolving.isEmpty()||eventResults.size()<requestedEvents.size();
    String msg="Türkiye "+trCount+"    Dünya "+worldRows.size()+(busy?"    Yayınlar taranıyor…":"");
    if(tv&&!shown.isEmpty())msg+="      OK  İzle     →  Kaynaklar";
-   if(shown.isEmpty())msg=busy?"Yayın aranıyor · "+eventResults.size()+"/"+requestedEvents.size()+" etkinlik tarandı":!q.isEmpty()?"Eşleşen yayın yok":available?(resolved.isEmpty()?"Yayın adresi bulunamadı · Tarama sürecek":"Bu ağda görüntü alınamadı · Tarama sürecek"):"Kaynaklara erişilemedi · Yenile";
+   if(shown.isEmpty())msg=busy?"Yayın aranıyor · "+eventResults.size()+"/"+requestedEvents.size()+" maç tarandı":!q.isEmpty()?"Eşleşen yayın yok":available?(fixtures.isEmpty()?"Seçili liglerde canlı maç bulunamadı":resolved.isEmpty()?"Yayın adresi bulunamadı · Tarama sürecek":"Bu ağda görüntü alınamadı · Tarama sürecek"):"Kaynaklara erişilemedi · Yenile";
    notice.setText(msg);
   }else{
    for(String[] a:all)if((!only||prefs.getBoolean("fav"+a[3],false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
@@ -493,7 +493,7 @@ public class Main extends Activity {
  final java.util.concurrent.ExecutorService lookup=java.util.concurrent.Executors.newFixedThreadPool(4);
  final Set<String> resolving=new HashSet<>();
  final Map<String,String> resolved=new HashMap<>();
- final Map<String,Integer> heights=new HashMap<>();
+ final Map<String,Integer> heights=new HashMap<>(),frameRates=new HashMap<>(),bitrates=new HashMap<>();
  void resolveCandidate(String link,String route){
   if(!resolving.add(link))return;
   int ticket=seq;
@@ -505,16 +505,18 @@ public class Main extends Activity {
    if(ticket==seq&&result.isEmpty()&&Feeds.playerPage(route))
     try{result=Feeds.resolve(link,"");}catch(Exception ignored){}
    final String stream=result;
-   byte[] sample=null;
+   Feeds.Sample sample=null;
    if(ticket==seq&&!stream.isEmpty())try{sample=Feeds.videoSample(stream);}catch(Exception ignored){}
-   final int height=VideoHeight.read(sample);
+   final int height=sample==null?0:VideoHeight.read(sample.data);
+   final int estimate=sample==null?0:sample.kbps;
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
     resolving.remove(link);resolved.put(link,stream);
     // A segment can start between keyframes. Leave unknown sizes for the
     // Media3 first-frame check instead of completing an unmeasured probe.
     if(height>0){
-     heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
+     if(estimate>0)bitrates.put(stream,estimate);
+     scan.measured(link,height);heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link))cachedStreams.remove(game);
     debounce();
@@ -525,7 +527,7 @@ public class Main extends Activity {
  Probe probe;
  void resetProbe(){
   if(probe!=null)probe.close();
-  scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();
+  scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();resolving.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
  }
  void pump(){
   if(!sports||!foreground||isDestroyed())return;
@@ -572,12 +574,21 @@ public class Main extends Activity {
   void finish(boolean frame){
    if(probe!=this||ticket!=seq)return;
    if(frame&&check!=null){
-    int max=0;
+    int max=0,fps=0,kbps=0;
     for(androidx.media3.common.Tracks.Group group:check.getCurrentTracks().getGroups()){
      if(group.getType()!=androidx.media3.common.C.TRACK_TYPE_VIDEO)continue;
-     for(int i=0;i<group.length;i++)if(group.isTrackSupported(i))max=Math.max(max,group.getTrackFormat(i).height);
+     for(int i=0;i<group.length;i++)if(group.isTrackSupported(i)){
+      androidx.media3.common.Format f=group.getTrackFormat(i);
+      int rate=Math.max(0,Math.round(f.frameRate)),bits=Math.max(0,f.bitrate/1000);
+      if(f.height>max||f.height==max&&(rate>fps||rate==fps&&bits>kbps)){
+       max=f.height;fps=rate;kbps=bits;
+      }
+     }
     }
-    if(max>0)heights.put(link,max);
+    if(max>0){
+     heights.put(link,max);frameRates.put(link,fps);bitrates.put(link,kbps);
+     for(Map.Entry<String,String> route:resolved.entrySet())if(link.equals(route.getValue()))scan.measured(route.getKey(),max);
+    }
    }
    gate.finish(link,stream,check!=null&&check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic(),frame);
    close();
@@ -597,7 +608,9 @@ public class Main extends Activity {
   for(Map.Entry<String,String> entry:visible.entrySet()){
    int h=heights.getOrDefault(entry.getValue(),0);
    String label=entry.getKey();
-   if(h>0)label="▶ "+h+"p · "+label.replaceFirst("^▶ +([0-9]+p · )?","");
+   int fps=frameRates.getOrDefault(entry.getValue(),0),rate=bitrates.getOrDefault(entry.getValue(),0);
+   if(rate>0)label=Scout.RATE.matcher(label).replaceAll("").trim();
+   if(h>0)label="▶ "+h+"p · "+(fps>0?fps+"fps · ":"")+(rate>0?"≈"+rate+"kbps · ":"")+label.replaceFirst("^▶ +([0-9]+p · )?","");
    if(measured.containsKey(label))label+=" · "+(measured.size()+1);
    measured.put(label,entry.getValue());
   }
@@ -818,7 +831,7 @@ public class Main extends Activity {
   int ticket=++seq;scanning=true;
   resetProbe();fixtures.clear();games.clear();cachedStreams.clear();refresh();
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
-  notice.setText("Canlı spor yayınları aranıyor…");
+  notice.setText("Canlı maç yayınları aranıyor…");
   new Thread(()->{
    long now=System.currentTimeMillis();
    java.util.concurrent.FutureTask<String[]> currentPages=new java.util.concurrent.FutureTask<>(()->fastIndex(ticket,now));
@@ -833,7 +846,7 @@ public class Main extends Activity {
    java.util.concurrent.Future<String> rules=read(Feeds.RULES);
    java.util.concurrent.Future<String> tr=read("https://www.sporekrani.com/");
    java.util.concurrent.Future<String> utc=read(Scout.dated(now,0)),previous=read(Scout.dated(now,-1));
-   java.util.concurrent.Future<String> sa=read(Feeds.TV+Feeds.SAUDI),il=read(Feeds.TV+Feeds.ISRAEL),global=read(Feeds.TV+"/schedules/"),ar=read("https://www.yallakora.com/match-center");
+   java.util.concurrent.Future<String> global=read(Feeds.TV+"/schedules/");
    Thread directoryScan=new Thread(()->{loadDirectory(ticket);runOnUiThread(()->{if(ticket==seq){cachedStreams.clear();refresh();}});});
    directoryScan.start();
    String[] livePages;
@@ -854,19 +867,17 @@ public class Main extends Activity {
     if(ticket!=seq||!foreground||!sports||isDestroyed())return;
     requestEvents(early,ticket);showGames(early,true);
    });
-   try{Feeds.detect(rows,result(sa),Feeds.SAUDI);}catch(Exception ignored){}
-   try{Feeds.detect(rows,result(il),Feeds.ISRAEL);}catch(Exception ignored){}
    String current=result(global),today=result(utc),yesterday=result(previous);
    try{Feeds.detect(rows,current,"");}catch(Exception ignored){}
    try{Feeds.detect(rows,today,"");}catch(Exception ignored){}
    try{Feeds.detect(rows,yesterday,"");}catch(Exception ignored){}
-   try{Feeds.arabic(rows,result(ar));}catch(Exception ignored){}
    try{Feeds.tr(rows,result(tr));}catch(Exception ignored){}
    if(ticket!=seq)return;
+   Competitions.filter(rows);
    Map<String,java.util.concurrent.Future<String>> pages=new LinkedHashMap<>();
    for(String path:Scout.competitionPaths(rows,leagues,current,today,yesterday)){
     if(ticket!=seq)return;
-    pages.put(path,read(Feeds.TV+path));
+    if(Competitions.path(path))pages.put(path,read(Feeds.TV+path));
    }
    for(String path:pages.keySet()){
     if(ticket!=seq)return;

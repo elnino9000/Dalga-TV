@@ -33,19 +33,22 @@ public class World {
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
   if(!matches.isEmpty())for(String url:scout.guides.keySet())fetch(url);
   Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
-  matches.sort(Comparator.comparingInt(m->m.turkish()?0:1));
   Feeds.tr(matches,program.get());
   Feeds.detect(matches,schedule.get(),"");
   Feeds.detect(matches,day.get(),"");Feeds.detect(matches,yesterday.get(),"");
+  Competitions.filter(matches);
   if(!matches.isEmpty())for(String url:scout.guides.keySet()){
    int n=Scout.guide(matches,scout.guides.get(url),fetch(url).get());
    System.out.println(scout.guides.get(url)[1]+" guide matches "+n);
   }
   System.out.println("Score and event rows "+matches.size());
   Set<String> paths=Scout.competitionPaths(matches,leagues,schedule.get(),day.get(),yesterday.get());
+  paths.removeIf(path->!Competitions.path(path));
   for(String path:paths)fetch(Feeds.TV+path);
   for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
   Feeds.allSports(matches,sports.get());Feeds.allSports(matches,nowPage.get());
+  Competitions.filter(matches);
+  matches.sort(Comparator.comparingInt(Competitions::priority));
   Path air=Paths.get("out/air.json");
   if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));
   for(Feeds.Match m:matches){

@@ -172,7 +172,8 @@ class Checks {
   check(Feeds.attach(Arrays.asList(current),saved,4600000)==1&&current.routes.size()==1);
   // Different scans, different fixtures. A failed global listing must not block football.
   List<Feeds.Match> updated=new ArrayList<>();
-  String nextGame=body.replace("1234","9876").replace("Kasimpasa","Lyon").replace("Fenerbahce","Nantes");
+  body=body.replace("</td>","<span class='evdesc'>(Turkey. Super League)</span></td>");
+  String nextGame=body.replace("Turkey. Super League","France. Ligue 1").replace("1234","9876").replace("Kasimpasa","Lyon").replace("Fenerbahce","Nantes");
   LiveScan.merge(updated,new String[]{"","",nextGame,body,body,null},100000L);
   check(updated.size()==2&&updated.get(0).turkish()&&updated.get(1).eventId.equals("9876"));
   String firstLink=Feeds.LIVE+"/webplayer.php?t=ifr&eid=1234&lid=1&si=1";
@@ -183,6 +184,30 @@ class Checks {
   LiveScan scan=new LiveScan();Set<String> empty=new HashSet<>();
   check(scan.batch(updated,empty,empty,2,100000L).keySet().equals(new HashSet<>(Arrays.asList(firstLink,french))));
   check(scan.batch(updated,Collections.singleton(firstLink),Collections.singleton(french),1,100000L).containsKey(secondLink));
+  scan.measured(secondLink,1080);scan.reset();
+  check(scan.batch(updated.subList(0,1),empty,empty,1,100000L).containsKey(secondLink));
+  for(String label:Arrays.asList("Turkey. Super League","Türkiye. 1 Lig","Turkey 2. Lig, Kirmizi","Turkey 3. Lig, Group 2","England. Premier League","İngiltere. Premier Lig","Spain. Primera Division","Germany. Bundesliga","Italy. Serie A","France. Ligue 1","Netherlands. Eredivisie","Portugal. Primeira Liga","Belgium. Pro League","UEFA Champions League","UEFA Europa League","UEFA Conference League","Europe. UEFA Europa Conference League","UEFA Avrupa Ligi","Şampiyonlar Ligi","Лига чемпионов"))
+   check(Competitions.accepts("",label));
+  for(String label:Arrays.asList("Singapore. Premier League","India. Super League","Indonesia. Liga 1","Moldova. Super Liga","England. League One","England. Premier League 2","Germany. 3 Liga","Spain. Primera Division RFEF","Brazil Serie C","AFC Champions League","Europe. UEFA Youth League","Turkey. U19 Cup"))
+   check(!Competitions.accepts("",label));
+  for(String cup:Arrays.asList("turkey/turkish-cup","england/fa-cup","england/football-league-cup","spain/copa-del-rey","italy/coppa-italia","france/coupe-de-france","germany/german-cup","netherlands/knvb-beker","belgium/belgian-cup","portugal/taca-da-liga-portugal","russia/russian-cup","argentina/copa-argentina","brazil/copa-do-brasil","argentina/primera-division","argentina/primera-b-nacional","russia/premier-league","russia/1-division","brazil/serie-a-brasileirao","brazil/serie-b"))
+   check(Competitions.path("/competitions/"+cup+"/"));
+  for(String label:Arrays.asList("Ziraat Türkiye Kupası","France. Cup","England · FA Cup: 3rd Round","Russia. Premier League","Россия. Первая лига","Кубок России","Arjantin. Primera Nacional","Argentina. Liga Profesional Apertura","Brasil. Brasileirão Série A","Brazil. Serie B","Copa do Brasil","Portugal. Super Cup"))
+   check(Competitions.accepts("",label));
+  check(!Competitions.accepts("India","Cup")&&!Competitions.accepts("Singapore","Premier League"));
+  for(String slug:Arrays.asList("england/championship","spain/segunda-division","germany/2-bundesliga","italy/serie-b","france/ligue-2","netherlands/eerste-divisie","portugal/segunda-divisao","belgium/second-division"))
+   check(Competitions.path("/competitions/"+slug+"/"));
+  for(String label:Arrays.asList("Spain. LaLiga Hypermotion","Portugal. Liga Portugal 2","Belgium. Challenger Pro League","England. EFL Championship","Germany. 2 Bundesliga","Netherlands. Keuken Kampioen Divisie"))
+   check(Competitions.accepts("",label));
+  Feeds.Match ucl=new Feeds.Match();ucl.home="Lyon";ucl.away="Milan";ucl.league="Europe · UEFA Champions League: League Phase";
+  check(Competitions.includes(ucl)&&Competitions.priority(ucl)==1);
+  check(Competitions.priority(updated.get(0))==0&&Competitions.priority(updated.get(1))==2);
+  check(Competitions.accepts("turkey","Süper Lig")&&!Competitions.accepts("india","Super League"));
+  check(Competitions.path("/competitions/international/uefa-europa-league/")&&!Competitions.path("/competitions/singapore/premier-league/"));
+  check(new Feeds.Sample(ts,1250000,2.5).kbps==4000&&new Feeds.Sample(ts,-1,2.5).kbps==0);
+  Map<String,String> motion=new LinkedHashMap<>();
+  motion.put("▶ 1080p · 25fps · 5000kbps","slow");motion.put("▶ 1080p · 50fps · 5000kbps","fast");
+  check(Scout.order(motion,empty,false).values().iterator().next().equals("fast"));
   updated.get(0).time="FT";
   check(scan.batch(updated,empty,empty,4,100000L).size()==1);
   updated.clear();
