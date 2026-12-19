@@ -280,7 +280,7 @@
       "https://vhxyrsly.rocketcdn.com/meltemtv/chunklist.m3u8",
       "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8"
     ],
-    "reachable": 2
+    "reachable": 1
   },
   {
     "name": "Tivi 6",
@@ -432,7 +432,7 @@
     "urls": [
       "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Bloomberg HT",
@@ -641,10 +641,10 @@
     "urls": [
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/playlist.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_source/chunks.m3u8",
-      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8",
-      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8"
+      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8",
+      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8"
     ],
-    "reachable": 4
+    "reachable": 3
   },
   {
     "name": "Diyanet TV",
@@ -1393,7 +1393,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Al Iraqia Sport",
