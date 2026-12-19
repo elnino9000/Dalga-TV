@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['assets/sources.json', 'events.json', 'tools/bein.py', '.github/workflows/bein.yml']
+    paths: ['assets/sources.json', 'events.json', 'tools/bein.py', 'tools/bein_sources.json', '.github/workflows/bein.yml']
 permissions:
   contents: write
 concurrency: bein-tr1

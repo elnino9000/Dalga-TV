@@ -34,3 +34,23 @@ class TestBein(unittest.TestCase):
         with patch.object(bein,'playlist',return_value=(['first','last'],None,None)),patch.object(bein,'read',return_value=('',b'a'*10000)),patch.object(bein,'measure',side_effect=[(1920,1080,50),(1280,720,50)]):
             self.assertEqual(bein.inspect('first'),{})
             self.assertEqual(bein.inspect('second'),{})
+
+    def test_labels(self):
+        names=['group-title="Türkiye | Spor",beIN Sport 1 HD','tvg-country="TR",beIN Sports 1',' ,TR | beIN Sports 1 50 FPS',',beIN Sports 10 TR',',beIN Sports 1 MAX TR']
+        data='\n'.join('#EXTINF:-1 '+s+'\nhttps://tv.example/'+str(i)+'.m3u8' for i,s in enumerate(names))
+        self.assertEqual(list(bein.discover(data)),['https://tv.example/'+str(i)+'.m3u8' for i in range(3)])
+
+    def test_rotation(self):
+        pool={'https://a.example/'+str(i) for i in range(90)}|{'https://b.example/live'}
+        a=bein.select(pool,0)
+        self.assertEqual(len(a),64)
+        self.assertIn('https://b.example/live',a[:2])
+        self.assertNotEqual(set(a),set(bein.select(pool,900)))
+
+    def test_mirrors(self):
+        rows=[dict(height=1080,failures=0,url=str(i),samples=list(pair),discovered=True,matchOnly=i!=0)
+              for i,pair in enumerate(['ab','cd','bc','ef'])]
+        bein.group_mirrors(rows)
+        self.assertEqual(len({r['group'] for r in rows}),2)
+        self.assertFalse(rows[1]['matchOnly'])
+        self.assertNotEqual(rows[0]['group'],rows[-1]['group'])

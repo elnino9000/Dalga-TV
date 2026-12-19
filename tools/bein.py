@@ -1,6 +1,8 @@
 """Publish observations for the Turkish beIN Sports 1 candidate pool only."""
 import concurrent.futures as futures
 import json
+import hashlib
+from collections import defaultdict
 import re
 import subprocess
 import time
@@ -47,16 +49,19 @@ def discover(text):
         elif line and not line.startswith('#'):
             meta,_,title = label.rpartition(',')
             label = ''
-            name = re.sub(r'(?:fullhd|fhd|uhd|hd|1080p|2160p|4k)+$', '', normalize(title))
+            name = re.sub(r'(?:fullhd|fhd|uhd|hd|sd|(?:720|1080|1440|2160)p|[256]0fps|4k)+$', '', normalize(title))
+            name = name.replace('beinsport1','beinsports1')
+            group = re.search(r'(?i)\bgroup-title="([^"]+)"',meta)
             ident = re.search(r'(?i)\btvg-id="([^"]+)"',meta)
             country = re.search(r'(?i)\btvg-country="([^"]+)"',meta)
             if country and country[1].lower() not in ('tr','tur','turkey','türkiye'):
                 continue
             if ident and not re.fullmatch(r'(?i)beinsports1\.tr(?:@[-\w]+)?',ident[1]):
                 continue
-            if name not in ('beinsports1tr','trbeinsports1','beinsports1turkey','beinsports1turkiye') and not (ident and name=='beinsports1'):
+            region = ident or country or '🇹🇷' in title or (group and re.search(r'(?i)\b(tr|turkey|türkiye|turkiye)\b',group[1]))
+            if not re.fullmatch(r'(?:(?:tr|turk|turkey|turkiye)beinsports1|beinsports1(?:tr|turk|turkey|turkiye))',name) and not (region and name=='beinsports1'):
                 continue
-            if re.fullmatch(r'https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'/live/[^/]+/[^/]+/|/auth/|/token/|/\.\./',line):
+            if re.fullmatch(r'https://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'(?i)/live/[^/]+/[^/]+/|/(?:auth|token|private|password)/|/\.\./|/[^/]+/[^/]+/\d+\.m3u8$|[a-z0-9_-]{48,}',line):
                 yield line
 
 
@@ -120,7 +125,8 @@ def inspect(url):
         if len(other)<8192 or sample[:65536]==other[:65536]:
             return {}
         elapsed = time.monotonic()-start
-        return dict(height=h,fps=fps,score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
+        return dict(height=h,fps=fps,samples=[digest(data[:65536]) for data in (sample,other)],
+                    transport=urlsplit(parts[-2]).scheme.upper(),score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
     except Exception:
         return {}
 
@@ -141,9 +147,56 @@ def scan(feed):
         return set()
 
 
+def digest(data):
+    return hashlib.sha256(data).hexdigest()[:24]
+
+
+def group_mirrors(rows):
+    groups = {}
+    for row in rows:
+        if row['failures'] or not row.get('samples'):
+            continue
+        keys = {(row['height'],v) for v in row['samples']}
+        merged = [row]
+        for key in keys:
+            for item in groups.get(key,[]):
+                if item not in merged:
+                    merged.append(item)
+        for item in merged:
+            for v in item['samples']:
+                groups[item['height'],v] = merged
+    for group in groups.values():
+        first = min(group,key=lambda r:(r['matchOnly'],r['discovered'],r['url']))
+        for row in group:
+            row['group'] = 'tr-'+digest(first['url'].encode())
+            row['matchOnly'] = first['matchOnly']
+
+
+def select(candidates,now,limit=64):
+    hosts = defaultdict(list)
+    for url in sorted(candidates):
+        hosts[urlsplit(url).hostname].append(url)
+    result = []
+    for values in hosts.values():
+        offset = (now//900)%len(values)
+        values[:] = values[offset:]+values[:offset]
+    buckets = list(hosts.values())
+    if buckets:
+        offset = (now//900)%len(buckets)
+        buckets = buckets[offset:]+buckets[:offset]
+    while buckets and len(result)<limit:
+        result.extend(v.pop() for v in buckets)
+        buckets = [v for v in buckets if v]
+    return result[:limit]
+
+
+def config():
+    return json.loads(Path('tools/bein_sources.json').read_text())
+
+
 def catalogs():
     feeds = json.loads(Path('assets/sources.json').read_text())['catalogs']
-    return sorted(set(CATALOGS).union(x for x in feeds if x.startswith('https://')))
+    return sorted(set(CATALOGS).union(config()["feeds"]).union(x for x in feeds if x.startswith('https://')))
 
 
 def main():
@@ -153,20 +206,26 @@ def main():
     now = int(time.time())
     base = {r['url'] for r in json.loads(Path('events.json').read_text())['sports']
             if r.get('fixedTV') and r.get('region','tr')=='tr' and r['name']=='beIN Sports 1'}
-    candidates = set()
+    fixed = {r['url']:r.get('matchOnly',False) for r in json.loads(Path('events.json').read_text())['sports'] if r['url'] in base}
+    extra = config()['candidates']
+    candidates = set(extra)
     feeds = catalogs()
     with futures.ThreadPoolExecutor(5) as pool:
         for result in pool.map(scan,feeds):
             candidates.update(result)
     print(len(feeds),'catalogs requested,',len(candidates-base),'additional candidates')
     candidates.update(x for x,r in old.items() if r.get('discovered') and now-r.get('lastOK',0)<604800)
-    urls = sorted(base)+sorted(candidates-base)[:24]
+    recent = {x for x in candidates if old.get(x,{}).get('failures')==0}
+    priority = base | set(extra) | set(sorted(recent)[:48])
+    urls = sorted(priority)+select(candidates-priority,now)
     output = []
     with futures.ThreadPoolExecutor(4) as pool:
         for url,result in zip(urls,pool.map(inspect,urls)):
             row = update(old.get(url,{}),result,now)
             if url in base or row.get('lastOK'):
-                output.append(dict(row,url=url,discovered=url not in base))
+                output.append(dict(row,url=url,discovered=url not in base,matchOnly=fixed.get(url,extra.get(url,False))))
+    group_mirrors(output)
+    print(len({r.get('group') for r in output if not r['failures']}),'distinct sample groups')
     print(len(urls),'checked,',sum(r['failures']==0 for r in output),'Full HD with audio')
     path.write_text(json.dumps(dict(updated=now,sources=output),indent=2)+'\n')
 

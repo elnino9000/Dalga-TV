@@ -120,6 +120,13 @@ class Checks {
   check(poolTR.size()==fixedTr.size()+1&&trHealth.menu(poolTR,epoch).isEmpty());
   trHealth.observe(discovered,true,88,epoch);
   check(trHealth.menu(poolTR,epoch).size()==1);
+  found.put("group","tr-aaaaaaaaaaaaaaaaaaaaaaaa");
+  org.json.JSONObject secondTR=new org.json.JSONObject(found.toString()).put("url","https://tv.example/other.m3u8");
+  report.getJSONArray("sources").put(secondTR);
+  check(Catalog.sources(trHealth.merge(sports,report,epoch),Collections.emptyList()).size()==fixedTr.size()+1);
+  secondTR.put("group","tr-bbbbbbbbbbbbbbbbbbbbbbbb");
+  check(Catalog.sources(trHealth.merge(sports,report,epoch),Collections.emptyList()).size()==fixedTr.size()+2);
+  secondTR.put("failures",3);
   found.put("failures",3);
   check(Catalog.sources(trHealth.merge(sports,report,epoch),Collections.emptyList()).size()==fixedTr.size());
   List<String[]> extras=new ArrayList<>();

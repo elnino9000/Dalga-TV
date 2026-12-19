@@ -54,7 +54,16 @@ final class BeinHealth {
   hints.clear();
   JSONArray entries=new JSONArray();
   JSONArray base=rules.optJSONArray("sports");
-  if(base!=null)for(int i=0;i<base.length();i++)entries.put(base.get(i));
+  Map<String,JSONObject> fixed=new HashMap<>();
+  if(base!=null)for(int i=0;i<base.length();i++){
+   JSONObject item=base.optJSONObject(i);
+   if(item!=null&&item.optBoolean("fixedTV")&&"tr".equals(item.optString("region","tr"))&&
+      "beIN Sports 1".equalsIgnoreCase(item.optString("name"))){
+    item=new JSONObject(item.toString());
+    fixed.put(item.optString("url"),item);
+    entries.put(item);
+   }else entries.put(base.get(i));
+  }
   JSONArray data=reports.optJSONArray("sources");
   if(data!=null)for(int i=0;i<data.length();i++){
    JSONObject r=data.optJSONObject(i);
@@ -63,10 +72,20 @@ final class BeinHealth {
    long age=now/1000-r.optLong("checked");
    if(!Feeds.validSport(url)||age<0||age>7200)continue;
    hints.put(url,r.optInt("score"));
-   if(!r.optBoolean("discovered")||!url.startsWith("https://")||r.optInt("height")<1080||
-      r.optInt("failures")>=3||r.optLong("lastOK")<=0)continue;
-   entries.put(new JSONObject().put("url",url).put("height",r.optInt("height"))
-     .put("fixedTV",true).put("region","tr").put("name","beIN Sports 1"));
+   if(r.optInt("height")<1080||r.optInt("failures")>=3||r.optLong("lastOK")<=0)continue;
+   JSONObject item=fixed.get(url);
+   if(item==null){
+    if(!r.optBoolean("discovered")||!url.startsWith("https://"))continue;
+    item=new JSONObject().put("url",url).put("height",r.optInt("height"))
+      .put("fixedTV",true).put("region","tr").put("name","beIN Sports 1")
+      .put("matchOnly",r.optBoolean("matchOnly"));
+    entries.put(item);
+   }
+   String group=r.optString("group");
+   if(group.matches("tr-[a-f0-9]{24}")&&r.optInt("failures")==0){
+    item.put("tvSource",group).put("matchOnly",r.optBoolean("matchOnly")).put("height",r.optInt("height"));
+   }
+   if("HTTP".equals(r.optString("transport")))item.put("transport","HTTP");
   }
   return new JSONObject().put("sports",entries);
  }

@@ -325,6 +325,26 @@
       "tvSource": "tr-match",
       "matchOnly": true,
       "transport": "HTTPS · HEVC"
+    },
+    {
+      "name": "beIN Sports 1",
+      "region": "tr",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1720pfeed.m3u8",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-ee95b02ec547b9f99a149496",
+      "matchOnly": true,
+      "transport": "HTTP · 50 fps"
+    },
+    {
+      "name": "beIN Sports 1",
+      "region": "tr",
+      "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports1hd.m3u8",
+      "height": 1080,
+      "fixedTV": true,
+      "tvSource": "tr-25e7016e9280688c79d09da6",
+      "matchOnly": false,
+      "transport": "HTTP · 50 fps"
     }
   ]
 }
