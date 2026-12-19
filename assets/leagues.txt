@@ -803,3 +803,4 @@
 /competitions/spain/laliga-2/
 /competitions/spain/laliga/
 /competitions/portugal/primeira-liga/
+/competitions/argentina/trofeo-de-campeones/
