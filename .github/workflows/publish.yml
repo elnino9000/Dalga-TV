@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 9.0
+on:
+  push:
+    branches: ['distribution/v9.0']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "a0ebb794ace1cfeb6432f542f9adbbd49e73c830719d56114eee9f2599bfe5c5  Lydia-Live-9.0.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-9.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v9.0 Lydia-Live-9.0.apk SHA256SUMS --target 7d977988375f25f1bc117aaabf4a46536293850b --title 'Lydia Live 9.0' --notes 'Android telefon ve Google TV için Lydia-Live-9.0.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maç kaynakları taranırken Lydia ve VLC başlıklarında animasyonlu kum saati görünür. Kopyala kaldırıldı. Turuncu VLC düğmesi uygun yayınları doğrudan açar. Maçlarda 1080p altı seçenekler listelenmez.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50675012705) mevcut uygulama anahtarıyla yerelde imzalandı.'
