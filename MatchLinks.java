@@ -1,6 +1,5 @@
 package app.dalgatv.izle;
 
-import android.app.AlertDialog;
 import android.content.*;
 import android.net.Uri;
 import android.os.*;
@@ -12,89 +11,122 @@ import java.util.concurrent.*;
 // Independent of the playback queue. Never persist or log resolved media URLs.
 final class MatchLinks {
  private final Main host;
- private final ExecutorService worker=Executors.newFixedThreadPool(2);
- private AlertDialog active;
- private Future<?> job;
- private int generation;
- // Separate, short-lived evidence for manual transfer. Never feed a retry
- // back into the automatic player queue or renew it just because it was listed.
- static final class Evidence {
-  final int height;
-  final long at;
-  final String media;
-  Evidence(int h,long elapsed,String url){height=h;at=elapsed;media=url;}
- }
- final Map<Feeds.Match,Map<String,Evidence>> archive=new IdentityHashMap<>();
  MatchLinks(Main host){this.host=host;}
-
- void retain(Set<Feeds.Match> live){archive.keySet().retainAll(live);}
- void clear(){cancel();archive.clear();}
- void measured(Feeds.Match game,String route,String media,int height,long at){
-  if(!LiveGate.fullHd(height)||!current(game)||blocked(route,media))return;
-  if(!Feeds.supported(route)&&!transferable(route,System.currentTimeMillis()))return;
-  Map<String,Evidence> row=archive.computeIfAbsent(game,k->new LinkedHashMap<>());
-  Evidence prior=row.get(route);
-  // An internal playback observation must not replace a freshly pinned layer.
-  if(prior!=null&&!prior.media.equals(media)&&at-prior.at<60000&&prior.height>=height
-     &&transferable(prior.media,System.currentTimeMillis())&&media.equals(host.resolved.getOrDefault(route,route)))return;
-  if(prior==null||at>prior.at||at==prior.at&&height>prior.height)
-   row.put(route,new Evidence(height,at,media));
+ private final ExecutorService worker=Executors.newFixedThreadPool(2);
+ // Only an actual decoder/playback failure starts a VLC verification.
+ static final class Failure {
+  final String media;
+  final long until=SystemClock.elapsedRealtime()+120000;
+  Result verified;
+  boolean pending=true;
+  Failure(String media){this.media=media;}
+ }
+ final Map<Feeds.Match,Map<String,Failure>> failures=new IdentityHashMap<>();
+ void retain(Set<Feeds.Match> live){failures.keySet().retainAll(live);}
+ void clear(){failures.clear();}
+ void release(){clear();worker.shutdownNow();}
+ boolean current(Feeds.Match game){
+  return host.sports&&host.fixtures.contains(game)&&game.live(System.currentTimeMillis());
  }
  boolean blocked(String route,String media){
   return host.gate.conflicts.contains(route)||host.gate.conflicts.contains(media)
       ||host.gate.unavailable.contains(route)||host.gate.unavailable.contains(media)
       ||"ambiguous".equals(host.shared.audit.get(route))||"ambiguous".equals(host.shared.audit.get(media));
  }
- void remember(Feeds.Match game,Map<String,String> options){
-  for(Map.Entry<String,String> entry:options.entrySet()){
-   String route=host.playbackLink(game,entry.getValue());
-   String media=host.resolved.getOrDefault(route,entry.getValue());
-   Long at=host.verifiedAt.get(media);
-   if(at!=null&&LiveGate.fullHd(host.heights.getOrDefault(media,0)))
-    measured(game,route,media,host.heights.get(media),at);
+ boolean pending(Feeds.Match game){
+  for(Failure f:failures.getOrDefault(game,Collections.emptyMap()).values())
+   if(f.pending&&f.until>SystemClock.elapsedRealtime())return true;
+  return false;
+ }
+ boolean failed(Feeds.Match game,String route,String media){
+  Map<String,Failure> row=failures.get(game);
+  if(row==null)return false;
+  long elapsed=SystemClock.elapsedRealtime();
+  for(Map.Entry<String,Failure> e:row.entrySet()){
+   Failure f=e.getValue();
+   if(f.until<=elapsed)continue;
+   if(e.getKey().equals(route)||!f.media.isEmpty()&&f.media.equals(media)||
+      f.verified!=null&&f.verified.url.equals(media))return true;
   }
+  return false;
  }
- void release(){clear();worker.shutdownNow();}
- private void cancel(){
-  generation++;
-  if(job!=null)job.cancel(true);
-  job=null;
-  if(active!=null)active.dismiss();
-  active=null;
+ void recovered(Feeds.Match game,String route,String media){
+  Map<String,Failure> row=failures.get(game);
+  if(row!=null)row.entrySet().removeIf(e->e.getKey().equals(route)||!media.isEmpty()&&media.equals(e.getValue().media));
  }
- boolean current(Feeds.Match game){
-  return host.sports&&host.fixtures.contains(game)&&game.live(System.currentTimeMillis());
+ void rejected(Feeds.Match game,String route,String media){
+  if(route==null||route.isEmpty()||!current(game)||blocked(route,media)||worker.isShutdown())return;
+  if(!Feeds.supported(route)&&!transferable(route,System.currentTimeMillis()))return;
+  Map<String,Failure> row=failures.computeIfAbsent(game,k->new LinkedHashMap<>());
+  long elapsed=SystemClock.elapsedRealtime();
+  row.values().removeIf(f->f.until<=elapsed);
+  if(row.containsKey(route))return;
+  Failure f=new Failure(media);
+  row.put(route,f);
+  String page=game.routes.getOrDefault(route,""),alternate=game.alternatePages.getOrDefault(route,"");
+  host.debounce();
+  worker.submit(()->{
+   Result result=null;
+   for(String link:new LinkedHashSet<>(Arrays.asList(media,route))){
+    if(Thread.currentThread().isInterrupted()||SystemClock.elapsedRealtime()>=f.until)return;
+    if(!link.equals(route)&&!transferable(link,System.currentTimeMillis()))continue;
+    try{
+     Result probe=verifier.run(link,alternate,page);
+     if(probe!=null&&probe.valid()){result=probe;break;}
+    }catch(InterruptedException stop){Thread.currentThread().interrupt();return;}
+     catch(Exception ignored){}
+   }
+   Result checked=result;
+   host.timer.post(()->{
+    if(host.isDestroyed()||!current(game)||failures.get(game)!=row||row.get(route)!=f)return;
+    f.pending=false;
+    if(checked!=null&&checked.valid()&&!blocked(route,checked.url)){
+     f.verified=checked;
+     host.timer.postDelayed(()->{
+      if(host.isDestroyed()||failures.get(game)!=row||row.get(route)!=f)return;
+      if(host.foreground&&current(game)){
+       row.remove(route);
+       rejected(game,route,media);
+      }
+     },60000);
+    }
+    host.debounce();
+   });
+  });
+  host.timer.postDelayed(()->{
+   if(!host.isDestroyed()&&failures.get(game)==row&&row.remove(route,f)){if(row.isEmpty())failures.remove(game);host.debounce();}
+  },120000);
  }
- Map<String,String> options(Feeds.Match game){
-  return options(game,host.watchOptions(game));
+ void identities(Set<String> seen,String route,String media){
+  seen.add(route);if(!media.isEmpty())seen.add(media);
+  String hash=host.shared.samples.getOrDefault(route,host.shared.samples.get(media));
+  if(hash!=null)seen.add(hash);
  }
+ Map<String,String> options(Feeds.Match game){return options(game,host.watchOptions(game));}
  Map<String,String> options(Feeds.Match game,Map<String,String> internal){
   Map<String,String> result=new LinkedHashMap<>();
-  if(!current(game))return result;
-  long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime();
-  add(game,result,internal,now);
-  // A low decoded rendition does not disprove the master playlist's HD layer.
-  // Server measurements can be retried even if Media3 rejected the source.
-  add(game,result,host.shared.options(game,now),now);
-  Map<String,Evidence> row=archive.get(game);
-  if(row!=null){
-   row.entrySet().removeIf(e->{
-    Evidence v=e.getValue();
-    return elapsed<v.at||elapsed-v.at>=LiveGate.EXPIRE_MS||blocked(e.getKey(),v.media)
-      ||NetworkPolicy.expired(e.getKey(),now);
-   });
-   row.forEach((route,v)->result.putIfAbsent(route,v.height+"p · Cihaz"));
+  Map<String,Failure> row=failures.get(game);
+  if(row==null||!current(game))return result;
+  Set<String> used=new HashSet<>();
+  for(String url:internal.values()){
+   String route=host.playbackLink(game,url);
+   identities(used,route,host.resolved.getOrDefault(route,url));
+  }
+  List<String> routes=new ArrayList<>(row.keySet());
+  routes.removeIf(key->row.get(key).verified==null);
+  routes.sort(Comparator.comparingInt(key->-row.get(key).verified.height));
+  for(String route:routes){
+   Failure f=row.get(route);
+   Result check=f.verified;
+   if(f.until<=SystemClock.elapsedRealtime()||!check.valid()||blocked(route,check.url)||blocked(route,f.media))continue;
+   Set<String> ids=new HashSet<>();
+   identities(ids,route,check.url);
+   if(!f.media.isEmpty())ids.add(f.media);
+   if(!Collections.disjoint(ids,used))continue;
+   used.addAll(ids);
+   result.put(route,check.height+"p · VLC");
   }
   return result;
- }
- private void add(Feeds.Match game,Map<String,String> result,Map<String,String> entries,long now){
-  for(Map.Entry<String,String> entry:entries.entrySet()){
-   String media=entry.getValue(),url=host.playbackLink(game,media);
-   if(!LiveGate.fullHd(Scout.height(entry.getKey()))||blocked(url,media)
-       ||blocked(url,host.resolved.getOrDefault(url,url))||NetworkPolicy.expired(url,now))continue;
-   if(Feeds.supported(url)||transferable(url,now))
-    result.putIfAbsent(url,entry.getKey().replaceFirst("^▶ *",""));
-  }
  }
  static final class Result {
   final String url;
@@ -147,65 +179,16 @@ final class MatchLinks {
   return sample==null?null:new Result(output(media,sample),VideoHeight.read(sample.data));
  }
  void check(Feeds.Match game,String link){
-  cancel();
-  if(!options(game).containsKey(link)){message("Yayın değişti, yeniden seçin");return;}
-  Evidence saved=archive.getOrDefault(game,Collections.emptyMap()).get(link);
-  if(saved!=null){
-   Result recent=new Result(saved.media,saved.height,saved.at);
-   if(recent.valid()){deliver(game,link,recent);return;}
+  if(!host.foreground||host.isDestroyed()||!options(game).containsKey(link)){
+   message("Bağlantı güncellendi");host.refreshList();return;
   }
-  int ticket=generation;
-  String route=game.routes.getOrDefault(link,""),alternate=game.alternatePages.getOrDefault(link,"");
-  android.widget.LinearLayout progress=host.scanTitle("VLC · Yayın kontrol ediliyor",host.amber,"vlcCheck");
-  progress.setPadding(host.dp(22),host.dp(18),host.dp(22),host.dp(12));
-  progress.findViewWithTag("vlcCheck").setVisibility(android.view.View.VISIBLE);
-  active=host.dialog().setTitle(game.name()).setView(progress)
-   .setNegativeButton("İptal",(d,i)->cancel()).setOnCancelListener(d->cancel()).show();
-  String cached=host.resolved.getOrDefault(link,"");
-  String prior=saved==null?"":saved.media;
-  job=worker.submit(()->{
-   Result result=null;
-   for(String candidate:new LinkedHashSet<>(Arrays.asList(cached,prior,link))){
-    if(Thread.currentThread().isInterrupted())return;
-    if(!candidate.equals(link)&&!transferable(candidate,System.currentTimeMillis()))continue;
-    try{
-     Result sampled=verifier.run(candidate,alternate,route);
-     if(sampled!=null&&(result==null||sampled.height>result.height))result=sampled;
-     if(result!=null&&result.valid())break;
-    }catch(Exception ignored){}
-   }
-   Result verified=result;
-   host.timer.post(()->finish(ticket,game,link,verified));
-  });
-  host.timer.postDelayed(()->finish(ticket,game,link,null),30000);
- }
- void finish(int ticket,Feeds.Match game,String link,Result result){
-  if(ticket!=generation)return;
-  cancel();
-  if(host.isDestroyed()||host.isFinishing()||!host.foreground||!current(game))return;
-  if(result==null||!result.valid()||blocked(link,result.url)){
-   String reason=result!=null&&result.height>0&&!LiveGate.fullHd(result.height)?
-    "Ölçülen görüntü "+result.height+"p. En az 1080p gerekiyor.":
-    "Bu cihazda doğrudan açılabilen bir 1080p HLS bağlantısı doğrulanamadı. Kaynak özel erişim bilgisi gerektirebilir.";
-   active=host.dialog().setTitle(game.name()).setMessage(reason)
-     .setPositiveButton("Yeniden dene",(d,i)->check(game,link))
-     .setNeutralButton("Kaynaklar",(d,i)->host.sources(game)).setNegativeButton("Kapat",null).show();
-   return;
-  }
-  measured(game,link,result.url,result.height,result.at);
-  deliver(game,link,result);
- }
- void deliver(Feeds.Match game,String link,Result result){
-  if(!current(game)||blocked(link,result.url)){
-   message("Maç veya kaynak değişti");return;
-  }
-  if(!result.valid()){message("Bağlantı yeniden kontrol ediliyor");check(game,link);return;}
+  Result result=failures.get(game).get(link).verified;
   try{
    Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(result.url),"video/*");
    host.startActivity(intent.setPackage("org.videolan.vlc"));
    if(!host.stopped)host.engine.pause();
   }catch(ActivityNotFoundException missing){
-   active=host.dialog().setTitle("VLC bulunamadı").setMessage("Bu düğmeyi kullanmak için VLC for Android uygulamasını yükleyin.")
+   host.dialog().setTitle("VLC bulunamadı").setMessage("Bu düğmeyi kullanmak için VLC for Android uygulamasını yükleyin.")
     .setPositiveButton("Tamam",null).setNegativeButton("Kaynaklar",(d,i)->host.sources(game)).show();
   }catch(RuntimeException error){message("VLC açılamadı");}
  }
