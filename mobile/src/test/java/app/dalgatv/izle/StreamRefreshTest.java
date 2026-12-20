@@ -46,6 +46,15 @@ public class StreamRefreshTest {
    a.resetProbe(true);a.refreshList();
    assertEquals(10,a.shown.size());assertEquals(10,a.gate.passed.size());
    String media="https://test.example/0.m3u8";
+   LinkedHashMap<String,String> rebuilding=new LinkedHashMap<>();
+   rebuilding.put("▶ HD","https://test.example/new.m3u8");
+   a.retainVerified(a.fixtures.get(0),rebuilding,now,System.currentTimeMillis());
+   assertEquals(2,rebuilding.size());assertTrue(rebuilding.containsValue(media));
+   rebuilding.clear();a.gate.conflicts.add(media);
+   a.retainVerified(a.fixtures.get(0),rebuilding,now,System.currentTimeMillis());
+   assertTrue(rebuilding.isEmpty());a.gate.conflicts.clear();
+   a.retainVerified(a.fixtures.get(0),rebuilding,now+LiveGate.EXPIRE_MS,System.currentTimeMillis());
+   assertTrue(rebuilding.isEmpty());
    a.verifiedAt.put(media,now-LiveGate.RECHECK_MS);
    a.maintainChecks();
    assertFalse(a.gate.attempted.contains(media));

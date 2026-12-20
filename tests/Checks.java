@@ -11,6 +11,19 @@ class Checks {
   return fixtures.size()==1&&fixtures.get(0).pair(b,"South Vale");
  }
  public static void main(String[] args)throws Exception{
+  {
+   ScoreBoard.Index index=new ScoreBoard.Index();
+   String[] home={"Northbay","FC Northbay 07","Northbay 07"};
+   String[] away={"B. Millengarden","Bridge Millengarden","Bridge M’garden"};
+   for(int i=0;i<3;i++){
+    Feeds.Match m=new Feeds.Match();m.home=home[i];m.away=away[i];m.country="Germany";
+    m.evidence.add(ScoreBoard.NAMES[i+1]);index.add(m);
+   }
+   check(index.rows.size()==1&&index.rows.get(0).evidence.size()==3);
+   Feeds.Match other=index.rows.get(0).copy();other.away="Bridge Millengarden B";
+   check(index.guide(other)==null);
+   other.away="Bridge M’garden U19";check(index.guide(other)==null);
+  }
 
   {
    ScoreBoard.Index index=new ScoreBoard.Index();

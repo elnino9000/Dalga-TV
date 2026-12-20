@@ -36,6 +36,13 @@ public class ChannelSelectionTest {
     a.all.add(new String[]{source.title(),"Spor",source.urls.get(0),""+i,"","1080p",source.key});
    }
    a.refreshList();a.launchRow(3,false);a.refreshList();checkMarker(a,3);
+   assertTrue(a.engine.getTrackSelectionParameters().forceHighestSupportedBitrate);
+   assertEquals(1080,a.engine.getTrackSelectionParameters().minVideoHeight);
+   a.fixedSources();
+   android.widget.ListView choices=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
+   assertEquals(4,choices.getCount());
+   choices.performItemClick(null,2,2);
+   assertEquals("https://test.example/s3.m3u8",a.playing);
    a.launchRow(4,false);checkMarker(a,4);
    a.playSource("ATV","https://test.example/backup.m3u8");checkMarker(a,4);
    a.launchRow(1,false);checkMarker(a,1);

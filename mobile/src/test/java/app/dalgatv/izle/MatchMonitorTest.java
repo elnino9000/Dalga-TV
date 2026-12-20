@@ -25,7 +25,10 @@ public class MatchMonitorTest {
    assertTrue(other.score(v)<0);
    assertEquals(0,other.score("https://other.example/path"));
    a.shared.samples.put(u,"same");a.shared.samples.put(v,"same");
-   assertEquals(1,a.menuOptions(m,a.watchOptions(m)).size());
+   a.sources(m);
+   android.widget.ListView choices=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
+   assertEquals(2,choices.getCount());
+   a.sourceDialog.dismiss();
    assertEquals(2,a.watchOptions(m).size());
    assertFalse(a.getSharedPreferences("matchHealth",0).getAll().toString().contains("video.example"));
    row.put("▶ 4320p","https://video.example/8k.m3u8");

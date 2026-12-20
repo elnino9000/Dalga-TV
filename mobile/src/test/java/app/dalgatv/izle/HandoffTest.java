@@ -10,6 +10,17 @@ import org.json.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=33)
 public class HandoffTest {
+ static void select(Recorder a,int row,int choice){
+  a.played=null;
+  a.launchRow(row,false);
+  assertNull(a.played);
+  assertNotNull(a.sourceDialog);
+  assertEquals(android.view.Gravity.BOTTOM,a.sourceDialog.getWindow().getAttributes().gravity&android.view.Gravity.VERTICAL_GRAVITY_MASK);
+  android.widget.ListView choices=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
+  assertNotNull(choices);
+  assertTrue(choice<choices.getCount());
+  choices.performItemClick(null,choice,choice);
+ }
  public static class Recorder extends Main {
   String played,sampled;
   boolean watching;
@@ -38,17 +49,17 @@ public class HandoffTest {
    a.linksPool.submit(()->{}).get(6,java.util.concurrent.TimeUnit.SECONDS);
    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
    a.browsing=false;a.refreshList();
-   assertEquals(1,a.shown.size());a.launchRow(0,false);assertEquals(full,a.played);
+   assertEquals(1,a.shown.size());select(a,0,0);assertEquals(full,a.played);
    Feeds.Match original=a.selectedGame;
    a.shared.picture.put(full,"uncertain");
    a.shared.picture.put("https://test.example/low.m3u8","pitch");
-   a.launchRow(0,false);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
+   select(a,0,0);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
    assertEquals(1,a.watchOptions(original).size());
-   a.shared.picture.put(full,"teams");a.launchRow(0,false);assertEquals(full,a.played);
+   a.shared.picture.put(full,"teams");select(a,0,0);assertEquals(full,a.played);
    a.shared.picture.clear();
    a.unstable.put(full,android.os.SystemClock.elapsedRealtime()+120000);
-   a.launchRow(0,false);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
-   a.unstable.put(full,0L);a.launchRow(0,false);assertEquals(full,a.played);
+   select(a,0,0);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
+   a.unstable.put(full,0L);select(a,0,0);assertEquals(full,a.played);
    a.stopped=false;a.paused=false;a.ready=false;
    a.firstFrameTimeout(a.playId-1);assertEquals(0,a.advances);
    a.firstFrameTimeout(a.playId);assertEquals(1,a.advances);
@@ -61,11 +72,11 @@ public class HandoffTest {
    a.verifiedAt.remove(full);
    assertEquals(1,a.watchOptions(original).size());
    assertEquals(1080,Scout.height(a.watchOptions(original).keySet().iterator().next()));
-   a.launchRow(0,false);assertEquals(full,a.played);
+   select(a,0,0);assertEquals(full,a.played);
    m.home="Simsek";m.league="Another league name";m.score="2 : 1";
    a.applyScores(b);assertSame(original,a.fixtures.get(0));assertEquals("2 : 1",original.score);
    a.applyScores(new ScoreBoard());assertEquals(1,a.shown.size());
-   a.played=null;a.launchRow(0,false);assertEquals(full,a.played);
+   a.played=null;select(a,0,0);assertEquals(full,a.played);
    String player=Feeds.LIVE+"/webplayer.php?t=ifr&eid=123&lid=1&si=1";
    original.web.put("HD",player);original.eventId="123";original.videoHeights.put(player,1080);
    a.resolved.put(player,full);
@@ -83,7 +94,7 @@ public class HandoffTest {
    a.quiet();assertFalse(a.gate.attempted.contains(ultra));
    a.pump();assertTrue(a.gate.sampling.contains(ultra));
    a.gate.sampled(ultra,2160);a.heights.put(ultra,2160);
-   a.refreshList();a.launchRow(0,false);assertEquals(ultra,a.played);
+   a.refreshList();select(a,0,1);assertEquals(full,a.played);select(a,0,0);assertEquals(ultra,a.played);
    a.pump();assertEquals("https://test.example/another.m3u8",a.sampled);
    a.gate.sampled(a.sampled,720);a.heights.put(a.sampled,720);
    a.verifiedAt.put(a.sampled,android.os.SystemClock.elapsedRealtime()-LiveGate.RECHECK_MS);

@@ -12,6 +12,9 @@ final class MatchTracks {
   return choose(tracks,true);
  }
  static TrackSelectionOverride choose(Tracks tracks,boolean highest){
+  return choose(tracks,highest,1080);
+ }
+ static TrackSelectionOverride choose(Tracks tracks,boolean highest,int minimum){
   Format current=null,best=null;
   Tracks.Group target=null;
   int index=-1;
@@ -28,7 +31,7 @@ final class MatchTracks {
   for(Tracks.Group group:tracks.getGroups()){
    if(group.getType()!=C.TRACK_TYPE_VIDEO)continue;
    for(int i=0;i<group.length;i++){
-    if(!eligible(group,i))continue;
+    if(!eligible(group,i)||group.getTrackFormat(i).height<minimum)continue;
     Format f=group.getTrackFormat(i);
     // Compare codec groups without silently changing the angle or language.
     if(current!=null&&!group.isSelected()&&(current.roleFlags!=f.roleFlags||

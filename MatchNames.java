@@ -22,7 +22,7 @@ final class MatchNames {
  static String squad(String name){
   // Initials such as B.S.C. and W.A.C. are not reserve or women's markers.
   if(name.trim().matches("(?iu)(?:[\\p{L}][. ]+){1,4}[\\p{L}][.]?"))return "";
-  String s=clean(name);Matcher age=AGE.matcher(s);
+  String s=clean(name.replaceFirst("(?iu)^\\s*[bw][.]\\s*(?=\\p{L})",""));Matcher age=AGE.matcher(s);
   return (age.find()?"u"+age.group(1):"")+(WOMEN.matcher(s).find()?"w":"")+
     (RESERVE.matcher(s).find()?"b":s.endsWith(" iii")||s.endsWith(" c")?"iii":"");
  }
@@ -176,11 +176,32 @@ final class MatchNames {
    }
    return shared>=4;
   }
+  // Match a contracted word by its initial and a distinctive retained suffix.
+  // Allow a dotted leading initial on the other provider's side.
+  boolean contracted(Side other){
+   if(!category.equals(other.category)||!digits.equals(other.digits))return false;
+   if(original.indexOf(39)<0&&original.indexOf('’')<0&&original.indexOf('‘')<0&&original.indexOf('.')<0&&original.indexOf('`')<0&&original.indexOf('ʼ')<0)return false;
+   String a=compact(original.replaceAll("(?iu)(\\p{L})['’‘`ʼ.](?=\\p{L}{5})","$1"));
+   String[] x=a.split(" "),y=other.words;
+   if(x.length!=y.length)return false;
+   boolean shortened=false;
+   for(int i=0;i<x.length;i++){
+    String small=x[i],large=y[i];
+    if(small.equals(large))continue;
+    if(small.isEmpty()||large.isEmpty()||small.charAt(0)!=large.charAt(0))return false;
+    if(small.length()==1||large.length()==1)continue;
+    if(small.length()<6||small.length()+2>large.length()||!large.endsWith(small.substring(1)))return false;
+    if(!original.matches("(?isu).*\\p{L}['’‘`ʼ.]\\p{L}{5}.*"))return false;
+    shortened=true;
+   }
+   return shortened;
+  }
   int compare(Side other){
    if(!category.equals(other.category)||full.length()<2||other.full.length()<2)return 0;
    if(!digits.isEmpty()&&!other.digits.isEmpty()&&!digits.equals(other.digits))return 0;
    if(full.equals(other.full)||!Collections.disjoint(exact,other.exact))return 100;
    if(!digits.equals(other.digits))return 0;
+   if(contracted(other)||other.contracted(this))return 85;
    if(words.length>1&&words.length==other.words.length){
     boolean shortWord=false,compatible=true;
     for(int i=0;i<words.length;i++){

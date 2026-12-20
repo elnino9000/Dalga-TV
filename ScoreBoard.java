@@ -229,7 +229,11 @@ final class ScoreBoard {
      boolean right=side(old.away,old.right,b,flip?m.left:m.right,region);
      int rank=left&&right?4:0;
      if(rank==0&&(timed||sameRegion)&&(guide||Collections.disjoint(old.evidence,m.evidence))){
-      if((left||shortForm(old.home,a))&&(right||shortForm(old.away,b)))rank=2;
+      boolean homeMatch=left||shortForm(old.home,a);
+      boolean awayMatch=right||shortForm(old.away,b);
+      if(homeMatch&&awayMatch)rank=2;
+      else if(homeMatch&&(old.names().away.contracted(awaySide)||awaySide.contracted(old.names().away))
+        ||awayMatch&&(old.names().home.contracted(homeSide)||homeSide.contracted(old.names().home)))rank=2;
       else if(left&&(Scout.typo(old.away,b)||TeamNames.abbreviated(old.away,b,timed))
            ||right&&(Scout.typo(old.home,a)||TeamNames.abbreviated(old.home,a,timed)))rank=2;
      }
