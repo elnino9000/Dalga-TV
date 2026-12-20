@@ -827,3 +827,4 @@
 /competitions/spain/segunda-division-rfef-group-3/
 /competitions/spain/segunda-division-rfef-group-4/
 /competitions/spain/segunda-division-rfef-group-5/
+/competitions/bolivia/primera-division-qualification-play-offs/
