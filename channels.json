@@ -28,12 +28,12 @@
       "https://kdlive.duhnet.tv/S2/HLS_LIVE/kanalddainp/playlist.m3u8",
       "https://ackaxsqacw.turknet.ercdn.net/ozfkfbbjba/kanald/kanald_720p.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1080,
       1080,
       720,
-      720
+      0
     ],
     "order": 2
   },
@@ -66,11 +66,11 @@
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 1,
     "heights": [
       1080,
-      1080,
-      720,
+      0,
+      0,
       0
     ],
     "order": 1
@@ -372,16 +372,16 @@
     "category": "Genel",
     "page": "https://www.nowtv.com.tr",
     "urls": [
-      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://now-tv-m3u8.onrender.com/stream/nowtv.m3u8",
+      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 1,
     "heights": [
       720,
-      720,
-      720,
+      0,
+      0,
       0
     ],
     "order": 5
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0
+      720,
+      720,
+      720
     ],
     "order": 101
   },
@@ -685,11 +685,11 @@
       "https://ciner-live.ercdn.net/htspor/htspor.m3u8",
       "https://ciner-live.ercdn.net/htspor/htspor_1080p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 0,
     "heights": [
-      1080,
-      1080,
-      1080
+      0,
+      0,
+      0
     ],
     "order": 32
   },
@@ -1013,10 +1013,10 @@
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 2,
     "heights": [
-      0,
-      0,
+      1080,
+      1080,
       0,
       0
     ],
@@ -1032,10 +1032,10 @@
       "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3bf95a47e07.smil/mt_1.m3u8",
       "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3bf95a47e07.smil/mt_2.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 2,
     "heights": [
-      0,
-      0,
+      1080,
+      1080,
       0,
       0
     ],
@@ -1898,12 +1898,12 @@
     "category": "International",
     "page": "",
     "urls": [
-      "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8",
       "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_1080/chunks.m3u8",
       "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_720p/chunks.m3u8",
-      "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_480p/chunks.m3u8"
+      "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_480p/chunks.m3u8",
+      "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8"
     ],
-    "reachable": 4
+    "reachable": 3
   },
   {
     "name": "teledeporte",
@@ -2056,7 +2056,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "Al Iraqia Sport",
@@ -2168,7 +2168,7 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivees2.m3u8"
     ],
     "heights": [
-      1080
+      720
     ],
     "reachable": 1,
     "order": 34
@@ -2527,9 +2527,9 @@
       "https://canli.tgrthaber.com/tgrt.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 22
   },
   {
@@ -2607,9 +2607,9 @@
       "https://tv.ensonhaber.com/tv24/tv24.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 101
   },
   {
@@ -2765,7 +2765,7 @@
       "https://cdn-alanyatv.yayin.com.tr/alanyatv/alanyatv/playlist.m3u8"
     ],
     "heights": [
-      1080
+      720
     ],
     "reachable": 1,
     "order": 112
