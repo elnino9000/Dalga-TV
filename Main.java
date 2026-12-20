@@ -242,7 +242,7 @@ public class Main extends LydiaScreen {
   date.setLetterSpacing(.1f);date.setTypeface(Typeface.DEFAULT_BOLD);date.setTextColor(gray);date.setTextSize(tv?14:11);
   top.addView(date,-2,-2);
   star=button("☆ Favoriler",v->{only=!only;style(star,only);filter="";search.setText("");refresh();});
-  TextView add=button("Listeler",v->chooseList());add.setId(1240);
+  TextView add=button("Ayarlar",v->chooseList());add.setId(1240);
   player=new FrameLayout(this);player.setBackgroundColor(Color.BLACK);root.addView(player);
   info=text("",14,mint);
   mini=new MiniPlayer(this);
@@ -432,7 +432,7 @@ public class Main extends LydiaScreen {
    }
   }).start();
  }
- void tab(boolean s){stopScores();board=null;cancelTR();seq++;resetProbe();fixtures.clear();games.clear();invalidateAll();sports=s;player.setVisibility(stopped?8:0);updateHeadline();info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");if(!s&&stopped){loadFixed();rebuildFixed();}refresh();if(s&&foreground){startScores();schedule();}}
+ void tab(boolean s){matchLinks.clear();stopScores();board=null;cancelTR();seq++;resetProbe();fixtures.clear();games.clear();invalidateAll();sports=s;player.setVisibility(stopped?8:0);updateHeadline();info.setVisibility(stopped?8:0);style(channels,!s);style(football,s);star.setVisibility(s?8:0);findViewById(1240).setVisibility(s?0:8);((TextView)findViewById(1234)).setText(s?"Yenile":"Kategori ▾");search.setHint(s?"Takım veya lig ara":"Kanal ara");search.setText("");if(!s&&stopped){loadFixed();rebuildFixed();}refresh();if(s&&foreground){startScores();schedule();}}
  LinearLayout strip;
  Icon pause,zoom,screen; TextView quality; volatile int playId;
  boolean full,paused,stopped=true,ready;
@@ -946,7 +946,7 @@ public class Main extends LydiaScreen {
      browsing&&(SystemClock.elapsedRealtime()-started<18000||matching||ranking||!resolving.isEmpty()||
        !gate.sampling.isEmpty()||probe!=null)?"Yayınlar aranıyor…":"1080p veya üzeri maç yayını bulunamadı";
    if(tv&&onlyStreams()&&!autoTvMatches()&&!games.isEmpty()&&q.isEmpty())
-    reason=games.size()+" canlı maç · "+reason+"\nListeler → Canlı Maçlar → Tüm canlı maçlar";
+    reason=games.size()+" canlı maç · "+reason+"\nAyarlar → Canlı Maçlar → Tüm canlı maçlar";
    emptyMatches.setText(reason);
   }
   updateList(previous);
@@ -1711,6 +1711,7 @@ public class Main extends LydiaScreen {
   playSource(choice[0],choice[1]);
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
+  matchLinks.remember(game,options);
   rollbackSource=null;tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();triedUpgrades.clear();matchQueue.clear();
   String first=playbackLink(game,options.get(name));
   Set<String> seen=new HashSet<>();seen.add(first);
@@ -1735,6 +1736,7 @@ public class Main extends LydiaScreen {
    }
   }
   if(selectedGame!=null){
+   matchLinks.playbackFailed(selectedGame,label,playing);
    monitor.mark(playing,ready?"interrupted":"no_frame");
    if(!reused||ready)monitor.observe(playing,-24);
   }
@@ -1838,6 +1840,7 @@ public class Main extends LydiaScreen {
   int owner=seq;
   try{return pool.submit(()->owner==seq?Feeds.get(u):"");}catch(java.util.concurrent.RejectedExecutionException ex){return java.util.concurrent.CompletableFuture.completedFuture("");}
  }
+ final MatchLinks matchLinks=new MatchLinks(this);
  void chooseList(){
   String[] entries={"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"};
   int notificationIndex=mini.supported?4:3;
@@ -1851,8 +1854,13 @@ public class Main extends LydiaScreen {
   if(mini.supported){
    entries[3]="Otomatik küçük pencere · "+(mini.enabled()?"Açık":"Kapalı");
   }
-  dialog().setTitle("Listeler · "+personal.size()+" yayın")
-   .setItems(entries,(d,i)->{
+  String[] settings=new String[entries.length+1];
+  settings[0]="Maç bağlantıları · Kopyala veya aç";
+  System.arraycopy(entries,0,settings,1,entries.length);
+  dialog().setTitle("Ayarlar")
+   .setItems(settings,(d,position)->{
+    if(position==0){matchLinks.open();return;}
+    int i=position-1;
     if(i==fpsIndex){toggleFps();return;}
     if(i==filterIndex&&tv){chooseTvMatches();return;}
     if(i==filterIndex){prefs.edit().putBoolean("onlyStreams",!onlyStreams()).apply();refresh();return;}
@@ -1867,7 +1875,7 @@ public class Main extends LydiaScreen {
      return;
     }
     if(i==3){prefs.edit().putBoolean("autoPip",!mini.enabled()).apply();mini.refresh();return;}
-    if(i==2){personal.clear();StreamOptions.install(personal);rebuildFixed();invalidateAll();deleteFile("local.m3u");refresh();return;}
+    if(i==2){matchLinks.clear();personal.clear();StreamOptions.install(personal);rebuildFixed();invalidateAll();deleteFile("local.m3u");refresh();return;}
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     try{startActivityForResult(pick,73+i);}catch(Exception ignored){Toast.makeText(this,"Dosya yöneticisi açılamadı",0).show();}
    }).setNegativeButton("Vazgeç",null).show();
@@ -1908,7 +1916,7 @@ public class Main extends LydiaScreen {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){if(sourceDialog!=null)sourceDialog.dismiss();if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();scoreSources.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){matchLinks.release();if(sourceDialog!=null)sourceDialog.dismiss();if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();scoreSources.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -2427,12 +2435,15 @@ public class Main extends LydiaScreen {
  }
  AlertDialog sourceDialog;
  void sourceSheet(String title,List<String> labels,java.util.function.IntConsumer choose){
+  sourceSheet(title,"YAYIN SEÇ  ·  "+labels.size()+" KAYNAK",labels,choose);
+ }
+ void sourceSheet(String title,String caption,List<String> labels,java.util.function.IntConsumer choose){
   if(isDestroyed()||isFinishing()||labels.isEmpty())return;
   if(sourceDialog!=null)sourceDialog.dismiss();
   LinearLayout sheet=line(true);
   sheet.setBackground(surface(0xff211d1c,bg,rule,18));
   sheet.setPadding(dp(16),dp(16),dp(16),dp(12));
-  sheet.addView(detail("YAYIN SEÇ  ·  "+labels.size()+" KAYNAK",mint),-1,-2);
+  sheet.addView(detail(caption,mint),-1,-2);
   TextView heading=print(title,tv?24:21,paper);
   heading.setMaxLines(2);heading.setEllipsize(TextUtils.TruncateAt.END);
   heading.setPadding(0,dp(6),0,dp(10));sheet.addView(heading,-1,-2);
