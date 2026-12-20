@@ -121,17 +121,31 @@ final class ScoreBoard {
    keys.add(Feeds.norm(name));keys.add(Feeds.team(name));keys.add(TeamNames.simplified(name));
    keys.add(TeamNames.key(name));keys.addAll(aliases);keys.remove("");
   }
-  void add(Feeds.Match m){
+  Set<String> names(Feeds.Match m){
    Set<String> names=new LinkedHashSet<>();
    keys(names,m.home,m.left);keys(names,m.away,m.right);
+   return names;
+  }
+  void register(Feeds.Match m){
+   for(String key:names(m))clubs.computeIfAbsent(key,k->new LinkedHashSet<>()).add(m);
+  }
+  Feeds.Match guide(Feeds.Match m){
+   return find(m,names(m),true);
+  }
+  boolean reverse;
+  private Feeds.Match find(Feeds.Match m,Set<String> names,boolean guide){
    Set<Feeds.Match> possible=new LinkedHashSet<>();
    for(String key:names){Set<Feeds.Match> matches=clubs.get(key);if(matches!=null)possible.addAll(matches);}
-   Feeds.Match found=null;boolean reverse=false;int best=0;
+   Feeds.Match found=null;reverse=false;int best=0;
    String region=Scout.countryKey(m.country);
+   if(guide&&region.isEmpty())region=Scout.countryKey(Competitions.region(m));
    for(Feeds.Match old:possible){
+    if(guide&&!m.eventId.isEmpty()&&!old.eventId.isEmpty()&&!m.eventId.equals(old.eventId))continue;
     boolean timed=m.start>0&&old.start>0;
     if(timed&&Math.abs(m.start-old.start)>600000)continue;
-    boolean sameRegion=!region.isEmpty()&&region.equals(Scout.countryKey(old.country));
+    String other=Scout.countryKey(old.country);
+    if(guide&&other.isEmpty())other=Scout.countryKey(Competitions.region(old));
+    boolean sameRegion=!region.isEmpty()&&region.equals(other);
     for(int direction=0;direction<2;direction++){
      boolean flip=direction==1;
      if(flip&&!timed&&!sameRegion)continue;
@@ -140,7 +154,7 @@ final class ScoreBoard {
      boolean left=old.left.contains(Feeds.norm(a))||Scout.equivalent(old.home,a,region);
      boolean right=old.right.contains(Feeds.norm(b))||Scout.equivalent(old.away,b,region);
      int rank=left&&right?4:0;
-     if(rank==0&&(timed||sameRegion)&&Collections.disjoint(old.evidence,m.evidence)){
+     if(rank==0&&(timed||sameRegion)&&(guide||Collections.disjoint(old.evidence,m.evidence))){
       if((left||shortForm(old.home,a))&&(right||shortForm(old.away,b)))rank=2;
       else if(left&&Scout.typo(old.away,b)||right&&Scout.typo(old.home,a))rank=2;
      }
@@ -150,6 +164,11 @@ final class ScoreBoard {
      else if(rank==best)found=null;
     }
    }
+   return found;
+  }
+  void add(Feeds.Match m){
+   Set<String> names=names(m);
+   Feeds.Match found=find(m,names,false);
    if(found==null){found=m;rows.add(m);}
    else{
     found.evidence.addAll(m.evidence);

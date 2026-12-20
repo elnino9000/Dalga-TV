@@ -995,7 +995,8 @@ public class Main extends LydiaScreen {
    });
   });
  }
- final java.util.concurrent.ExecutorService samplePool=java.util.concurrent.Executors.newFixedThreadPool(3);
+ static final int SAMPLE_SLOTS=5;
+ final java.util.concurrent.ExecutorService samplePool=java.util.concurrent.Executors.newFixedThreadPool(SAMPLE_SLOTS);
  final Map<String,Map<String,List<FixtureFeeds.Item>>> fixtureLists=new LinkedHashMap<>();
  final java.util.concurrent.ExecutorService feedReaders=java.util.concurrent.Executors.newFixedThreadPool(3);
  void fetchFixtureLists(int ticket){
@@ -1038,22 +1039,77 @@ public class Main extends LydiaScreen {
  }
  boolean foreground;
  Probe probe;
- void resetProbe(){
-  ranking=false;matching=false;dirty.clear();cachedStreams.clear();
-  fixtureLists.clear();currentCatalog="";polling.clear();pulseRound=0;
+ void resetProbe(){resetProbe(false);}
+ void resetProbe(boolean renew){
+  ranking=false;matching=false;dirty.clear();
+  if(renew){
+   long now=System.currentTimeMillis();
+   Set<String> activeUrls=new HashSet<>();
+   for(Feeds.Match game:fixtures)if(game.live(now))activeUrls.addAll(candidates(game).values());
+   gate.renew(activeUrls,verifiedAt,SystemClock.elapsedRealtime(),now);
+   pruneMedia();
+   cachedStreams.values().forEach(links->links.values().retainAll(gate.passed.keySet()));
+  }else{
+   cachedStreams.clear();fixtureLists.clear();gate.reset();verifiedAt.clear();
+   resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
+  }
+  currentCatalog="";polling.clear();pulseRound=0;
   if(probe!=null)probe.close();
-  guideTargets.clear();streamRows.clear();timer.removeCallbacks(pulse);timer.removeCallbacks(joinGuides);scan.reset();requestedEvents.clear();eventResults.clear();gate.reset();verifiedAt.clear();resolving.clear();lateHints.clear();resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
+  guideTargets.clear();reverseGuides.clear();streamRows.clear();timer.removeCallbacks(pulse);timer.removeCallbacks(joinGuides);scan.reset();requestedEvents.clear();eventResults.clear();resolving.clear();lateHints.clear();
+ }
+ void pruneMedia(){
+  Set<String> media=new HashSet<>(gate.passed.values());
+  verifiedAt.keySet().retainAll(media);heights.keySet().retainAll(media);
+  frameRates.keySet().retainAll(media);bitrates.keySet().retainAll(media);
+  resolved.values().retainAll(media);
+ }
+ // A successful check stays visible during revalidation, but never indefinitely.
+ void maintainChecks(){
+  long elapsed=SystemClock.elapsedRealtime(),now=System.currentTimeMillis();
+  for(String url:new ArrayList<>(gate.passed.keySet())){
+   String media=gate.passed.get(url);
+   if(LiveGate.expired(media,verifiedAt,elapsed,now)){
+    gate.passed.remove(url);gate.attempted.remove(url);gate.sampled.remove(url);
+    resolved.values().removeIf(media::equals);heights.remove(media);verifiedAt.remove(media);
+   }else if(elapsed-verifiedAt.get(media)>=LiveGate.RECHECK_MS&&!gate.sampling.contains(url)
+      &&(probe==null||!probe.link.equals(url))){
+    if(gate.attempted.remove(url))gate.sampled.remove(url);
+   }
+  }
+ }
+ void scanReport(){
+  int candidates=0,readyCount=0,shared=0,checking=0;
+  for(Feeds.Match m:fixtures){
+   Map<String,String> links=cachedStreams.get(m);
+   if(links==null||links.isEmpty())continue;
+   candidates++;
+   if(hasStream(m))readyCount++;
+   else if(gate.conflicts.containsAll(links.values()))shared++;
+   else if(looking(m))checking++;
+  }
+  android.util.Log.i("LydiaScan","live="+fixtures.size()+" noCandidate="+(fixtures.size()-candidates)
+   +" sharedOnly="+shared+" checking="+checking+" unverified="+(candidates-shared-checking-readyCount)
+   +" verified="+readyCount+" deniedUrls="+gate.unavailable.size()+" resolving="+resolving.size());
  }
  void pump(){
   if(!sports||!foreground||isDestroyed()||!browsing)return;
   List<Map<String,String>> rows=new ArrayList<>();
-  for(Feeds.Match m:fixtures){Map<String,String> options=candidates(m);if(!options.isEmpty()&&LiveGate.eligible(m,System.currentTimeMillis()))rows.add(options);}
+  List<Map<String,String>> recent=new ArrayList<>();
+  long now=System.currentTimeMillis();
+  for(Feeds.Match m:fixtures){
+   Map<String,String> options=candidates(m);
+   if(options.isEmpty()||!LiveGate.eligible(m,now))continue;
+   if(m.start>0&&now-m.start<600000&&!hasStream(m))recent.add(options);
+   else rows.add(options);
+  }
+  rows.addAll(0,recent);
   updateCandidates();
   gate.index(rows);
   rankCandidates();
-  for(String url:gate.samples(rows,heights,3))sampleDirect(url,seq);
+  for(String url:gate.samples(rows,heights,SAMPLE_SLOTS))sampleDirect(url,seq);
   if(probe!=null)return;
-  String link=gate.next(rows,heights);
+  String link=recent.isEmpty()?null:gate.next(recent,heights);
+  if(link==null)link=gate.next(rows,heights);
   if(link==null)return;
   probe=new Probe(link);probe.open(link);
  }
@@ -1113,7 +1169,7 @@ public class Main extends LydiaScreen {
   void open(String media){
    if(probe!=this||ticket!=seq)return;
    if(media==null||media.isEmpty()){finish(false);return;}
-   timer.postDelayed(timeout,11000);
+   timer.postDelayed(timeout,15000);
    stream=media;
    try{
     texture=new android.graphics.SurfaceTexture(false);
@@ -1531,7 +1587,7 @@ public class Main extends LydiaScreen {
  }
  void requestEvents(List<Feeds.Match> items,int ticket){
   for(Feeds.Match item:items){
-   if(item.event.isEmpty()||!LiveGate.eligible(item,System.currentTimeMillis())||!Competitions.includes(item))continue;
+   if(item.event.isEmpty()||!LiveGate.eligible(item,System.currentTimeMillis())||!"Futbol".equals(item.sport))continue;
    Feeds.Match previous=eventResults.get(item.eventId);
    if(previous!=null)mergeEvent(item,previous);
    if(!requestedEvents.add(item.eventId))continue;
@@ -1590,7 +1646,7 @@ public class Main extends LydiaScreen {
      timer.post(()->{
       if(ticket!=seq||!foreground||!sports||isDestroyed())return;
       currentCatalog=catalog;
-      if(!streamRows.isEmpty())connectStreams();
+      connectStreams();
      });
     }
    }
@@ -1656,15 +1712,22 @@ public class Main extends LydiaScreen {
    if(round%3==2&&!fixtures.isEmpty())fetchFixtureLists(ticket);
    pollLive(Feeds.INDEX,ticket);
    pollLive(round%2==0?Feeds.SPORTS:Feeds.NOW,ticket);
+   maintainChecks();
    if(round%2==0){
+    scanReport();
     gate.retryFailures(probe==null?"":probe.link);
+    if(round%4==0){
+     // Let temporary transport failures re-enter the cheap check; never retry a denial here.
+     gate.sampled.removeIf(url->!gate.attempted.contains(url)&&!gate.unavailable.contains(url));
+     for(Feeds.Match game:fixtures)if(!hasStream(game))invalidateMatch(game);
+    }
     for(Feeds.Match game:fixtures){
      if(game.web.isEmpty()&&game.event.isEmpty()||!LiveGate.eligible(game,System.currentTimeMillis()))continue;
      Map<String,String> links=direct(game);
      if(links.isEmpty()){
       for(String link:game.web.values()){
        String media=resolved.get(link);
-       if(media==null||link.equals(playing)||resolving.contains(link))continue;
+       if(media==null||(!stopped&&link.equals(playing))||resolving.contains(link))continue;
        // Give temporary failures a new player URL, including a low rendition
        // which may have been replaced during a live broadcast.
        if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||round%4==0&&!gate.passed.containsKey(media)
@@ -1687,7 +1750,7 @@ public class Main extends LydiaScreen {
  void schedule(){
   browsing=true;started=SystemClock.elapsedRealtime();
   int ticket=++seq;
-  resetProbe();
+  resetProbe(true);
   fetchFixtureLists(ticket);
   invalidateAll();
   refresh();
@@ -1775,9 +1838,15 @@ public class Main extends LydiaScreen {
  final Map<Feeds.Match,Feeds.Match> guideTargets=new IdentityHashMap<>();
  final java.util.concurrent.ExecutorService linksPool=java.util.concurrent.Executors.newSingleThreadExecutor();
  volatile int joinVersion;
+ final Set<Feeds.Match> reverseGuides=new HashSet<>();
  void syncGuide(Feeds.Match item){
   Feeds.Match game=guideTargets.get(item);
   if(game==null)return;
+  if(reverseGuides.contains(item)){
+   item=item.copy();
+   String home=item.home;item.home=item.away;item.away=home;
+   Set<String> left=item.left;item.left=item.right;item.right=left;
+  }
   Competitions.combine(game,item);invalidateMatch(game);
  }
  final Runnable joinGuides=this::joinStreams;
@@ -1787,8 +1856,8 @@ public class Main extends LydiaScreen {
  }
  void joinStreams(){
   int version=++joinVersion,ticket=seq;
-  guideTargets.clear();
-  if(!sports||!foreground||!browsing||streamRows.isEmpty()||fixtures.isEmpty())return;
+  guideTargets.clear();reverseGuides.clear();
+  if(!sports||!foreground||!browsing||(streamRows.isEmpty()&&currentCatalog.isEmpty())||fixtures.isEmpty())return;
   List<Feeds.Match> targets=new ArrayList<>(fixtures);
   Map<Feeds.Match,Feeds.Match> originals=new IdentityHashMap<>();
   List<Feeds.Match> guides=new ArrayList<>(),copy=new ArrayList<>();
@@ -1801,17 +1870,23 @@ public class Main extends LydiaScreen {
   linksPool.execute(()->{
    if(ticket!=seq||version!=joinVersion)return;
    long now=System.currentTimeMillis();
-   guides.removeIf(m->!m.live(now)||!Competitions.includes(m));
-   if(!catalog.isEmpty())try{Feeds.attach(guides,catalog,now);}catch(Exception ignored){}
+   // A guide may use an unrecognised competition label. It still has to
+   // match an independently confirmed football fixture before it can be used.
+   if(!catalog.isEmpty())try{Feeds.world(guides,catalog,now);}catch(Exception ignored){}
+   guides.removeIf(m->!"Futbol".equals(m.sport)||!m.live(now));
    Map<Feeds.Match,Feeds.Match> hits=new LinkedHashMap<>();
-   Map<String,Feeds.Match> exact=new HashMap<>();
-   for(Feeds.Match m:copy)exact.put(ScoreBoard.key(m),m);
+   Set<Feeds.Match> reversed=new HashSet<>();
+   ScoreBoard.Index index=new ScoreBoard.Index();
+   for(Feeds.Match m:copy)index.register(m);
    for(Feeds.Match g:guides){
     if(ticket!=seq||version!=joinVersion)return;
     Feeds.correct(g,rules);
-    Feeds.Match found=exact.get(ScoreBoard.key(g));
-    if(found!=null&&found.start>0&&g.start>0&&Math.abs(found.start-g.start)>600000)found=null;
-    if(found==null)found=Feeds.lookup(copy,g.home,g.away,g.path,g.start);
+    Feeds.Match found=index.guide(g);
+    if(found!=null&&index.reverse){
+     String home=g.home;g.home=g.away;g.away=home;
+     Set<String> left=g.left;g.left=g.right;g.right=left;
+     if(originals.containsKey(g))reversed.add(originals.get(g));
+    }
     if(found!=null)hits.put(g,targets.get(copy.indexOf(found)));
    }
    timer.post(()->{
@@ -1819,9 +1894,13 @@ public class Main extends LydiaScreen {
     for(Map.Entry<Feeds.Match,Feeds.Match> hit:hits.entrySet()){
      Feeds.Match guide=hit.getKey(),game=hit.getValue(),original=originals.get(guide);
      if(!game.eventId.isEmpty()&&!guide.eventId.isEmpty()&&!game.eventId.equals(guide.eventId))continue;
-     guideTargets.put(original,game);
      Competitions.combine(game,guide);
-     syncGuide(original);Feeds.correct(game,sportsCatalog);
+     if(original!=null){
+      guideTargets.put(original,game);
+      if(reversed.contains(original))reverseGuides.add(original);
+      syncGuide(original);
+     }else invalidateMatch(game);
+     Feeds.correct(game,sportsCatalog);
      for(String link:guide.videoHeights.keySet()){
       if(!LiveGate.fullHd(guide.videoHeights.get(link))||!guide.routes.containsKey(link))continue;
       if("".equals(resolved.get(link))&&lateHints.add(link))resolved.remove(link);

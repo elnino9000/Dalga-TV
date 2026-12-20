@@ -6,7 +6,7 @@ import java.util.*;
 final class LiveGate {
  static final int MIN_HEIGHT=1080;
  static boolean fullHd(int h){return h>=MIN_HEIGHT;}
- // Only measurements from this scan can make a live row playable.
+ // Only recent device measurements can make a live row playable.
  LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
   if(!eligible(game,now))return new LinkedHashMap<>();
   LinkedHashMap<String,String> result=visible(candidates);
@@ -24,7 +24,7 @@ final class LiveGate {
    if(visible(row).isEmpty()==served)continue;
    for(String url:row.values()){
     if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||!url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
-       conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||heights.containsKey(url))continue;
+       conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
     sampled.add(url);sampling.add(url);attempted.add(url);next.add(url);break;
    }
   }
@@ -50,6 +50,18 @@ final class LiveGate {
  final Set<String> attempted=new HashSet<>();
  final Map<String,Long> lastAttempt=new HashMap<>();
  long turn;
+ static final long RECHECK_MS=60000,EXPIRE_MS=120000;
+ // Retain only recent, unambiguous results belonging to a current fixture.
+ void renew(Set<String> current,Map<String,Long> checked,long elapsed,long wall){
+  passed.entrySet().removeIf(e->!current.contains(e.getKey())||conflicts.contains(e.getKey())
+    ||expired(e.getValue(),checked,elapsed,wall));
+  unavailable.clear();sampling.clear();sampled.clear();attempted.clear();conflicts.clear();
+  attempted.addAll(passed.keySet());
+ }
+ static boolean expired(String media,Map<String,Long> checked,long elapsed,long wall){
+  Long stamp=checked.get(media);
+  return stamp==null||elapsed<stamp||elapsed-stamp>=EXPIRE_MS||NetworkPolicy.expired(media,wall);
+ }
  void reset(){
   unavailable.clear();sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();

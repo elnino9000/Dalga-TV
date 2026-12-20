@@ -83,7 +83,7 @@ final class LiveScan {
  static boolean upgrade(int mode,int playing,int best){
   return playing>0&&best>=1080&&best>playing&&(mode==1||mode==2&&playing<1080);
  }
- // A previous measurement affects the testing order only. Never reuse a pass.
+ // Prior height estimates alone never count as a device verification.
  final Map<String,Integer> previous=new HashMap<>(),current=new HashMap<>();
  void measured(String link,int height){if(height>0)current.put(link,height);}
  long turn;
@@ -107,6 +107,7 @@ final class LiveScan {
  }
  Map<String,String> batch(List<Feeds.Match> games,Set<String> done,Set<String> running,int slots,long now){
   Map<String,String> pending=new LinkedHashMap<>();
+  Set<String> newGames=new HashSet<>();
   if(slots<=0)return pending;
   List<List<String>> choices=new ArrayList<>();
   Map<String,Integer> tried=new HashMap<>(),priority=new HashMap<>(),verified=new HashMap<>();
@@ -148,9 +149,10 @@ final class LiveScan {
      .thenComparingInt(k->-rates.get(k))
      .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparingLong(k->last.getOrDefault(k,0L)));
    tried.put(links.get(0),count);priority.put(links.get(0),Competitions.priority(game));
+   if(count==0&&game.start>0&&now-game.start<600000)newGames.add(links.get(0));
    choices.add(links);
   }
-  choices.sort(Comparator.<List<String>>comparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:verified.get(row.get(0))==0?1:2).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->affinity(history,row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
+  choices.sort(Comparator.<List<String>>comparingInt(row->newGames.contains(row.get(0))?0:1).thenComparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:verified.get(row.get(0))==0?1:2).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->affinity(history,row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
   for(int i=0;!choices.isEmpty();i++){
    boolean more=false;
    for(List<String> row:choices){
