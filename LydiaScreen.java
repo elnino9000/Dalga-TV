@@ -70,4 +70,52 @@ abstract class LydiaScreen extends androidx.fragment.app.FragmentActivity {
  }
  TextView button(String s,View.OnClickListener fn){TextView t=text(s,15,Color.WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);t.setGravity(Gravity.CENTER);style(t,false);t.setOnClickListener(fn);t.setFocusable(true);return t;}
  void flex(LinearLayout l,View v,int h){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(h),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));l.addView(v,p);}
+ final int amber=0xffffa345;
+ final class SandTimer extends View {
+  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  final Path outline=new Path(),sand=new Path();
+  SandTimer(int color){
+   super(LydiaScreen.this);
+   setContentDescription("Taranıyor");
+   ink.setColor(color);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);
+   outline.moveTo(-7,-9);outline.lineTo(7,-9);
+   outline.moveTo(-7,9);outline.lineTo(7,9);
+   outline.moveTo(-5,-9);outline.lineTo(-5,-5);outline.lineTo(5,5);outline.lineTo(5,9);
+   outline.moveTo(5,-9);outline.lineTo(5,-5);outline.lineTo(-5,5);outline.lineTo(-5,9);
+  }
+  @Override protected void onDraw(Canvas c){
+   boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled();
+   float phase=animate?(SystemClock.uptimeMillis()%1800)/1800f:.4f;
+   float fill=Math.min(phase/.78f,1),turn=Math.max(0,(phase-.78f)/.22f);
+   c.save();c.translate(getWidth()/2f,getHeight()/2f);
+   float scale=Math.min(getWidth(),getHeight())/24f;c.scale(scale,scale);
+   c.rotate(180*turn*turn*(3-2*turn));
+   ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(1.8f);c.drawPath(outline,ink);
+   ink.setStyle(Paint.Style.FILL);
+   float width=3.5f*(1-fill);
+   sand.reset();sand.moveTo(-width,-2-width);sand.lineTo(width,-2-width);sand.lineTo(0,-2);sand.close();
+   sand.moveTo(-4,8);sand.lineTo(4,8);sand.lineTo(0,8-5*fill);sand.close();
+   c.drawPath(sand,ink);
+   if(fill<1)c.drawCircle(0,1+(phase*18%1)*4,.85f,ink);
+   c.restore();
+   if(animate&&isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(50);
+  }
+ }
+ LinearLayout scanTitle(String name,int color,String tag){
+  LinearLayout row=line(false);
+  TextView label=detail(name,color);label.setTag(tag+"Name");
+  row.addView(label,-2,-2);
+  SandTimer timer=new SandTimer(color);timer.setTag(tag);timer.setVisibility(View.GONE);
+  row.addView(timer,dp(26),dp(22));return row;
+ }
+ TextView vlcButton(){
+  TextView button=text("▶   VLC",tv?16:14,0xff241304);
+  button.setTag("vlc");button.setGravity(Gravity.CENTER);button.setFocusable(true);
+  button.setTypeface(Typeface.DEFAULT_BOLD);button.setSingleLine();
+  android.graphics.drawable.StateListDrawable skin=new android.graphics.drawable.StateListDrawable();
+  skin.addState(new int[]{android.R.attr.state_pressed},surface(0xffffce86,amber,paper,14));
+  skin.addState(new int[]{android.R.attr.state_focused},surface(paper,0xffffdfb5,paper,14));
+  skin.addState(new int[]{},surface(0xffffb55e,0xffff922b,amber,14));
+  button.setBackground(skin);return button;
+ }
 }

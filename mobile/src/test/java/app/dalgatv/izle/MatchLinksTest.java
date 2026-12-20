@@ -59,6 +59,12 @@ public class MatchLinksTest {
    a.sources(m);
    ListView list=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
    assertEquals(1,list.getCount());
+   android.view.View root=a.sourceDialog.getWindow().getDecorView();
+   assertNull(list.getAdapter().getView(0,null,list).findViewWithTag("copy"));
+   a.gate.sampling.add(url);a.candidates(m).put("sample",url);a.refreshList();
+   for(String tag:Arrays.asList("lydiaScan","vlcScan"))assertEquals(0,root.findViewWithTag(tag).getVisibility());
+   a.gate.sampling.clear();a.refreshList();
+   for(String tag:Arrays.asList("lydiaScan","vlcScan"))assertEquals(8,root.findViewWithTag(tag).getVisibility());
    String more="https://media.example/extra.m3u8";
    a.matchLinks.measured(m,more,more,2160,SystemClock.elapsedRealtime());
    a.refreshList();a.refreshList();
@@ -66,6 +72,23 @@ public class MatchLinksTest {
    list.getAdapter().getView(1,null,list).findViewWithTag("vlc").performClick();
    Intent view=Shadows.shadowOf(a).getNextStartedActivity();
    assertEquals("org.videolan.vlc",view.getPackage());assertEquals(more,view.getDataString());
+  }
+ }
+ @Test public void noLowResolutionHandoff()throws Exception{
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.setup().get();a.stopScores();a.quiet();a.applyScores(ScoreTest.sample(0,0,30));
+   Feeds.Match game=a.fixtures.get(0);
+   a.shared=new LiveGate.Shared(System.currentTimeMillis());
+   a.shared.rows.put(game,Collections.singletonMap("▶ 1080p",url));
+   a.matchLinks.verifier=(link,alt,route)->new MatchLinks.Result(link,720);
+   click(a,game,"vlc");
+   AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();
+   assertNotNull(dialog.getWindow().getDecorView().findViewWithTag("vlcCheck"));
+   for(int i=0;i<100&&dialog.isShowing();i++){
+    Shadows.shadowOf(Looper.getMainLooper()).idle();Thread.sleep(10);
+   }
+   assertFalse(dialog.isShowing());
+   assertNull(Shadows.shadowOf(a).getNextStartedActivity());
   }
  }
  @Test public void phone()throws Exception{exercise();}
@@ -90,17 +113,6 @@ public class MatchLinksTest {
    a.launchRow(0,false);assertNotNull(a.sourceDialog);a.sourceDialog.dismiss();
    assertTrue(a.matchLinks.options(game).containsKey(url));
    a.matchLinks.verifier=(link,alt,route)->new MatchLinks.Result(link,1080);
-   click(a,game,"copy");
-   for(int n=0;n<100;n++){
-    Shadows.shadowOf(Looper.getMainLooper()).idle();
-    if(a.getSystemService(ClipboardManager.class).hasPrimaryClip())break;
-    Thread.sleep(10);
-   }
-   ClipData clip=a.getSystemService(ClipboardManager.class).getPrimaryClip();
-   assertEquals(url,clip.getItemAt(0).getText().toString());
-   assertTrue(clip.getDescription().getExtras().getBoolean("android.content.extra.IS_SENSITIVE"));
-   a.shared.rows.remove(game);
-   a.matchLinks.verifier=(link,alt,route)->{throw new AssertionError("Redundant network check");};
    click(a,game,"vlc");
    Intent view=null;
    for(int n=0;n<100&&view==null;n++){
@@ -112,6 +124,10 @@ public class MatchLinksTest {
    assertEquals(Intent.ACTION_VIEW,view.getAction());
    assertEquals("org.videolan.vlc",view.getPackage());
    assertEquals(url,view.getDataString());
+   a.shared.rows.remove(game);
+   a.matchLinks.verifier=(link,alt,route)->{throw new AssertionError("Redundant network check");};
+   click(a,game,"vlc");
+   assertEquals(url,Shadows.shadowOf(a).getNextStartedActivity().getDataString());
    game.time="FT";assertTrue(a.matchLinks.options(game).isEmpty());
   }
  }

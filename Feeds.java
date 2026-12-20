@@ -577,6 +577,7 @@ class Feeds {
   final byte[] data;
   final int kbps;
   boolean fromMaster;
+  String standalone="";
   Sample(byte[] bytes,long length,double seconds){
    data=bytes;
    double rate=seconds>0?length*0.008/seconds:0;
@@ -679,7 +680,13 @@ class Feeds {
   if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(body.contains("#EXT-X-STREAM-INF")){
    if(!master)return null;
-   return bestSample(hdLayers(media,body),layer->liveSample(layer,false,measure),measure);
+   // Only a self-contained rendition can be handed off without losing audio.
+   boolean externalAudio=body.contains("TYPE=AUDIO")||body.contains("AUDIO=");
+   return bestSample(hdLayers(media,body),layer->{
+    Sample selected=liveSample(layer,false,measure);
+    if(selected!=null&&!externalAudio)selected.standalone=layer;
+    return selected;
+   },measure);
   }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();

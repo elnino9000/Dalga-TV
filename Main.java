@@ -76,10 +76,12 @@ public class Main extends LydiaScreen {
  }
  final class MatchCard {
   final TextView clock,homeGoals,awayGoals,status;
+  final SandTimer scanIcon=new SandTimer(mint);
   MatchCard(TextView clock,TextView homeGoals,TextView awayGoals,TextView status){
    this.clock=clock;this.homeGoals=homeGoals;this.awayGoals=awayGoals;this.status=status;
   }
   void bind(Feeds.Match game){
+   scanIcon.setVisibility(looking(game)?View.VISIBLE:View.GONE);
    String minute=ScoreBoard.minute(game);
    clock.setText(minute);
    String[] goals=game.score.trim().split("\\s*[:–-]\\s*",2);
@@ -173,9 +175,12 @@ public class Main extends LydiaScreen {
      TextView status=detail("",paper);status.setLetterSpacing(0);status.setTextSize(tv?17:13);
      status.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
      status.setTypeface(Typeface.DEFAULT_BOLD);status.setSingleLine(false);status.setMaxLines(4);
-     card.addView(status,dp(tv?106:75),-2);
+
      if(!tv)status.setOnClickListener(v->sources(game));
      MatchCard holder=new MatchCard(clock,home,away,status);
+     LinearLayout state=line(true);state.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+     state.addView(holder.scanIcon,dp(20),dp(20));state.addView(status,-1,-2);
+     card.addView(state,dp(tv?106:75),-2);
      wrap.setTag(holder);holder.bind(game);
     }else{
      String category=pin?row[5]:row[1];
@@ -1075,6 +1080,7 @@ public class Main extends LydiaScreen {
    final String stream=result;
    int size=sample==null?0:VideoHeight.read(sample.data);
    final int height=size;
+   final String handoff=MatchLinks.output(stream,sample);
    final int estimate=sample==null?0:sample.kbps;
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
@@ -1093,7 +1099,7 @@ public class Main extends LydiaScreen {
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link)){
      invalidateMatch(game);
-     matchLinks.measured(game,link,stream,height,SystemClock.elapsedRealtime());
+     matchLinks.measured(game,link,handoff,height,SystemClock.elapsedRealtime());
     }
     if(height>0){verifiedAt.put(stream,android.os.SystemClock.elapsedRealtime());}
     debounce();
@@ -1121,30 +1127,32 @@ public class Main extends LydiaScreen {
    }catch(Exception ignored){}
   }));
  }
- void recordMedia(String url,int height){
+ void recordMedia(String url,int height){recordMedia(url,height,url);}
+ void recordMedia(String url,int height,String handoff){
   if(!LiveGate.fullHd(height))return;
   for(Feeds.Match game:fixtures){
    Map<String,String> row=cachedStreams.get(game);
    if(row!=null&&row.containsValue(url))
-    matchLinks.measured(game,playbackLink(game,url),url,height,SystemClock.elapsedRealtime());
+    matchLinks.measured(game,playbackLink(game,url),handoff,height,SystemClock.elapsedRealtime());
   }
  }
  void sampleDirect(String url,int owner){
   samplePool.execute(()->{
    if(owner!=seq)return;
-   int value=0;
+   int value=0;String output=url;
    try{
     Feeds.Sample sample=Feeds.liveSample(url,VideoHeight::read);
+    output=MatchLinks.output(url,sample);
     if(sample!=null){
      value=VideoHeight.read(sample.data);
 
     }
    }catch(Feeds.Denied denied){value=-1;}catch(Exception ignored){}
-   int height=value;
+   int height=value;String handoff=output;
    timer.post(()->{
     if(owner!=seq||isDestroyed())return;
     monitor.mark(url,height<0?"denied":height==0?"sample_failed":"sample_"+height+"p");
-    gate.sampled(url,height);recordMedia(url,height);
+    gate.sampled(url,height);recordMedia(url,height,handoff);
     if(height>0)heights.put(url,height);
     if(height>0)verifiedAt.put(url,SystemClock.elapsedRealtime());
     debounce();
@@ -2462,7 +2470,7 @@ public class Main extends LydiaScreen {
   sourceSheet(title,caption,labels,choose,null,null);
  }
  void sourceSheet(String title,String caption,List<String> labels,java.util.function.IntConsumer choose,
-                  java.util.function.IntConsumer vlc,java.util.function.IntConsumer copy){
+                  java.util.function.IntConsumer vlc,java.util.function.IntPredicate canVlc){
   if(isDestroyed()||isFinishing()||labels.isEmpty())return;
   if(sourceDialog!=null)sourceDialog.dismiss();
   refreshSheet=null;
@@ -2473,6 +2481,12 @@ public class Main extends LydiaScreen {
   TextView heading=print(title,tv?24:21,paper);
   heading.setMaxLines(2);heading.setEllipsize(TextUtils.TruncateAt.END);
   heading.setPadding(0,dp(6),0,dp(10));sheet.addView(heading,-1,-2);
+  if(vlc!=null){
+   LinearLayout bar=line(false);
+   bar.addView(scanTitle("LYDIA",mint,"lydiaScan"),new LinearLayout.LayoutParams(0,dp(30),1));
+   bar.addView(scanTitle("VLC",amber,"vlcScan"),dp(tv?118:96),dp(30));
+   sheet.addView(bar,-1,-2);
+  }
   ListView choices=new ListView(this);choices.setTag("sourceList");
   choices.setDivider(new android.graphics.drawable.ColorDrawable(rule));choices.setDividerHeight(dp(1));
   choices.setSelector(reactive(false,true));
@@ -2490,12 +2504,11 @@ public class Main extends LydiaScreen {
     item.setFocusable(true);item.setBackground(reactive(false,false));
     item.setOnClickListener(v->{dialog.dismiss();choose.accept(i);});
     row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
-    for(boolean external:new boolean[]{true,false}){
-     TextView action=text(external?"VLC’de aç":"Kopyala",tv?15:13,external?mint:paper);
-     action.setTag(external?"vlc":"copy");action.setGravity(Gravity.CENTER);
-     action.setFocusable(true);action.setBackground(reactive(false,false));
-     action.setOnClickListener(v->{dialog.dismiss();(external?vlc:copy).accept(i);});
-     row.addView(action,dp(tv?106:76),-1);
+    if(canVlc.test(i)){
+     TextView action=vlcButton();
+     action.setContentDescription((i+1)+". kaynağı VLC’de aç");
+     action.setOnClickListener(v->{dialog.dismiss();vlc.accept(i);});
+     row.addView(action,dp(tv?118:96),dp(48));
     }
     return row;
    }
@@ -2511,7 +2524,7 @@ public class Main extends LydiaScreen {
   window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
   dialog.show();
   android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
-  window.setLayout(Math.min(dm.widthPixels,dp(640)),Math.min((int)(dm.heightPixels*.89),dp(168+Math.min(labels.size(),9)*80)));
+  window.setLayout(Math.min(dm.widthPixels,dp(640)),Math.min((int)(dm.heightPixels*.89),dp((vlc==null?168:212)+Math.min(labels.size(),9)*80)));
   if(tv){choices.requestFocus();choices.setSelection(0);}
  }
  void fixedSources(){
@@ -2543,9 +2556,15 @@ public class Main extends LydiaScreen {
   return seen.size();
  }
  void sources(Feeds.Match game){
-  if(game==null)return;
-  LinkedHashMap<String,String> options=watchOptions(game);
+  if(game==null||!matchLinks.current(game))return;
   List<String> display=new ArrayList<>(),urls=new ArrayList<>();
+  Set<String> exportable=new HashSet<>();
+  populateSources(game,display,urls,exportable);
+  if(urls.isEmpty())return;
+  showSources(game,display,urls,exportable);
+ }
+ void populateSources(Feeds.Match game,List<String> display,List<String> urls,Set<String> exportable){
+  LinkedHashMap<String,String> options=watchOptions(game);
   Map<String,Integer> originals=new HashMap<>();
   for(Map.Entry<String,String> e:options.entrySet()){
    String media=e.getValue(),route=playbackLink(game,media);
@@ -2566,10 +2585,12 @@ public class Main extends LydiaScreen {
    display.add(label);
   }
   Map<String,String> transfer=matchLinks.options(game,options);
+  exportable.addAll(transfer.keySet());
   for(Map.Entry<String,String> saved:transfer.entrySet())if(!urls.contains(saved.getKey())){
    urls.add(saved.getKey());display.add(saved.getValue()+" · VLC");
   }
-  if(urls.isEmpty())return;
+ }
+ void showSources(Feeds.Match game,List<String> display,List<String> urls,Set<String> exportable){
   sourceSheet(game.name(),"YAYIN SEÇ  ·  "+urls.size()+" BAĞLANTI",display,i->{
    if(fixtures.contains(game)){
     LinkedHashMap<String,String> latest=watchOptions(game);
@@ -2577,27 +2598,39 @@ public class Main extends LydiaScreen {
      automatic=false;playMatch(game,e.getKey(),latest);return;
     }
    }
-   if(matchLinks.options(game).containsKey(urls.get(i)))matchLinks.check(game,urls.get(i),true);
+   if(matchLinks.options(game).containsKey(urls.get(i)))matchLinks.check(game,urls.get(i));
    else Toast.makeText(this,"Yayın değişti, yeniden seçin",0).show();
-  },i->matchLinks.check(game,urls.get(i),true),i->matchLinks.check(game,urls.get(i),false));
+  },i->matchLinks.check(game,urls.get(i)),i->exportable.contains(urls.get(i)));
   AlertDialog opened=sourceDialog;
   refreshSheet=()->{
    if(opened==null||!opened.isShowing())return;
    if(!matchLinks.current(game)){opened.dismiss();return;}
-   // Append to preserve focus and existing button positions during discovery.
-   int before=urls.size();
-   matchLinks.options(game).forEach((route,label)->{
-    if(!urls.contains(route)){urls.add(route);display.add(label+" · Yeni");}
-   });
-   if(before==urls.size())return;
    View root=opened.getWindow().getDecorView();
+   boolean pending=looking(game);
+   root.findViewWithTag("lydiaScan").setVisibility(pending?View.VISIBLE:View.GONE);
+   root.findViewWithTag("vlcScan").setVisibility(pending?View.VISIBLE:View.GONE);
+   List<String> labels=new ArrayList<>(),routes=new ArrayList<>();
+   Set<String> allowed=new HashSet<>();
+   populateSources(game,labels,routes,allowed);
+   if(routes.isEmpty()){opened.dismiss();return;}
+
+   // Retain row positions while a remote or touch selection is in progress.
+   List<String> ordered=new ArrayList<>(urls);
+   ordered.retainAll(routes);
+   for(String route:routes)if(!ordered.contains(route))ordered.add(route);
+   List<String> stable=new ArrayList<>();
+   for(String route:ordered)stable.add(labels.get(routes.indexOf(route)));
+   if(display.equals(stable)&&urls.equals(ordered)&&exportable.equals(allowed))return;
+   display.clear();display.addAll(stable);urls.clear();urls.addAll(ordered);
+   exportable.clear();exportable.addAll(allowed);
    TextView count=root.findViewWithTag("sourceCaption");
    count.setText("YAYIN SEÇ  ·  "+urls.size()+" BAĞLANTI");
    ListView choices=root.findViewWithTag("sourceList");
    ((BaseAdapter)choices.getAdapter()).notifyDataSetChanged();
    android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
-   opened.getWindow().setLayout(Math.min(dm.widthPixels,dp(640)),Math.min((int)(dm.heightPixels*.89),dp(168+Math.min(urls.size(),9)*80)));
+   opened.getWindow().setLayout(Math.min(dm.widthPixels,dp(640)),Math.min((int)(dm.heightPixels*.89),dp(212+Math.min(urls.size(),9)*80)));
   };
+  refreshSheet.run();
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground){if(stopped)schedule();else quiet();}}};
  protected void onResume(){
