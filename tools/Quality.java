@@ -42,15 +42,23 @@ public class Quality {
   try{
    if(!Feeds.supported(link)||!Feeds.playerPage(route))return 0;
    stage.put(link,"player");
-   String page=new String(fetch(route,800000),java.nio.charset.StandardCharsets.UTF_8);
-   String actual=route;
-   if(page.isEmpty()&&route.startsWith("https://emb.apl")){
-    actual=followPlayer(route);
-    page=new String(fetch(actual,800000),java.nio.charset.StandardCharsets.UTF_8);
-   }
-   if(route.startsWith("https://aliez.click/")){
+   String entry=route;
+   String page=new String(fetch(entry,800000),java.nio.charset.StandardCharsets.UTF_8);
+   if(route.startsWith("https://aliez.click/")&&!route.contains("/aliez-player.php")){
     String child=org.jsoup.Jsoup.parse(page,route).select("iframe[src^=/aliez-player.php]").attr("abs:src");
-    if(Feeds.playerPage(child))page=new String(fetch(child,150000),java.nio.charset.StandardCharsets.UTF_8);
+    if(Feeds.playerPage(child)){
+     entry=child;
+     page=new String(fetch(entry,150000),java.nio.charset.StandardCharsets.UTF_8);
+    }
+   }
+   String actual=route;
+   if(Feeds.media(page).isEmpty()&&entry.contains("?id=")){
+    String target=followPlayer(entry);
+    if(!target.equals(entry)){
+     stage.put(link,"redirect");
+     page=new String(fetch(target,800000),java.nio.charset.StandardCharsets.UTF_8);
+     if(entry.equals(route))actual=target;
+    }
    }
    String media=Feeds.media(page);
    if(media.isEmpty())return 0;

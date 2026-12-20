@@ -639,6 +639,9 @@ public class Main extends LydiaScreen {
     }
     nextMatchSource();
    }
+   public void onTracksChanged(androidx.media3.common.Tracks tracks){
+    if(!stopped&&selectedGame!=null&&preferHd())selectMatchTrack(playId);
+   }
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
@@ -649,6 +652,7 @@ public class Main extends LydiaScreen {
      });
      return;
     }
+    if(ready&&!stopped&&selectedGame!=null&&engine.isCurrentMediaItemLive()&&engine.isCurrentMediaItemDynamic())playbackFrame();
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
@@ -714,7 +718,7 @@ public class Main extends LydiaScreen {
    dialog().setTitle("Maç kalitesi")
     .setSingleChoiceItems(new String[]{"En yüksek · Daha fazla veri","Dengeli · Bağlantıya göre"},preferHd()?0:1,(d,i)->{
      prefs.edit().putBoolean("matchHd",i==0).apply();
-     configure(0);scheduleHdCheck();d.dismiss();
+     configure(0);if(preferHd())selectMatchTrack(playId);scheduleHdCheck();d.dismiss();
     }).setPositiveButton("Kaynaklar",(d,i)->sources(selectedGame))
     .setNegativeButton("Kapat",null).show();
    return;
@@ -728,13 +732,23 @@ public class Main extends LydiaScreen {
   int saved=prefs.getInt("resolution",1);
   return saved>=0&&saved<=3?saved:1;
  }
+ void selectMatchTrack(int owner){
+  timer.post(()->{
+   if(stopped||isDestroyed()||owner!=playId||selectedGame==null||fixedPlaying||!preferHd())return;
+   androidx.media3.common.TrackSelectionOverride top=MatchTracks.highest(engine.getCurrentTracks());
+   if(top==null)return;
+   androidx.media3.common.TrackSelectionParameters params=engine.getTrackSelectionParameters();
+   if(!top.equals(params.overrides.get(top.mediaTrackGroup)))
+    engine.setTrackSelectionParameters(params.buildUpon().setOverrideForType(top).build());
+  });
+ }
  boolean preferHd(){return prefs.getBoolean("matchHd",true);}
  void configure(int i){
   // Prefer HD inside adaptive masters. Do not reject a single-rendition
   // match when no HD video exists. The hard TV channel limits stay separate.
   boolean hd=selectedGame!=null&&!fixedPlaying&&preferHd();
   int h=i==2?1080:i==3?720:Integer.MAX_VALUE;
-  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,hd?1080:minHeight()).setForceHighestSupportedBitrate(hd||i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
+  engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO).setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,hd?1080:minHeight()).setForceHighestSupportedBitrate(hd||i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
  void start(){
@@ -755,7 +769,7 @@ public class Main extends LydiaScreen {
    String link=playing;
    String cached=resolved.get(link);
    if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
-      heights.getOrDefault(cached,0)>0&&verifiedAt.containsKey(cached)&&
+      heights.getOrDefault(cached,0)>0&&(!preferHd()||heights.get(cached)>=Scout.height(label))&&verifiedAt.containsKey(cached)&&
       android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<25000){
     reused=true;prepareStream(cached,token);return;
    }
@@ -1282,14 +1296,19 @@ public class Main extends LydiaScreen {
   LinkedHashMap<String,String> local=direct(m);
   Map<String,String> extra=sharedOptions(m);
   if(extra.isEmpty())return local;
-  Set<String> seen=new HashSet<>();
-  for(String url:local.values())seen.add(playbackLink(m,url));
+  // Preserve the best measured rendition for a route. The player reports
+  // the actual decoded size independently, including any bandwidth fallback.
+  Map<String,String> labels=new HashMap<>();
+  for(Map.Entry<String,String> e:local.entrySet())labels.put(playbackLink(m,e.getValue()),e.getKey());
   for(Map.Entry<String,String> e:extra.entrySet()){
-   String url=e.getValue();
-   if(!seen.add(url))continue;
-   String key=e.getKey();
+   String url=e.getValue(),key=e.getKey();
+   String route=playbackLink(m,url),prior=labels.get(route);
+   if(prior!=null){
+    if(Scout.height(prior)>=Scout.height(key))continue;
+    local.remove(prior);
+   }
    while(local.containsKey(key))key+=" +";
-   local.put(key,url);
+   local.put(key,url);labels.put(route,key);
   }
   return Scout.order(local,domestic,false);
  }

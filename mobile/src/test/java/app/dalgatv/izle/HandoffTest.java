@@ -38,6 +38,11 @@ public class HandoffTest {
    a.browsing=false;a.refreshList();
    assertEquals(1,a.shown.size());a.launchRow(0,false);assertEquals(full,a.played);
    Feeds.Match original=a.selectedGame;
+   a.candidates(original).put("▶ Test",full);a.gate.finish(full,full,true,true);
+   a.heights.put(full,720);
+   assertEquals(2,a.watchOptions(original).size());
+   assertEquals(1080,Scout.height(a.watchOptions(original).keySet().iterator().next()));
+   a.launchRow(0,false);assertEquals(full,a.played);
    m.home="Simsek";m.league="Another league name";m.score="2 : 1";
    a.applyScores(b);assertSame(original,a.fixtures.get(0));assertEquals("2 : 1",original.score);
    a.applyScores(new ScoreBoard());assertEquals(1,a.shown.size());

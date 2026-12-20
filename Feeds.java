@@ -488,7 +488,11 @@ class Feeds {
   return PLAYER_LINK.matcher(link).matches();
  }
  static boolean playerRedirect(String original,String redirect){
-  if(!original.startsWith("https://emb.apl")||!playerPage(original))return false;
+  if(!playerPage(original)||!playerPage(redirect))return false;
+  if(original.startsWith("https://aliez.click/aliez-player.php?")||original.startsWith("https://emb.tvp")){
+   return redirect.startsWith("https://emb.tvp")&&redirect.endsWith(original.substring(original.indexOf("?id=")));
+  }
+  if(!original.startsWith("https://emb.apl"))return false;
   String id=original.split("[?]id=")[1].split("&")[0];
   return redirect.equals(original.replace("://emb.","://embx"+id+"."));
  }

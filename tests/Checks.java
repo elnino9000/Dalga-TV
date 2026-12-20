@@ -592,6 +592,12 @@ class Checks {
   hdGate.retryFailures("");check(!hdGate.attempted.contains(secondLink));
   scan.reset();scan.measured(altLink,1080);scan.reset();scan.reset();check(scan.previous.get(altLink)==1080);
   String origin="https://emb.apl73.xyz/player/live.php?id=123&w=700&h=480";
+  String embedded="https://aliez.click/aliez-player.php?id=1234";
+  String destination="https://emb.tvp80.xyz/p2p/?id=1234";
+  check(Feeds.playerRedirect(embedded,destination));
+  check(!Feeds.playerRedirect(embedded,destination+"5"));
+  check(!Feeds.playerRedirect(embedded,destination.replace(".xyz/",".xyz.example/")));
+  check(!Feeds.playerRedirect(embedded,destination.replace("https:","http:")));
   String alternate=origin.replace("emb.","embx123.");
   check(Feeds.playerRedirect(origin,alternate)&&Feeds.playerPage(alternate));
   check(!Feeds.playerRedirect(origin,alternate.replace("embx123","embx124")));
