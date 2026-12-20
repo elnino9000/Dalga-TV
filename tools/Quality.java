@@ -192,8 +192,10 @@ public class Quality {
    String route=routes.get(link);
    jobs.put(link,pool.submit(()->{
     int height=inspect(link,route);
-    if(height==0&&System.nanoTime()<until)
-     return inspect(link,route);
+    if((height==0||height<1080&&ranks.getOrDefault(link,0)<0)&&System.nanoTime()<until)
+     height=Math.max(height,inspect(link,route));
+    if(height==0&&ranks.getOrDefault(link,0)<0&&System.nanoTime()<until)
+     height=inspect(link,route);
     return height;
    }));
   }

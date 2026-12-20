@@ -130,7 +130,7 @@ final class LiveScan {
     if(done.contains(link)||running.contains(link)){count++;continue;}
     if(!Feeds.supported(link))continue;
     valid.add(link);
-    int hint=game.videoHeights.getOrDefault(link,previous.getOrDefault(link,0));
+    int hint=Math.max(game.videoHeights.getOrDefault(link,0),previous.getOrDefault(link,0));
     verified.put(link,hint);
     if(game.routes.containsKey(link)&&Feeds.playerPage(game.routes.get(link)))routes.put(link,game.routes.get(link));
    }

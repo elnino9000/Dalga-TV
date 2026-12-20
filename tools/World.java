@@ -149,6 +149,19 @@ public class World {
   // Preserve regional channel names only while the same fixture is still live.
   List<Feeds.Match> previous=new ArrayList<>();
   try{Feeds.world(previous,Files.readString(Paths.get("live.json")),stamp);}catch(Exception ignored){}
+  // Re-probe formerly HD players only on a matching live event. History
+  // cannot create fixtures, grant playback or restore old media credentials.
+  List<Feeds.Match> history=new ArrayList<>(previous);
+  for(int n=0;n<3;n++)try{
+   Path path=Paths.get("out/history-"+n+".json");
+   if(!Files.isRegularFile(path))continue;
+   String raw=Files.readString(path);
+   long captured=new JSONObject(raw).getLong("updated");
+   if(captured>stamp||stamp-captured>2700000L)continue;
+   List<Feeds.Match> snapshot=new ArrayList<>();
+   Feeds.world(snapshot,raw,captured);
+   history.addAll(snapshot);
+  }catch(Exception ignored){}
   List<String> playlists=new ArrayList<>();
   for(String url:scout.catalogs)playlists.add(fetch(url).get());
   if(Files.exists(Paths.get("sports.m3u")))playlists.add(Files.readString(Paths.get("sports.m3u")));
@@ -192,11 +205,15 @@ public class World {
    }
    // Keep missing player candidates only for the same live event and only
    // for remeasurement. Never restore a prior height, route or media token.
-   if(!m.eventId.isEmpty())for(Feeds.Match old:previous)if(m.eventId.equals(old.eventId)){
+   if(!m.eventId.isEmpty())for(Feeds.Match old:history)if(m.eventId.equals(old.eventId)){
+    if(m.start>0&&old.start>0&&Math.abs(m.start-old.start)>600000)continue;
     Set<String> seen=new HashSet<>();
     for(String link:m.web.values())seen.add(Feeds.playerKey(link));
     old.web.forEach((name,link)->{
-     if(old.videoHeights.getOrDefault(link,0)>=1080&&Feeds.supported(link)&&seen.add(Feeds.playerKey(link)))
+     int measured=old.videoHeights.getOrDefault(link,0);
+     if(measured<1080||!Feeds.supported(link))return;
+     hints.put(link,Math.max(measured,hints.optInt(link)));
+     if(seen.add(Feeds.playerKey(link)))
       Competitions.append(m.web,Collections.singletonMap(name,link));
     });
    }
@@ -270,6 +287,8 @@ public class World {
    Feeds.Match scoped=m.copy();
    scoped.stations.keySet().removeIf(name->{
     String[] parts=name.split(" · ",2);
+    StationId station=StationId.parse(name);
+    if(station!=null&&!station.region.isEmpty())return false;
     return parts.length!=2||!Directory.countries.containsKey(Feeds.norm(parts[1]));
    });
    Map<String,Directory.Entry> regionHits=regionalHd.find(scoped);

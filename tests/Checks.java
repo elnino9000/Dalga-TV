@@ -740,6 +740,20 @@ class Checks {
    byHeight.reset();
    check(byHeight.samples(List.of(tiers),Collections.emptyMap(),1).equals(List.of(baseUrl+"4K.m3u8")));
   }
+  {
+   Feeds.Match first=new Feeds.Match();first.country="spain";first.home="Northfield A Coast";
+   first.away="Lake City";first.evidence.add("scores");first.start=1200000;
+   Feeds.Match secondFeed=new Feeds.Match();secondFeed.league="Spain. Primera Division";secondFeed.home="Northfield";
+   secondFeed.away="Lake City LC";secondFeed.eventId="100";secondFeed.evidence.add("guide");secondFeed.web.put("HD","player");
+   List<Feeds.Match> splitRows=new ArrayList<>(List.of(first,secondFeed));
+   Competitions.filter(splitRows);
+   check(splitRows.size()==1&&first.web.containsValue("player"));
+   LiveGate order=new LiveGate();
+   String root="https://media.example/";
+   Map<String,String> top=Map.of("4K",root+"a.m3u8","1440p",root+"b.m3u8");
+   check(order.samples(List.of(Map.of("720p",root+"c.m3u8"),top),Map.of(),3)
+     .equals(List.of(root+"a.m3u8",root+"b.m3u8")));
+  }
   LiveGate parallel=new LiveGate();
   String aUrl=imported.get(0)[1],bUrl=imported.get(1)[1];
   Map<String,String> primary=new LinkedHashMap<>();primary.put("one",aUrl);primary.put("alt","https://media.example/three.m3u8");

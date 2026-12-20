@@ -81,7 +81,7 @@ def regional(channels, records, feeds=()):
               set(c.get('categories') or []) & {'general', 'sports', 'public', 'entertainment', 'outdoor', 'regional'}}
     seen = set()
     # Only exact channel + feed IDs can carry a regional format hint.
-    formats = {(f.get('channel'),f.get('id')):f.get('format') for f in feeds
+    editions = {(f.get('channel'),f.get('id')):f for f in feeds
                if isinstance(f,dict) and f.get('channel') in active and f.get('id')}
     for row in records:
         if not isinstance(row, dict):
@@ -95,12 +95,18 @@ def regional(channels, records, feeds=()):
         code = c['id'][-2:]
         if code != c['country'].lower() or (code == 'tr' and 'bein' in c['id'].lower()):
             continue
-        heights = [int(v[:-1]) for v in (row.get("quality"),formats.get((c['id'],row.get('feed'))))
+        edition = editions.get((c['id'],row.get('feed')), {})
+        heights = [int(v[:-1]) for v in (row.get("quality"),edition.get('format'))
                    if isinstance(v,str) and re.fullmatch(r'(1080|1440|2160|4320)[pi]',v)]
         if not heights and not set(c.get('categories') or []) & {'general','sports','public'}:
             continue
         hint = f' scan-height="{max(heights)}"' if heights else ''
-        for label in [c.get('name'), *(c.get('alt_names') or [])[:8]]:
+        names = [c.get('name'), *(c.get('alt_names') or [])[:8]]
+        for alias in [edition.get('name'), *(edition.get('alt_names') or [])[:8]]:
+            if isinstance(alias, str) and re.search(r'\w{4}', alias) and not re.fullmatch(
+                    r'main|default|east|west|north|south|international|national|local|backup|world|feed.*|[0-9]+[pi]?', alias, re.I):
+                names.append(alias)
+        for label in names:
             if not re.fullmatch(r"[\w .'’&+()-]{3,80}", label or '') or (label, code, u) in seen:
                 continue
             seen.add((label, code, u))

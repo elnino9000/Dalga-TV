@@ -125,21 +125,27 @@ final class LiveGate {
  List<String> samples(List<? extends Map<String,String>> rows,Map<String,Integer> heights,int slots){
   List<String> next=new ArrayList<>();
   if(sampling.size()>=slots)return next;
-  Map<String,Integer> ranks=new HashMap<>();
+  Map<String,Integer> ranks=new HashMap<>(),positions=new HashMap<>();
   for(boolean served:new boolean[]{false,true})for(Map<String,String> row:rows){
    if(visible(row).isEmpty()==served)continue;
-   String best=null;int rank=Integer.MAX_VALUE;
+   Map<Integer,Integer> counts=new HashMap<>();
+   boolean pending=waitingHigher(row,heights);
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
     if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||
        !url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
        conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
     int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),Scout.hint(entry.getKey())));
-    if(r<rank){rank=r;best=url;}
+    if(r>0&&pending)continue;
+    int position=counts.merge(r,1,Integer::sum);
+    if(!ranks.containsKey(url))next.add(url);
+    if(r<ranks.getOrDefault(url,Integer.MAX_VALUE)){
+     ranks.put(url,r);positions.put(url,position);
+    }
    }
-   if(best!=null&&(rank<=0||!waitingHigher(row,heights))&&ranks.putIfAbsent(best,rank)==null)next.add(best);
   }
-  next.sort(Comparator.comparingInt(ranks::get));
+  next.sort(Comparator.<String>comparingInt(ranks::get).thenComparingInt(positions::get));
+  if(!next.isEmpty()&&ranks.get(next.get(0))<=0)next.removeIf(url->ranks.get(url)>0);
   if(next.size()>slots-sampling.size())next.subList(slots-sampling.size(),next.size()).clear();
   sampled.addAll(next);sampling.addAll(next);attempted.addAll(next);
   return next;

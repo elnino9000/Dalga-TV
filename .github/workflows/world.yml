@@ -17,6 +17,8 @@ jobs:
       MATCH_SAMPLES: /tmp/lydia-samples
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 10
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -30,6 +32,11 @@ jobs:
           python3 -m unittest discover -s tests -p test_football_hd.py
           python3 tools/football_hd.py
           python3 tools/air.py
+          i=0
+          for rev in $(git log -4 --format=%H -- live.json | tail -n +2); do
+            git show "$rev:live.json" > "out/history-$i.json" || true
+            i=$((i+1))
+          done
           java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
           python3 tools/streams.py
       - name: Measure live video samples

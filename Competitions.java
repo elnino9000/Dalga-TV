@@ -91,6 +91,26 @@ final class Competitions {
   if(a.country.isEmpty())a.country=b.country;
   a.multi|=b.multi;
  }
+ // Some feeds append the initials to a full name or show only the first word.
+ static boolean echoed(String a,String b){
+  String[] x=TeamNames.tokens(a),y=TeamNames.tokens(b);
+  if(x.length>y.length){String[] t=x;x=y;y=t;}
+  if(x.length<2||x.length>4||y.length!=x.length+1)return false;
+  StringBuilder initials=new StringBuilder();
+  for(int i=0;i<x.length;i++){
+   if(x[i].isEmpty()||!x[i].equals(y[i]))return false;
+   initials.append(x[i].charAt(0));
+  }
+  return initials.toString().equals(y[x.length]);
+ }
+ static boolean shortened(String a,String b,boolean allow){
+  if(TeamNames.abbreviated(a,b,allow))return true;
+  if(!allow||!TeamNames.squad(a).equals(TeamNames.squad(b)))return false;
+  String[] x=TeamNames.tokens(a),y=TeamNames.tokens(b);
+  if(x.length>y.length){String[] t=x;x=y;y=t;}
+  return x.length==1&&y.length>=3&&y.length<=4&&x[0].length()>=6&&x[0].equals(y[0])
+    &&y[y.length-1].matches("\\p{L}{3,}");
+ }
  static void filter(List<Feeds.Match> rows){
   rows.removeIf(game->!includes(game));
   Map<String,List<Feeds.Match>> byRegion=new HashMap<>();
@@ -105,13 +125,15 @@ final class Competitions {
     if(a.start>0&&b.start>0&&Math.abs(a.start-b.start)>600000)continue;
     if(!a.eventId.isEmpty()&&!b.eventId.isEmpty()&&!a.eventId.equals(b.eventId))continue;
     boolean home=TeamIndex.overlap(a.home,a.left,b.home,b.left),away=TeamIndex.overlap(a.away,a.right,b.away,b.right);
+    if(!home)home=echoed(a.home,b.home);
+    if(!away)away=echoed(a.away,b.away);
     boolean learned=a.names().score(b.names(),false,true)>0;
     if(!home&&!away&&!learned)continue;
     if(!a.names().home.category.equals(b.names().home.category)||
        !a.names().away.category.equals(b.names().away.category))continue;
     boolean shorten=a.start>0&&b.start>0||!a.eventId.isEmpty()||!b.eventId.isEmpty();
-    if(!learned&&(!home&&!TeamNames.abbreviated(a.home,b.home,shorten)
-      ||!away&&!TeamNames.abbreviated(a.away,b.away,shorten)))continue;
+    if(!learned&&(!home&&!shortened(a.home,b.home,shorten)
+      ||!away&&!shortened(a.away,b.away,shorten)))continue;
     if(hit!=null){hit=null;break;}
     hit=a;
    }

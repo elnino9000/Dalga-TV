@@ -16,7 +16,10 @@ class FootballHD(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertIn('Ejemplo', rows[1])
         hinted = list(hd.regional([c],[dict(r,feed="A",quality="720p")],
-                      [dict(channel=c['id'],id="A",format="2160p")]))
+                      [dict(channel=c['id'],id="A",format="2160p",name="Main",alt_names=["Sport Extra"]),
+                       dict(channel=c['id'],id="B",name="Wrong Sport")]))
+        self.assertEqual(len(hinted), 3)
+        self.assertIn('Sport Extra',hinted[-1])
         self.assertIn('scan-height="2160"',hinted[0])
         for item in [dict(c, closed='2024'), dict(c, country='DE'), dict(c, is_nsfw=True)]:
             self.assertFalse(list(hd.regional([item], [r])))
