@@ -828,3 +828,4 @@
 /competitions/spain/segunda-division-rfef-group-4/
 /competitions/spain/segunda-division-rfef-group-5/
 /competitions/bolivia/primera-division-qualification-play-offs/
+/competitions/argentina/primera-b-metropolitana-promotion-playoff/
