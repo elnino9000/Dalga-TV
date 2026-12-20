@@ -674,13 +674,7 @@ public class Main extends LydiaScreen {
     if(state==Player.STATE_ENDED){nextMatchSource();return;}
     int wait=++waitGeneration;
     if(state==Player.STATE_BUFFERING){
-     if(ready&&!paused){
-      long now=SystemClock.elapsedRealtime();
-      if(balance.stall(now)&&automatic&&!matchQueue.isEmpty()){
-       int owner=playId;
-       timer.post(()->{if(owner==playId&&!stopped&&!paused)nextMatchSource();});return;
-      }
-     }
+     boolean repeated=ready&&!paused&&balance.stall(SystemClock.elapsedRealtime())&&automatic&&!matchQueue.isEmpty();
      int id=playId;
      timer.postDelayed(()->{
       if(id!=playId||wait!=waitGeneration||stopped||paused||engine.getPlaybackState()!=Player.STATE_BUFFERING)return;
@@ -688,7 +682,7 @@ public class Main extends LydiaScreen {
        liveRetry=true;engine.seekToDefaultPosition();engine.prepare();
        timer.postDelayed(()->{if(id==playId&&wait==waitGeneration&&!stopped&&!paused&&engine.getPlaybackState()==Player.STATE_BUFFERING)nextMatchSource();},16000);
       }else nextMatchSource();
-     },ready?10000:25000);
+     },repeated?3000:ready?10000:25000);
     }
    }
   };
@@ -1529,7 +1523,7 @@ public class Main extends LydiaScreen {
  }
  void scheduleHdCheck(){
   timer.removeCallbacks(hdTick);
-  if(!followingMatch())return;
+  if(selectedGame==null||stopped||!ready||paused||!foreground)return;
   firstPicture=SystemClock.elapsedRealtime();
   timer.postDelayed(hdTick,10000);
  }
@@ -1552,8 +1546,9 @@ public class Main extends LydiaScreen {
  }
  final Runnable hdTick=new Runnable(){
   public void run(){
-   if(!followingMatch())return;
+   if(selectedGame==null||stopped||!ready||paused||!foreground)return;
    recordQuality();
+   if(!followingMatch()){timer.postDelayed(this,30000);return;}
    considerUpgrade();
    if(!followingMatch())return;
    timer.postDelayed(this,30000);
@@ -1592,40 +1587,54 @@ public class Main extends LydiaScreen {
  String rollbackSource;
  // Do not stop a working stream merely because another host advertised UHD.
  // Two separate segment reads must agree, and callbacks belong to one playId.
- void checkUpgrade(String[] choice,int owner,String stream,int first){
+ static int sampleDecision(int required,int measured,byte[] previous,byte[] current,int retries){
+  if(!LiveGate.fullHd(required)||measured<required||current==null)return -1;
+  if(previous==null)return 0;
+  if(!Arrays.equals(previous,current))return 1;
+  return retries>0?0:-1;
+ }
+ void checkUpgrade(String[] choice,int owner,String stream,int first,byte[] prior,int retries){
   int required=Scout.height(choice[0]);
   String url=choice[1],route=selectedGame.routes.getOrDefault(url,"");
   String alternate=selectedGame.alternatePages.getOrDefault(url,"");
   samplePool.execute(()->{
    String media=stream;
-   int measured=0;
+   int measured=0;byte[] fingerprint=null;
    try{
     if(media.isEmpty()){
      if(Feeds.supported(url)){
       if(!alternate.isEmpty())try{media=Feeds.resolve(url,alternate,true);}catch(Exception ignored){}
-      if(media.isEmpty())media=Feeds.resolve(url,route,true);
+      if(media.isEmpty())try{media=Feeds.resolve(url,route,true);}catch(Exception ignored){}
+      if(media.isEmpty()&&Feeds.playerPage(route))media=Feeds.resolve(url,"",true);
      }else media=url;
     }
     Feeds.Sample s=Feeds.liveSample(media,VideoHeight::read);
-    if(s!=null)measured=VideoHeight.read(s.data);
+    if(s!=null){
+     measured=VideoHeight.read(s.data);
+     fingerprint=java.security.MessageDigest.getInstance("SHA-256").digest(s.data);
+    }
    }catch(Exception ignored){}
+   final byte[] digest=fingerprint;
    final String checked=media;
    final int size=measured;
    timer.post(()->{
     if(checkingUpgrade!=owner)return;
     if(!upgradeCurrent(owner,url,required)){checkingUpgrade=-1;return;}
-    if(size<required){
-     monitor.mark(url,size>0?"upgrade_lower_"+size:"upgrade_unverified");
+    int decision=sampleDecision(required,size,prior,digest,retries);
+    if(decision<0){
+     monitor.mark(url,size>=required?"upgrade_unchanged":size>0?"upgrade_lower_"+size:"upgrade_unverified");
      unstable.put(url,SystemClock.elapsedRealtime()+60000);
      checkingUpgrade=-1;
+     // A bad UHD link must not delay the next candidate until the next 30s tick.
+     timer.postDelayed(()->{if(owner==playId)considerUpgrade();},500);
      return;
     }
-    if(first==0){
+    if(decision==0){
      timer.postDelayed(()->{
       if(checkingUpgrade!=owner)return;
-      if(upgradeCurrent(owner,url,required))checkUpgrade(choice,owner,checked,size);
+      if(upgradeCurrent(owner,url,required))checkUpgrade(choice,owner,checked,size,digest,prior==null?retries:retries-1);
       else checkingUpgrade=-1;
-     },4500);
+     },prior==null?4500:6500);
      return;
     }
     checkingUpgrade=-1;
@@ -1651,7 +1660,7 @@ public class Main extends LydiaScreen {
   String[] choice=betterSource(selectedGame,height);
   if(choice==null)return;
   checkingUpgrade=playId;
-  checkUpgrade(choice,playId,"",0);
+  checkUpgrade(choice,playId,"",0,null,1);
  }
  void switchUpgrade(String[] choice){
   rollbackSource=playing;
@@ -1663,9 +1672,14 @@ public class Main extends LydiaScreen {
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
   rollbackSource=null;tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();triedUpgrades.clear();matchQueue.clear();
-  Set<String> seen=new HashSet<>();seen.add(options.get(name));
-  for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
-  playSource(name,playbackLink(game,options.get(name)));
+  String first=playbackLink(game,options.get(name));
+  Set<String> seen=new HashSet<>();seen.add(first);
+  for(Map.Entry<String,String> e:options.entrySet()){
+   if(!e.getKey().startsWith("▶")||e.getKey().startsWith("▶ Lig adayı")||!LiveGate.fullHd(Scout.height(e.getKey())))continue;
+   String route=playbackLink(game,e.getValue());
+   if(seen.add(route))matchQueue.add(new String[]{e.getKey(),route});
+  }
+  playSource(name,first);
  }
  void nextMatchSource(){
   if(stopped||waitingForNetwork)return;

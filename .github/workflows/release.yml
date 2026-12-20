@@ -62,8 +62,8 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$STORE" | base64 --decode > "$key"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$signer" sign --ks "$key" --ks-pass env:PASS --out out/Lydia-Live-8.4.apk out/unsigned.apk
-          "$signer" verify --print-certs out/Lydia-Live-8.4.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+          "$signer" sign --ks "$key" --ks-pass env:PASS --out out/Lydia-Live-8.5.apk out/unsigned.apk
+          "$signer" verify --print-certs out/Lydia-Live-8.5.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
           echo "signed=yes" >> "$GITHUB_OUTPUT"
       - name: GitHub Release
         if: steps.signing.outputs.signed == 'yes'
@@ -72,6 +72,6 @@ jobs:
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          tag=v8.4
+          tag=v8.5
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$REF"; fi
-          gh release create "$tag" out/Lydia-Live-8.4.apk --target "$GITHUB_SHA" --title "Lydia Live $tag" --notes "Android 8+ · Media3 · Canlı futbol ve uzaktan güncellenen kanal listesi"
+          gh release create "$tag" out/Lydia-Live-8.5.apk --target "$GITHUB_SHA" --title "Lydia Live $tag" --notes "Android 8+ · Media3 · Canlı futbol ve uzaktan güncellenen kanal listesi"

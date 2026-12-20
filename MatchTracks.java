@@ -12,29 +12,45 @@ final class MatchTracks {
   return choose(tracks,true);
  }
  static TrackSelectionOverride choose(Tracks tracks,boolean highest){
-  TrackSelectionOverride fallback=null;
-  Format bestFormat=null;
+  Format current=null,best=null;
+  Tracks.Group target=null;
+  int index=-1;
   for(Tracks.Group group:tracks.getGroups()){
    if(group.getType()!=C.TRACK_TYPE_VIDEO)continue;
-   int best=-1;boolean selectedHd=false;
-   for(int i=0;i<group.length;i++){
+   for(int i=0;i<group.length;i++)if(group.isTrackSelected(i)){
     Format f=group.getTrackFormat(i);
-    if(!group.isTrackSupported(i)||f.height<1080||f.height>4320||f.width<f.height)continue;
-    if(group.isTrackSelected(i))selectedHd=true;
-    if(best<0||better(f,group.getTrackFormat(best)))best=i;
-   }
-   if(best<0)continue;
-   if(group.isSelected()){
-    if(!highest&&selectedHd||group.isTrackSelected(best))return null;
-    return new TrackSelectionOverride(group.getMediaTrackGroup(),best);
-   }
-   // A separate codec group may be the only one with a supported HD track.
-   if(bestFormat==null||better(group.getTrackFormat(best),bestFormat)){
-    bestFormat=group.getTrackFormat(best);
-    fallback=new TrackSelectionOverride(group.getMediaTrackGroup(),best);
+    if((f.roleFlags&C.ROLE_FLAG_TRICK_PLAY)==0){
+     current=f;
+     if(!highest&&eligible(group,i))return null;
+    }
    }
   }
-  return fallback;
+  for(Tracks.Group group:tracks.getGroups()){
+   if(group.getType()!=C.TRACK_TYPE_VIDEO)continue;
+   for(int i=0;i<group.length;i++){
+    if(!eligible(group,i))continue;
+    Format f=group.getTrackFormat(i);
+    // Compare codec groups without silently changing the angle or language.
+    if(current!=null&&!group.isSelected()&&(current.roleFlags!=f.roleFlags||
+        !java.util.Objects.equals(current.language,f.language)||
+        !java.util.Objects.equals(current.label,f.label)))continue;
+    if(best==null||better(f,best)||(!better(best,f)&&group.isTrackSelected(i))){
+     best=f;target=group;index=i;
+    }
+   }
+  }
+  if(target==null||target.isTrackSelected(index)&&targetIsSingle(target))return null;
+  return new TrackSelectionOverride(target.getMediaTrackGroup(),index);
+ }
+ private static boolean targetIsSingle(Tracks.Group group){
+  int count=0;
+  for(int i=0;i<group.length;i++)if(group.isTrackSelected(i))count++;
+  return count==1;
+ }
+ private static boolean eligible(Tracks.Group group,int i){
+  Format f=group.getTrackFormat(i);
+  return group.isTrackSupported(i)&&LiveGate.fullHd(f.height)&&f.height<=4320&&f.width>=f.height&&
+    (f.roleFlags&C.ROLE_FLAG_TRICK_PLAY)==0;
  }
  static boolean better(Format a,Format b){
   if(a.height!=b.height)return a.height>b.height;
