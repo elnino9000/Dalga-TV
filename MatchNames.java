@@ -107,7 +107,7 @@ final class MatchNames {
    phonetic=sound(full);foreign=!latin(name.toLowerCase(Locale.ROOT)).equals(name.toLowerCase(Locale.ROOT));
    exact.add(full);exact.add(Feeds.norm(name));exact.add(TeamNames.key(name));
    for(String alias:aliases){
-    if(alias.length()<2||alias.length()>100||exact.size()>80)continue;
+    if(alias.length()<2||alias.length()>100)continue;
     exact.add(alias);exact.add(latin(alias));
    }
    exact.remove("");

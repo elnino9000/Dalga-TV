@@ -5,7 +5,7 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/9.6 (Android; Media3)";
+ static final String AGENT="LydiaLive/9.7 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
 
  private static String saved="";
@@ -54,7 +54,6 @@ final class NetworkPolicy {
  static List<String> leagues(List<String> bundled,String text){
   Set<String> paths=new LinkedHashSet<>(bundled);
   for(String line:text.split("\\r?\\n")){
-   if(paths.size()>=3000)break;
    if(validPath(line))paths.add(line);
   }
   return Collections.unmodifiableList(new ArrayList<>(paths));

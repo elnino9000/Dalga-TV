@@ -18,12 +18,12 @@ final class Scout {
  Scout(String text)throws Exception{
   JSONObject obj=new JSONObject(text);
   JSONObject live=obj.optJSONObject("fixtures");
-  if(live!=null)for(Iterator<String> it=live.keys();it.hasNext()&&fixtures.size()<12;){
+  if(live!=null)for(Iterator<String> it=live.keys();it.hasNext();){
    String feed=it.next();
    if(!feed.matches(RULE)||!feed.startsWith("https://raw.githubusercontent.com/"))continue;
    JSONArray names=live.optJSONArray(feed);if(names==null)continue;
    Set<String> domains=new HashSet<>();
-   for(int i=0;i<Math.min(60,names.length());i++){
+   for(int i=0;i<names.length();i++){
     String host=names.optString(i);
     if(host.matches("[a-z0-9.-]+[.][a-z]{2,}")&&!host.endsWith(".local"))domains.add(host);
    }
@@ -32,11 +32,14 @@ final class Scout {
   String url=obj.optString("scores");
   if(url.matches(RULE))scores=url;
   JSONArray g=obj.getJSONArray("guides"),c=obj.getJSONArray("catalogs");
-  for(int i=0;i<Math.min(24,g.length());i++){
-   JSONArray fields=g.getJSONArray(i);
+  for(int i=0;i<g.length();i++){
+   JSONArray fields=g.optJSONArray(i);
+   if(fields==null||fields.length()<3||!(fields.opt(0) instanceof String)||!(fields.opt(1) instanceof String)||!(fields.opt(2) instanceof String))continue;
    if(fields.getString(2).matches(RULE))guides.put(fields.getString(2),new String[]{fields.getString(0),fields.getString(1),fields.optString(3,"")});
   }
-  for(int i=0;i<Math.min(64,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
+  Set<String> unique=new LinkedHashSet<>();
+  for(int i=0;i<c.length();i++)if(c.optString(i,"").matches(RULE))unique.add(c.getString(i));
+  catalogs.addAll(unique);
   if(catalogs.isEmpty())throw new IllegalArgumentException();
  }
  static String dated(long now,int offset){

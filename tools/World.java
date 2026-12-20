@@ -17,8 +17,7 @@ public class World {
    }catch(Exception err){return "";}
   }));
  }
- // Rank before limiting. Rotate countries within each tier so a large guide
- // cannot crowd out a smaller one just because it was fetched first.
+ // Rotate countries within each tier and retain programmes until their end.
  static final java.util.regex.Pattern FOOTBALL=java.util.regex.Pattern.compile(
    "(?iu)football|futbol|fútbol|futebol|fußball|calcio|soccer|piłka nożna|футбол|كرة القدم|bundesliga|champions league|europa league|premier league|süper lig|liga portugal|serie [ab]|ligue [12]");
  static final java.util.regex.Pattern SPORT=java.util.regex.Pattern.compile(
@@ -30,7 +29,7 @@ public class World {
    JSONArray slot=slots.getJSONArray(i);
    long start=slot.getLong(0);
    String title=slot.getString(4),channel=slot.optString(5,"");
-   if(start<stamp-2700000L||start>stamp+1800000L||slot.getLong(1)<=stamp||title.length()>180||
+   if(start>stamp+1800000L||slot.getLong(1)<=stamp||
       !channel.matches("[a-zA-Z0-9._@+-]{3,120}")||!seen.add(slot.toString()))continue;
    String text=slot.getString(2)+" "+title;
    int tier=FOOTBALL.matcher(text).find()?0:SPORT.matcher(text).find()?1:2;
@@ -43,7 +42,6 @@ public class World {
     for(Iterator<Deque<JSONArray>> it=group.values().iterator();it.hasNext();){
      Deque<JSONArray> queue=it.next();
      window.put(queue.removeFirst());
-     if(window.length()==800)return window;
      if(queue.isEmpty())it.remove();
     }
    }
@@ -327,8 +325,8 @@ public class World {
   for(Feeds.Match game:matches)if(NetworkPolicy.validPath(game.path))discovered.add(game.path);
   for(String path:paths)if(NetworkPolicy.validPath(path))discovered.add(path);
   discovered.removeAll(leagues);
-  if(!discovered.isEmpty()&&leagues.size()<3000){
-   leagues.addAll(discovered.stream().limit(3000-leagues.size()).collect(java.util.stream.Collectors.toList()));
+  if(!discovered.isEmpty()){
+   leagues.addAll(discovered);
    Files.write(Paths.get("assets/leagues.txt"),leagues);
   }
   Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("air",window).put("matches",output).toString().getBytes("UTF-8"));

@@ -120,6 +120,19 @@ class FootballHD(unittest.TestCase):
                 streams.verify(rows)
             self.assertEqual(rows[0]['checked'][0]['height'],want)
 
+    def test_late_retry(self):
+        urls = [f'https://tv.example/{i}.m3u8' for i in range(75)]
+        rows = [dict(candidates=dict.fromkeys(urls,'Sports'))]
+        seen = set()
+        def sample(url):
+            if url in seen:
+                return (1080,50)
+            seen.add(url)
+            raise OSError()
+        with patch.object(streams,'profile',side_effect=sample):
+            streams.verify(rows)
+        self.assertEqual(len(rows[0]['checked']),75)
+
     def test_quality_queue(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [720,0,1080,2160,1440]]
         rows = [dict(candidates=dict.fromkeys(urls,'Channel'))]

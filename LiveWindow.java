@@ -22,7 +22,7 @@ final class LiveWindow {
     if(line.isEmpty()||line.startsWith("#"))continue;
     URI child=root.resolve(line);
     if(!pending||!root.getScheme().equals(child.getScheme())||!root.getAuthority().equals(child.getAuthority())||
-       child.getFragment()!=null||child.getQuery()!=null||!child.getPath().endsWith(".fmp4")||parts.size()>=60)return Collections.emptyList();
+       child.getFragment()!=null||child.getQuery()!=null||!child.getPath().endsWith(".fmp4"))return Collections.emptyList();
     parts.add(child.toString());pending=false;
    }
   }catch(IllegalArgumentException bad){return Collections.emptyList();}

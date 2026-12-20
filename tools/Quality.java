@@ -150,6 +150,38 @@ public class Quality {
    }
    return 0;
  }
+ // Enqueue a first attempt for every player before starting retries.
+ // A late retry must not erase a result that already arrived.
+ static Map<String,Integer> measure(List<String> queue,Map<String,Integer> ranks,ExecutorService pool,
+                                    Reader reader,long until)throws InterruptedException{
+  CompletionService<String> ready=new ExecutorCompletionService<>(pool);
+  Map<String,Integer> heights=new HashMap<>(),attempts=new HashMap<>();
+  Map<String,Integer> results=new ConcurrentHashMap<>();
+  java.util.function.Consumer<String> submit=key->ready.submit(()->{
+   try{results.merge(key,reader.height(key),Math::max);}
+   catch(InterruptedException stop){Thread.currentThread().interrupt();}
+   catch(Exception bad){results.putIfAbsent(key,0);}
+   return key;
+  });
+  try{
+   queue.forEach(submit);
+   int remaining=queue.size();
+   while(remaining>0){
+    Future<String> done=ready.poll(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
+    if(done==null)break;
+    remaining--;
+    String key;
+    try{key=done.get();}catch(ExecutionException bad){continue;}
+    int n=attempts.merge(key,1,Integer::sum),height=results.getOrDefault(key,0);
+    boolean hdHint=ranks.getOrDefault(key,0)<0;
+    if(System.nanoTime()<until&&(n==1&&(height==0||height<1080&&hdHint)||n==2&&height==0&&hdHint)){
+     submit.accept(key);remaining++;
+    }
+   }
+  }finally{pool.shutdownNow();}
+  heights.putAll(results);
+  return heights;
+ }
  public static void main(String[] args)throws Exception{
   Path file=Paths.get(args.length==0?"live.json":args[0]);
   JSONObject data=new JSONObject(Files.readString(file));
@@ -175,7 +207,6 @@ public class Quality {
    queues.add(new ArrayDeque<>(links));
   }
   ExecutorService pool=Executors.newFixedThreadPool(8,r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
-  Map<String,Future<Integer>> jobs=new LinkedHashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   for(boolean more=true;more;){
    more=false;
@@ -188,33 +219,15 @@ public class Quality {
   }
   List<String> queue=new ArrayList<>(routes.keySet());
   queue.sort(Comparator.comparingInt(k->ranks.getOrDefault(k,0)));
-  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(100);
-  for(String link:queue){
-   if(System.nanoTime()>=until)break;
-   String route=routes.get(link);
-   jobs.put(link,pool.submit(()->{
-    int height=inspect(link,route);
-    if((height==0||height<1080&&ranks.getOrDefault(link,0)<0)&&System.nanoTime()<until)
-     height=Math.max(height,inspect(link,route));
-    if(height==0&&ranks.getOrDefault(link,0)<0&&System.nanoTime()<until)
-     height=inspect(link,route);
-    return height;
-   }));
-  }
-  System.out.println("Player queue: "+queue.size()+" submitted "+jobs.size());
-  pool.shutdown();
-  pool.awaitTermination(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
-  pool.shutdownNow();
+  long seconds=Math.max(100,Math.min(200,queue.size()/2));
+  Map<String,Integer> results=measure(queue,ranks,pool,k->inspect(k,routes.get(k)),
+    System.nanoTime()+TimeUnit.SECONDS.toNanos(seconds));
+  System.out.println("Player queue: "+queue.size()+" completed "+results.size());
   Map<String,Integer> losses=new TreeMap<>();
-  for(Map.Entry<String,Future<Integer>> entry:jobs.entrySet()){
-   Future<Integer> f=entry.getValue();
-   if(!f.isDone()||f.isCancelled())losses.merge("timeout",1,Integer::sum);
-   else if(f.get()==0)losses.merge(stage.getOrDefault(entry.getKey(),"other"),1,Integer::sum);
-  }
   for(String url:queue){
-   Future<Integer> job=jobs.get(url);
-   String status=job==null?"budget":!job.isDone()||job.isCancelled()?"timeout":
-     job.get()>0?job.get()+"p":stage.getOrDefault(url,"unverified");
+   int height=results.getOrDefault(url,0);
+   String status=height>0?height+"p":!results.containsKey(url)?"timeout":stage.getOrDefault(url,"unverified");
+   if(height==0)losses.merge(status,1,Integer::sum);
    String key=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
      .digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8))).substring(0,12);
    System.out.println("Player source "+key+" "+status);
@@ -224,9 +237,7 @@ public class Quality {
   for(int i=0;i<matches.length();i++){
    JSONObject row=matches.getJSONObject(i),sizes=new JSONObject();
    for(String link:row.getJSONObject("routes").keySet()){
-    Future<Integer> job=jobs.get(link);
-    if(job==null||!job.isDone()||job.isCancelled())continue;
-    int h=job.get();
+    int h=results.getOrDefault(link,0);
     if(h>0){sizes.put(link,h);measured++;if(h>=1080)hd++;}
    }
    row.remove("videoHeights");row.remove("alternatePages");
@@ -235,7 +246,7 @@ public class Quality {
    for(String link:sizes.keySet())if(finalPages.containsKey(link))alternates.put(link,finalPages.get(link));
    if(alternates.length()>0)row.put("alternatePages",alternates);
   }
-  System.out.println("Video samples "+measured+" of "+jobs.size()+", 1080p+ "+hd);
+  System.out.println("Video samples "+measured+" of "+queue.size()+", 1080p+ "+hd);
   Files.writeString(file,data.toString());
  }
 }

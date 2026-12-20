@@ -3,6 +3,12 @@ import java.util.*;
 
 public class ProgrammeCheck {
  public static void main(String[] args){
+  long now=10000000;
+  org.json.JSONArray slots=new org.json.JSONArray();
+  for(int i=0;i<901;i++)slots.put(new org.json.JSONArray().put(now-5400000).put(now+60000)
+    .put("Sport "+i).put("Spain").put("Coast vs Harbour").put("sports"+i+".es"));
+  slots.put(new org.json.JSONArray().put(now-5400000).put(now).put("Ended").put("Spain").put("Coast vs Harbour").put("ended.es"));
+  if(World.prepare(slots,now).length()!=901)throw new AssertionError("active second-half programme dropped");
   Directory d=new Directory();
   for(String id:List.of("Sports2.tr@HD","Sports2.fr","Sports2.tr@West","Sports1.tr","Sports2+.tr","Sports2UHD.tr"))
    d.parse("#EXTINF:-1 tvg-id=\""+id+"\",Test\nhttps://test.example/"+id.replace('@','-')+".m3u8");

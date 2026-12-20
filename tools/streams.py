@@ -3,6 +3,7 @@ import concurrent.futures as futures
 import json
 import hashlib
 import re
+from collections import deque
 from pathlib import Path
 if __package__:
     from .tv import profile as measure_video
@@ -69,22 +70,19 @@ def verify(rows, hints=None, diagnostics=False):
             return None
     with futures.ThreadPoolExecutor(10) as pool:
         good = {url: result for url, result in zip(urls, pool.map(isolated, urls)) if result is not None}
-        # Retry unmeasured links too. Give each fixture a turn before
-        # spending the remaining retry budget on additional mirrors.
+        # Round-robin one retry for every unresolved or downgraded candidate.
         buckets = {}
         for u in urls:
             height = good.get(u, {}).get('height', 0)
             if not height or (height < 1080 and hints.get(u, 0) >= 1080):
                 owner = resolved.get(u, min(owners[u]))
-                buckets.setdefault(owner, []).append(u)
+                buckets.setdefault(owner, deque()).append(u)
         retry = []
-        while buckets and len(retry) < 40:
+        while buckets:
             for owner in list(buckets):
-                retry.append(buckets[owner].pop(0))
+                retry.append(buckets[owner].popleft())
                 if not buckets[owner]:
                     del buckets[owner]
-                if len(retry) == 40:
-                    break
         for url,result in zip(retry,pool.map(isolated,retry)):
             if result is not None and (url not in good or result.get('height',0)>good[url].get('height',0)):
                 good[url]=result

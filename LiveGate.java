@@ -113,6 +113,10 @@ final class LiveGate {
   result.values().removeIf(media->!allowed(game,media)||!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
+ // Retry pulses release attempted URLs. Keep their turn order so a
+ // failing first batch cannot monopolize all transport slots again.
+ final Map<String,Long> sampleTurns=new HashMap<>();
+ long sampleTurn;
  final Set<String> unavailable=new HashSet<>();
  final Set<String> sampling=new HashSet<>(),sampled=new HashSet<>();
  // Run cheap transport checks alongside the one hardware decoder.
@@ -144,9 +148,10 @@ final class LiveGate {
     }
    }
   }
-  next.sort(Comparator.<String>comparingInt(ranks::get).thenComparingInt(positions::get));
+  next.sort(Comparator.<String>comparingInt(ranks::get).thenComparingLong(u->sampleTurns.getOrDefault(u,0L)).thenComparingInt(positions::get));
   if(!next.isEmpty()&&ranks.get(next.get(0))<=0)next.removeIf(url->ranks.get(url)>0);
   if(next.size()>slots-sampling.size())next.subList(slots-sampling.size(),next.size()).clear();
+  for(String url:next)sampleTurns.put(url,++sampleTurn);
   sampled.addAll(next);sampling.addAll(next);attempted.addAll(next);
   return next;
  }
@@ -211,6 +216,7 @@ final class LiveGate {
   passed.entrySet().removeIf(e->!current.contains(e.getKey())||conflicts.contains(e.getKey())
     ||expired(e.getValue(),checked,elapsed,wall));
   targets.clear();owners.clear();unavailable.clear();sampling.clear();sampled.clear();attempted.clear();conflicts.clear();
+  sampleTurns.keySet().retainAll(current);
   attempted.addAll(passed.keySet());
  }
  static boolean expired(String media,Map<String,Long> checked,long elapsed,long wall){
@@ -218,6 +224,7 @@ final class LiveGate {
   return stamp==null||elapsed<stamp||elapsed-stamp>=EXPIRE_MS||NetworkPolicy.expired(media,wall);
  }
  void reset(){
+  sampleTurns.clear();sampleTurn=0;
   targets.clear();owners.clear();unavailable.clear();sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();
  }

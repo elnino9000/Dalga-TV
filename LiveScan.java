@@ -170,7 +170,7 @@ final class LiveScan {
    if(!more)break;
   }
   // Keep round-robin fairness between games at each quality level.
-  queue.sort(Comparator.comparingInt(order::get));
+  queue.sort(Comparator.<String>comparingInt(order::get).thenComparingLong(k->last.getOrDefault(k,0L)));
   for(String key:queue){
    pending.put(key,routes.getOrDefault(key,""));
    last.put(key,++turn);

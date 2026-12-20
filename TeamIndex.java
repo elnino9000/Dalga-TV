@@ -14,7 +14,7 @@ final class TeamIndex {
  }
  static void include(JSONArray values,Set<String> out){
   if(values==null)return;
-  for(int i=0;i<Math.min(32,values.length());i++){
+  for(int i=0;i<values.length();i++){
    String value=values.optString(i,"");
    if(value.length()>100)continue;
    String key=Feeds.norm(value);

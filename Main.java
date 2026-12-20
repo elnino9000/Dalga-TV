@@ -1965,7 +1965,11 @@ public class Main extends LydiaScreen {
  List<String[]> personal=new ArrayList<>();
  final java.util.concurrent.ExecutorService pool=java.util.concurrent.Executors.newFixedThreadPool(6);
  String result(java.util.concurrent.Future<String> f){
-  try{return f.get(12,java.util.concurrent.TimeUnit.SECONDS);}catch(Exception e){return "";}
+  // The fetch itself has connect/read timeouts. Waiting in the worker
+  // queue must not consume the time available to read a later guide.
+  try{return f.get();}
+  catch(InterruptedException stop){Thread.currentThread().interrupt();return "";}
+  catch(java.util.concurrent.ExecutionException|java.util.concurrent.CancellationException failed){return "";}
  }
  java.util.concurrent.Future<String> read(String u){
   int owner=seq;
@@ -2246,21 +2250,19 @@ public class Main extends LydiaScreen {
     for(Feeds.Match game:fixtures){
      if(game.web.isEmpty()&&game.event.isEmpty()||!LiveGate.eligible(game,System.currentTimeMillis()))continue;
      Map<String,String> links=direct(game);
-     if(links.isEmpty()||Scout.height(links.keySet().iterator().next())<4320){
-      for(String link:game.web.values()){
-       String media=resolved.get(link);
-       if(media==null||(!stopped&&link.equals(playing))||resolving.contains(link))continue;
-       // Give temporary failures a new player URL, including a low rendition
-       // which may have been replaced during a live broadcast.
-       if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||round%4==0&&!gate.passed.containsKey(media)
-          &&!gate.sampling.contains(media)&&(probe==null||!media.equals(probe.link))){
-        resolved.remove(link);invalidateMatch(game);
-        gate.sampled.remove(media);gate.attempted.remove(media);heights.remove(media);
-       }
+     for(String link:game.web.values()){
+      String media=resolved.get(link);
+      if(media==null||(!stopped&&link.equals(playing))||resolving.contains(link))continue;
+      // Give temporary failures a new player URL, including a low rendition
+      // which may have been replaced during a live broadcast.
+      if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||round%4==0&&!gate.passed.containsKey(media)
+         &&!gate.sampling.contains(media)&&(probe==null||!media.equals(probe.link))){
+       resolved.remove(link);invalidateMatch(game);
+       gate.sampled.remove(media);gate.attempted.remove(media);heights.remove(media);
       }
      }
      if(game.event.isEmpty()||!eventResults.containsKey(game.eventId))continue;
-     if(!links.isEmpty()&&(round%4!=0||Scout.height(links.keySet().iterator().next())>=4320))continue;
+     if(!links.isEmpty()&&round%4!=0)continue;
      requestedEvents.remove(game.eventId);eventResults.remove(game.eventId);
      requestEvents(Collections.singletonList(game),ticket);
     }
@@ -2466,6 +2468,8 @@ public class Main extends LydiaScreen {
     if(snapshot!=null&&snapshot.air!=null)for(int i=0;i<copy.size();i++){
      Feeds.Match target=targets.get(i);
      boolean changed=false;
+     for(Map.Entry<String,String> station:copy.get(i).stations.entrySet())
+      if(target.stations.putIfAbsent(station.getKey(),station.getValue())==null)changed=true;
      for(Map.Entry<String,Long> slot:copy.get(i).airIds.entrySet()){
       if(slot.getValue()>System.currentTimeMillis()&&slot.getValue()>target.airIds.getOrDefault(slot.getKey(),0L)){
        target.airIds.put(slot.getKey(),slot.getValue());changed=true;

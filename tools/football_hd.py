@@ -31,15 +31,13 @@ def replacements(playlist, records):
     for label, channel, url in re.findall(r'^(#EXTINF:-1 tvg-id="([^"]+)"(?: scan-height="[0-9]+")?,[^\n]+)\n(https://[^\n]+)', playlist, re.M):
         allowed[channel, urlsplit(url).hostname] = label
         seen.add(url)
-    counts = {}
     for row in records:
         url = row.get('url')
         if not stable(url) or url in seen or row.get('referrer') or row.get('user_agent'):
             continue
         key = row.get('channel'), urlsplit(url).hostname
-        if key not in allowed or counts.get(key, 0) >= 3:
+        if key not in allowed:
             continue
-        counts[key] = counts.get(key, 0) + 1
         seen.add(url)
         yield allowed[key] + '\n' + url + '\n'
 
@@ -101,8 +99,8 @@ def regional(channels, records, feeds=()):
         if not heights and not set(c.get('categories') or []) & {'general','sports','public'}:
             continue
         hint = f' scan-height="{max(heights)}"' if heights else ''
-        names = [c.get('name'), *(c.get('alt_names') or [])[:8]]
-        for alias in [edition.get('name'), *(edition.get('alt_names') or [])[:8]]:
+        names = [c.get('name'), *(c.get('alt_names') or [])]
+        for alias in [edition.get('name'), *(edition.get('alt_names') or [])]:
             if isinstance(alias, str) and re.search(r'\w{4}', alias) and not re.fullmatch(
                     r'main|default|east|west|north|south|international|national|local|backup|world|feed.*|[0-9]+[pi]?', alias, re.I):
                 names.append(alias)

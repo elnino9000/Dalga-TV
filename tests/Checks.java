@@ -862,6 +862,42 @@ class Checks {
   check(!learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
   testRow.videoHeights.put(firstLink,1080);
   check(learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
+  {
+   org.json.JSONObject config=new org.json.JSONObject(),feeds=new org.json.JSONObject();
+   org.json.JSONArray guideSet=new org.json.JSONArray(),lists=new org.json.JSONArray(),domains=new org.json.JSONArray();
+   for(int i=0;i<100;i++){
+    String u="https://raw.githubusercontent.com/org/project/main/"+i+".m3u";
+    lists.put(u);guideSet.put(new org.json.JSONArray().put("es").put("Spain").put(u));
+    domains.put("video"+i+".example");feeds.put(u,domains);
+   }
+   Scout expanded=new Scout(config.put("guides",guideSet).put("fixtures",feeds).put("catalogs",lists).toString());
+   check(expanded.fixtures.size()==100&&expanded.catalogs.size()==100&&expanded.guides.size()==100);
+   check(expanded.fixtures.values().iterator().next().size()==100);
+   StringBuilder paths97=new StringBuilder();
+   for(int i=0;i<3100;i++)paths97.append("/competitions/spain/comp-").append(i).append("/\n");
+   check(NetworkPolicy.leagues(List.of(),paths97.toString()).size()==3100);
+   Set<String> variants97=new LinkedHashSet<>();
+   TeamIndex.include(domains,variants97);
+   check(variants97.size()==100&&new MatchNames.Side("Test",variants97).exact.contains("video99example"));
+   LiveGate busy=new LiveGate();
+   List<Map<String,String>> rows97=new ArrayList<>();
+   Set<String> reached=new HashSet<>();
+   for(int i=0;i<101;i++)rows97.add(Map.of("1080p","https://media.example/"+i+".m3u8"));
+   for(int round=0;round<21;round++){
+    List<String> next97=busy.samples(rows97,Map.of(),5);
+    for(String u:next97){reached.add(u);busy.sampled(u,0);}
+    busy.retryFailures("");busy.sampled.clear();
+   }
+   check(reached.size()==101);
+   LiveScan rotation=new LiveScan();
+   List<Feeds.Match> live97=new ArrayList<>();
+   for(int i=0;i<101;i++){
+    Feeds.Match g=qualityGame.copy();g.web.clear();g.web.put("1080p",firstLink.replace("lid=1","lid="+i));live97.add(g);
+   }
+   reached.clear();
+   for(int round=0;round<17;round++)reached.addAll(rotation.batch(live97,empty,empty,6,100000L).keySet());
+   check(reached.size()==101);
+  }
   NamesCheck.run();
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
