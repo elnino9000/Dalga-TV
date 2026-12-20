@@ -41,7 +41,9 @@ public class TvFixturesTest {
    assertEquals(12,a.fixtures.size());assertTrue(a.shown.isEmpty());verify(a);
   }
  }
- @Test public void explicitFilterAndLateTvFormat(){
+ @Test public void initiallyLowRenditionCanUpgrade(){lateFormat(720);}
+ @Test public void explicitFilterAndLateTvFormat(){lateFormat(0);}
+ void lateFormat(int initial){
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
    Main a=activity.setup().get();a.stopScores();a.quiet();
    a.prefs.edit().putBoolean("onlyStreams",true).apply();
@@ -49,6 +51,10 @@ public class TvFixturesTest {
    assertTrue(a.shown.isEmpty());assertTrue(a.emptyMatches.getText().toString().contains("12 canlı maç"));
    String url="https://test.example/tv.m3u8";
    a.candidates(a.fixtures.get(1)).put("HD",url);
+   if(initial>0){
+    a.gate.sampled(url,initial,1080);a.heights.put(url,initial);
+    assertEquals(url,a.gate.next(java.util.Collections.singletonList(a.candidates(a.fixtures.get(1))),a.heights));
+   }
    Main.Probe probe=a.new Probe(url);
    a.probe=probe;probe.stream=url;
    java.util.concurrent.atomic.AtomicBoolean late=new java.util.concurrent.atomic.AtomicBoolean();
@@ -58,12 +64,12 @@ public class TvFixturesTest {
       switch(method.getName()){
        case "getVideoSize":return androidx.media3.common.VideoSize.UNKNOWN;
        case "isCurrentMediaItemLive":case "isCurrentMediaItemDynamic":return true;
-       case "getVideoFormat":return late.get()?new androidx.media3.common.Format.Builder().setHeight(1080).build():null;
+       case "getVideoFormat":return late.get()?new androidx.media3.common.Format.Builder().setHeight(1080).build():initial==0?null:new androidx.media3.common.Format.Builder().setHeight(initial).build();
        case "removeListener":case "release":return null;
        default:throw new AssertionError(method.getName());
       }
      });
-   probe.onRenderedFirstFrame();assertSame(probe,a.probe);assertTrue(a.gate.passed.isEmpty());
+   probe.onRenderedFirstFrame();assertSame(probe,a.probe);assertTrue(a.direct(a.fixtures.get(1)).isEmpty());
    late.set(true);probe.onEvents(probe.check,null);
    a.refreshList();layout(a);
    assertNull(a.probe);assertEquals(1,a.shown.size());assertEquals("1",a.shown.get(0)[3]);

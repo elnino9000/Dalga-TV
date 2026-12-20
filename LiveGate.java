@@ -110,7 +110,7 @@ final class LiveGate {
  LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
   if(!eligible(game,now))return new LinkedHashMap<>();
   LinkedHashMap<String,String> result=visible(candidates);
-  result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
+  result.values().removeIf(media->!allowed(game,media)||!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
  final Set<String> unavailable=new HashSet<>();
@@ -150,16 +150,51 @@ final class LiveGate {
   sampled.addAll(next);sampling.addAll(next);attempted.addAll(next);
   return next;
  }
- void sampled(String url,int height){
+ final Map<String,Integer> targets=new HashMap<>();
+ void sampled(String url,int height){sampled(url,height,0);}
+ void sampled(String url,int height,int target){
+  sampled.add(url);
+  attempted.add(url);
+  if(target>=1080)targets.put(url,target);
   sampling.remove(url);
   if(height<0){unavailable.add(url);passed.remove(url);}
-  else if(height==0)attempted.remove(url);
-  else finish(url,url,true,true);
+  else{
+   if(height>0)finish(url,url,true,true);
+   if(!fullHd(height)||target>height)attempted.remove(url);
+  }
  }
  final Map<String,String> passed=new HashMap<>();
  final Set<String> conflicts=new HashSet<>();
+ final Map<String,Feeds.Match> owners=new HashMap<>();
+ boolean allowed(Feeds.Match game,String url){
+  return !conflicts.contains(url)&&owners.getOrDefault(url,game)==game;
+ }
+ // Prefer a player whose event identifier matches its fixture. A station
+ // listing alone cannot decide between two simultaneous matches.
+ void attribute(List<Feeds.Match> games,Map<Feeds.Match,? extends Map<String,String>> rows,Map<String,String> resolved){
+  if(conflicts.isEmpty())return;
+  Map<String,Integer> strengths=new HashMap<>();
+  for(Feeds.Match game:games){
+   Map<String,String> row=rows.get(game);
+   if(row==null)continue;
+   Set<String> exact=new HashSet<>();
+   if(!game.eventId.isEmpty())for(String route:game.web.values()){
+    String media=resolved.get(route);
+    if(media!=null&&conflicts.contains(media)&&Arrays.asList(route.split("[?&]")).contains("eid="+game.eventId))exact.add(media);
+   }
+   for(String url:new HashSet<>(row.values())){
+    if(!conflicts.contains(url))continue;
+    int strength=exact.contains(url)?2:game.checked.containsValue(url)&&(!game.event.isEmpty()||!game.url.isEmpty())?1:0;
+    if(strength==0)continue;
+    int best=strengths.getOrDefault(url,0);
+    if(strength>best){strengths.put(url,strength);owners.put(url,game);}
+    else if(strength==best)owners.remove(url);
+   }
+  }
+  conflicts.removeAll(owners.keySet());
+ }
  void index(List<? extends Map<String,String>> rows){
-  conflicts.clear();
+  owners.clear();conflicts.clear();
   Set<String> seen=new HashSet<>();
   for(Map<String,String> row:rows)
    for(String url:new HashSet<>(row.values()))if(!seen.add(url))conflicts.add(url);
@@ -175,7 +210,7 @@ final class LiveGate {
  void renew(Set<String> current,Map<String,Long> checked,long elapsed,long wall){
   passed.entrySet().removeIf(e->!current.contains(e.getKey())||conflicts.contains(e.getKey())
     ||expired(e.getValue(),checked,elapsed,wall));
-  unavailable.clear();sampling.clear();sampled.clear();attempted.clear();conflicts.clear();
+  targets.clear();owners.clear();unavailable.clear();sampling.clear();sampled.clear();attempted.clear();conflicts.clear();
   attempted.addAll(passed.keySet());
  }
  static boolean expired(String media,Map<String,Long> checked,long elapsed,long wall){
@@ -183,7 +218,7 @@ final class LiveGate {
   return stamp==null||elapsed<stamp||elapsed-stamp>=EXPIRE_MS||NetworkPolicy.expired(media,wall);
  }
  void reset(){
-  unavailable.clear();sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
+  targets.clear();owners.clear();unavailable.clear();sampling.clear();sampled.clear();attempted.clear();passed.clear();conflicts.clear();
   if(lastAttempt.size()>2000)lastAttempt.clear();
  }
  void retryFailures(String inFlight){
@@ -212,8 +247,9 @@ final class LiveGate {
    boolean defer=waitingHigher(row,heights);
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
-    if(conflicts.contains(url)||attempted.contains(url))continue;
-    int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),Scout.hint(entry.getKey())));
+    if(conflicts.contains(url)||attempted.contains(url)||unavailable.contains(url)||sampling.contains(url))continue;
+    int hint=Math.max(targets.getOrDefault(url,0),Scout.hint(entry.getKey()));
+    int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),hint));
     if(r>0&&defer)continue;
     long age=lastAttempt.getOrDefault(url,0L);
     if(r<rank||r==rank&&age<oldest){oldest=age;best=url;rank=r;}

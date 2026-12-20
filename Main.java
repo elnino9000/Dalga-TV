@@ -125,7 +125,7 @@ public class Main extends LydiaScreen {
   if(browsing&&SystemClock.elapsedRealtime()-started<18000)return true;
   if(browsing&&(dirty.contains(game)||matching))return true;
   for(String url:candidates(game).values())
-   if(!gate.conflicts.contains(url)&&(gate.sampling.contains(url)||probe!=null&&url.equals(probe.link)||
+   if(gate.allowed(game,url)&&(gate.sampling.contains(url)||probe!=null&&url.equals(probe.link)||
       browsing&&!gate.attempted.contains(url)))return true;
   for(String url:game.web.values())if(resolving.contains(url)||browsing&&Feeds.supported(url)&&!resolved.containsKey(url))return true;
   return false;
@@ -797,7 +797,7 @@ public class Main extends LydiaScreen {
   if(Feeds.supported(playing)){
    String link=playing;
    String cached=resolved.get(link);
-   if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
+   if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&gate.allowed(selectedGame,cached)&&
       LiveGate.fullHd(heights.getOrDefault(cached,0))&&(!preferHd()||heights.get(cached)>=Scout.height(label))&&verifiedAt.containsKey(cached)&&
       android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<90000){
     reused=true;prepareStream(cached,token);return;
@@ -1080,6 +1080,7 @@ public class Main extends LydiaScreen {
  final Map<String,Integer> heights=new HashMap<>(),frameRates=new HashMap<>(),bitrates=new HashMap<>();
  void resolveCandidate(String link,String route){
   if(!resolving.add(link))return;
+  monitor.mark(link,"resolve_start");
   int ticket=seq;
   String alternate="";
   boolean hd=false;
@@ -1109,6 +1110,7 @@ public class Main extends LydiaScreen {
    int size=sample==null?0:VideoHeight.read(sample.data);
    final int height=size;
    final int estimate=sample==null?0:sample.kbps;
+   final int target=sample==null?0:sample.decoderTarget;
    timer.post(()->{
     if(ticket!=seq||isDestroyed())return;
     resolving.remove(link);
@@ -1117,12 +1119,18 @@ public class Main extends LydiaScreen {
     resolved.put(link,stream);
     // A resolved address without a measurable sample still needs a direct
     // HLS check before the hardware decoder gets the last word.
-    if(height>0)gate.sampled.add(stream);
+    if(!stream.isEmpty())monitor.mark(stream,"resolved_from_"+monitor.id(link));
     // A segment can start between keyframes. Leave unknown sizes for the
     // Media3 first-frame check instead of completing an unmeasured probe.
+    if(height==0&&target>=1080&&!stream.isEmpty()&&(probe==null||!stream.equals(probe.link))){
+     gate.sampled(stream,0,target);
+     monitor.mark(stream,"decoder_pending_"+target);
+    }
     if(height>0){
      if(estimate>0)bitrates.put(stream,estimate);
-     scan.measured(link,height);heights.put(stream,height);gate.attempted.add(stream);gate.finish(stream,stream,true,true);
+     scan.measured(link,height);heights.put(stream,height);
+     if(probe==null||!stream.equals(probe.link))gate.sampled(stream,height,target);
+     if(!LiveGate.fullHd(height)||target>height)monitor.mark(stream,"decoder_pending_"+target);
     }
     for(Feeds.Match game:fixtures)if(game.web.containsValue(link)){
      invalidateMatch(game);
@@ -1156,22 +1164,24 @@ public class Main extends LydiaScreen {
  void sampleDirect(String url,int owner){
   samplePool.execute(()->{
    if(owner!=seq)return;
-   int value=0;
+   int value=0,peak=0;
    try{
     Feeds.Sample sample=Feeds.liveSample(url,VideoHeight::read);
 
     if(sample!=null){
-     value=VideoHeight.read(sample.data);
+     value=VideoHeight.read(sample.data);peak=sample.decoderTarget;
 
     }
    }catch(Feeds.Denied denied){value=-1;}catch(Exception ignored){}
-   int height=value;
+   int height=value,target=peak;
    timer.post(()->{
     if(owner!=seq||isDestroyed())return;
     monitor.mark(url,height<0?"denied":height==0?"sample_failed":"sample_"+height+"p");
-    gate.sampled(url,height);
+    gate.sampled(url,height,target);
+    if(height>=0&&(!LiveGate.fullHd(height)||target>height))monitor.mark(url,"decoder_pending_"+target);
     if(height>0)heights.put(url,height);
     if(height>0)verifiedAt.put(url,SystemClock.elapsedRealtime());
+    if(LiveGate.fullHd(height))retryCounts.remove(url);
     debounce();
    });
   });
@@ -1180,7 +1190,7 @@ public class Main extends LydiaScreen {
  Probe probe;
  void resetProbe(){resetProbe(false);}
  void resetProbe(boolean renew){
-  ranking=false;matching=false;dirty.clear();
+  ranking=false;matching=false;dirty.clear();retryCounts.clear();
   if(renew){
    long now=System.currentTimeMillis();
    Set<String> activeUrls=new HashSet<>();
@@ -1205,9 +1215,11 @@ public class Main extends LydiaScreen {
  // A successful check stays visible during revalidation, but never indefinitely.
  void maintainChecks(){
   long elapsed=SystemClock.elapsedRealtime(),now=System.currentTimeMillis();
+  retryCounts.keySet().removeIf(url->!gate.attempted.contains(url)&&!gate.sampled.contains(url));
   for(String url:new ArrayList<>(gate.passed.keySet())){
    String media=gate.passed.get(url);
    if(LiveGate.expired(media,verifiedAt,elapsed,now)){
+    monitor.mark(url,"expired_recheck");gate.targets.remove(url);
     gate.passed.remove(url);gate.attempted.remove(url);gate.sampled.remove(url);
     resolved.values().removeIf(media::equals);heights.remove(media);verifiedAt.remove(media);
    }else if(elapsed-verifiedAt.get(media)>=LiveGate.RECHECK_MS&&!gate.sampling.contains(url)
@@ -1245,6 +1257,9 @@ public class Main extends LydiaScreen {
   rows.addAll(0,recent);
   updateCandidates();
   gate.index(rows);
+  gate.attribute(fixtures,cachedStreams,resolved);
+  for(String url:gate.conflicts)monitor.mark(url,"ambiguous_fixture");
+  for(String url:gate.owners.keySet())monitor.mark(url,"unique_event");
   rankCandidates();
   if(!browsing){
    // One lightweight transport check, no second decoder during playback.
@@ -1258,6 +1273,7 @@ public class Main extends LydiaScreen {
   if(probe!=null)return;
   String link=gate.next(rows,heights);
   if(link==null)return;
+  monitor.mark(link,"decoder_start");
   probe=new Probe(link);probe.open(link);
  }
  boolean ranking;
@@ -1302,6 +1318,24 @@ public class Main extends LydiaScreen {
    }
   });
  }
+ final Map<String,Integer> retryCounts=new HashMap<>();
+ void retryProbe(String url,int owner){
+  int count=retryCounts.merge(url,1,Integer::sum);
+  if(count>2)return; // later attempts use the normal maintenance interval
+  monitor.mark(url,"retry_scheduled_"+count);
+  timer.postDelayed(()->{
+   if(owner!=seq||!sports||!foreground||!browsing||isDestroyed()||
+      !Integer.valueOf(count).equals(retryCounts.get(url))||gate.passed.containsKey(url)||
+      gate.sampling.contains(url)||gate.unavailable.contains(url)||gate.conflicts.contains(url)||
+      probe!=null&&url.equals(probe.link))return;
+   for(Feeds.Match game:fixtures){
+    Map<String,String> row=cachedStreams.get(game);
+    if(row==null||!row.containsValue(url)||!gate.allowed(game,url)||!game.live(System.currentTimeMillis()))continue;
+    gate.attempted.remove(url);gate.sampled.remove(url);heights.remove(url);
+    monitor.mark(url,"retry_start_"+count);debounce();break;
+   }
+  },count==1?5000:15000);
+ }
  class Probe implements Player.Listener{
   final String link;
   final int ticket=seq;
@@ -1309,7 +1343,12 @@ public class Main extends LydiaScreen {
   ExoPlayer check;
   Surface surface;
   android.graphics.SurfaceTexture texture;
-  final Runnable timeout=()->finish(false);
+  final Runnable timeout=this::timedOut;
+  void timedOut(){monitor.mark(link,"decoder_timeout");finish(false);}
+  boolean waitingForUpgrade,rendered;
+  final Runnable settle=()->{
+   if(probe==this&&check!=null&&rendered&&check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic()&&videoHeight()>0)finish(true);
+  };
   Probe(String link){this.link=link;}
   void open(String media){
    if(probe!=this||ticket!=seq)return;
@@ -1332,19 +1371,34 @@ public class Main extends LydiaScreen {
    }catch(RuntimeException failure){finish(false);}
   }
   // TV codecs can report size or a live timeline after the first rendered frame.
-  boolean rendered;
+  public void onTracksChanged(androidx.media3.common.Tracks tracks){
+   if(probe!=this||ticket!=seq||check==null)return;
+   androidx.media3.common.TrackSelectionOverride top=MatchTracks.highest(tracks);
+   if(top==null)return;
+   androidx.media3.common.TrackSelectionParameters params=check.getTrackSelectionParameters();
+   if(!top.equals(params.overrides.get(top.mediaTrackGroup)))
+    check.setTrackSelectionParameters(params.buildUpon().setOverrideForType(top).build());
+  }
   public void onRenderedFirstFrame(){rendered=true;confirmFrame();}
   public void onEvents(Player player,Player.Events events){if(rendered)confirmFrame();}
   void confirmFrame(){
    if(probe!=this||ticket!=seq||check==null)return;
-   if(check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic()&&videoHeight()>0)finish(true);
+   if(!check.isCurrentMediaItemLive()||!check.isCurrentMediaItemDynamic()||videoHeight()<=0)return;
+   if(videoHeight()>=Math.max(1080,gate.targets.getOrDefault(link,0)))finish(true);
+   else if(!waitingForUpgrade){
+    waitingForUpgrade=true;timer.postDelayed(settle,2600);
+   }
   }
   int videoHeight(){
    int height=check.getVideoSize().height;
    androidx.media3.common.Format format=check.getVideoFormat();
    return height>0||format==null?height:format.height;
   }
-  public void onPlayerError(PlaybackException error){finish(false);}
+  public void onPlayerError(PlaybackException error){
+   if(probe!=this||ticket!=seq)return;
+   monitor.mark(link,"decoder_error_"+error.errorCode);
+   finish(false);
+  }
   void finish(boolean frame){
    if(probe!=this||ticket!=seq)return;
    if(frame&&check!=null){
@@ -1358,14 +1412,18 @@ public class Main extends LydiaScreen {
      for(Map.Entry<String,String> route:resolved.entrySet())if(link.equals(route.getValue()))scan.measured(route.getKey(),max);
     }
    }
-   monitor.mark(link,frame?"probe_frame_"+videoHeight():"probe_failed");
+   monitor.mark(link,frame?(LiveGate.fullHd(videoHeight())?"probe_frame_":"below_minimum_")+videoHeight()+"p":"probe_failed");
+   gate.targets.remove(link);
    if(frame&&LiveGate.fullHd(videoHeight())){
+    retryCounts.remove(link);
     for(Feeds.Match game:matchLinks.failures.keySet())matchLinks.recovered(game,playbackLink(game,link),link);
    }
    if(!frame&&!gate.conflicts.contains(link)&&!gate.unavailable.contains(link)){
+    // Retry transient decoder failures after the first pass.
+    retryProbe(link,ticket);
     for(Feeds.Match game:fixtures){
      Map<String,String> row=cachedStreams.get(game);
-     if(row!=null&&row.containsValue(link))matchLinks.rejected(game,playbackLink(game,link),link);
+     if(row!=null&&row.containsValue(link)&&gate.allowed(game,link))matchLinks.rejected(game,playbackLink(game,link),link);
     }
    }
    gate.finish(link,stream,check!=null&&check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic(),frame);
@@ -1374,7 +1432,7 @@ public class Main extends LydiaScreen {
    timer.post(()->{if(ticket==seq&&foreground)refresh();});
   }
   void close(){
-   probe=null;timer.removeCallbacks(timeout);
+   probe=null;timer.removeCallbacks(timeout);timer.removeCallbacks(settle);
 
    if(check!=null){check.removeListener(this);check.release();}
    if(surface!=null)surface.release();
@@ -1395,7 +1453,7 @@ public class Main extends LydiaScreen {
   });
   safe.keySet().removeIf(label->!LiveGate.fullHd(Scout.height(label)));
   safe.values().removeIf(u->{
-   boolean conflict=gate.conflicts.contains(u)||gate.conflicts.contains(resolved.get(u));
+   boolean conflict=!gate.allowed(m,u)||!gate.allowed(m,resolved.get(u));
    if(conflict)monitor.mark(u,"conflict");
    return conflict;
   });
@@ -1478,7 +1536,7 @@ public class Main extends LydiaScreen {
   if(gate.passed.isEmpty())return false;
   for(String url:candidates(m).values()){
    String media=gate.passed.get(url);
-   if(media!=null&&!gate.conflicts.contains(url)&&LiveGate.fullHd(heights.getOrDefault(media,0)))
+   if(media!=null&&gate.allowed(m,url)&&LiveGate.fullHd(heights.getOrDefault(media,0)))
     return LiveGate.eligible(m,System.currentTimeMillis());
   }
   return false;
@@ -1729,7 +1787,7 @@ public class Main extends LydiaScreen {
      return;
     }
     checkingUpgrade=-1;
-    if(gate.conflicts.contains(checked)||NetworkPolicy.expired(checked,System.currentTimeMillis()))return;
+    if(!gate.allowed(selectedGame,checked)||NetworkPolicy.expired(checked,System.currentTimeMillis()))return;
     if(Feeds.supported(url))resolved.put(url,checked);
     verifiedAt.put(checked,SystemClock.elapsedRealtime());heights.put(checked,Math.min(first,size));
     gate.finish(checked,checked,true,true);

@@ -30,6 +30,25 @@ public class StreamRefreshTest {
    a.quiet();
   }
  }
+ @Test public void transientFailureCanRecoverWithoutRestart(){
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.stopScores();a.quiet();
+   a.applyScores(ScoreTest.sample(0,0,30));
+   Feeds.Match game=a.fixtures.get(0);
+   String url="https://test.example/transient.m3u8";
+   a.candidates(game).put("Full HD",url);a.dirty.clear();
+   a.gate.attempted.add(url);a.gate.sampled.add(url);
+   a.browsing=true;a.foreground=true;
+   a.retryProbe(url,a.seq);
+   org.robolectric.shadows.ShadowLooper loop=org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper());
+   loop.idleFor(5,java.util.concurrent.TimeUnit.SECONDS);
+   assertFalse(a.gate.attempted.contains(url));
+   assertFalse(a.gate.sampled.contains(url));
+   a.gate.sampled(url,1080);a.heights.put(url,1080);
+   a.refreshList();assertEquals(1,a.shown.size());
+   a.quiet();
+  }
+ }
  @Test public void refreshRetainsOnlyRecentLiveStreams(){
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
    Main a=activity.setup().get();a.stopScores();a.quiet();

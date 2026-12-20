@@ -28,8 +28,8 @@ final class MatchLinks {
  boolean current(Feeds.Match game){
   return host.sports&&host.fixtures.contains(game)&&game.live(System.currentTimeMillis());
  }
- boolean blocked(String route,String media){
-  return host.gate.conflicts.contains(route)||host.gate.conflicts.contains(media)
+ boolean blocked(Feeds.Match game,String route,String media){
+  return !host.gate.allowed(game,route)||!host.gate.allowed(game,media)
       ||host.gate.unavailable.contains(route)||host.gate.unavailable.contains(media)
       ||"ambiguous".equals(host.shared.audit.get(route))||"ambiguous".equals(host.shared.audit.get(media));
  }
@@ -55,7 +55,7 @@ final class MatchLinks {
   if(row!=null)row.entrySet().removeIf(e->e.getKey().equals(route)||!media.isEmpty()&&media.equals(e.getValue().media));
  }
  void rejected(Feeds.Match game,String route,String media){
-  if(route==null||route.isEmpty()||!current(game)||blocked(route,media)||worker.isShutdown())return;
+  if(route==null||route.isEmpty()||!current(game)||blocked(game,route,media)||worker.isShutdown())return;
   if(!Feeds.supported(route)&&!transferable(route,System.currentTimeMillis()))return;
   Map<String,Failure> row=failures.computeIfAbsent(game,k->new LinkedHashMap<>());
   long elapsed=SystemClock.elapsedRealtime();
@@ -80,7 +80,7 @@ final class MatchLinks {
    host.timer.post(()->{
     if(host.isDestroyed()||!current(game)||failures.get(game)!=row||row.get(route)!=f)return;
     f.pending=false;
-    if(checked!=null&&checked.valid()&&!blocked(route,checked.url)){
+    if(checked!=null&&checked.valid()&&!blocked(game,route,checked.url)){
      f.verified=checked;
      host.timer.postDelayed(()->{
       if(host.isDestroyed()||failures.get(game)!=row||row.get(route)!=f)return;
@@ -118,7 +118,7 @@ final class MatchLinks {
   for(String route:routes){
    Failure f=row.get(route);
    Result check=f.verified;
-   if(f.until<=SystemClock.elapsedRealtime()||!check.valid()||blocked(route,check.url)||blocked(route,f.media))continue;
+   if(f.until<=SystemClock.elapsedRealtime()||!check.valid()||blocked(game,route,check.url)||blocked(game,route,f.media))continue;
    Set<String> ids=new HashSet<>();
    identities(ids,route,check.url);
    if(!f.media.isEmpty())ids.add(f.media);

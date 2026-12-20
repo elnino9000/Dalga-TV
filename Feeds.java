@@ -608,6 +608,7 @@ class Feeds {
   final byte[] data;
   final int kbps;
   boolean fromMaster;
+  int decoderTarget;
   String standalone="";
   Sample(byte[] bytes,long length,double seconds){
    data=bytes;
@@ -647,6 +648,18 @@ class Feeds {
   }
   choices.addAll(unknown);choices.addAll(lower);
   return new ArrayList<>(choices);
+ }
+ // Media3 follows the original master, with its audio and CDN renditions.
+ // This hint schedules decoding only. It is never proof of picture size.
+ static int decoderTarget(String base,String manifest)throws Exception{
+  int peak=0;
+  for(Level layer:variants(base,manifest,true)){
+   URL child=new URL(layer.url);
+   if(!normalPort(child)||child.getUserInfo()!=null||layer.h>4320)continue;
+   if(base.startsWith("https:")&&!"https".equals(child.getProtocol()))continue;
+   peak=Math.max(peak,layer.h);
+  }
+  return peak;
  }
  static String bestLayer(String base,String manifest)throws Exception{
   List<String> layers=hdLayers(base,manifest);
@@ -713,11 +726,17 @@ class Feeds {
    if(!master)return null;
    // Only a self-contained rendition can be handed off without losing audio.
    boolean externalAudio=body.contains("TYPE=AUDIO")||body.contains("AUDIO=");
-   return bestSample(hdLayers(media,body),layer->{
+   Sample measured=bestSample(hdLayers(media,body),layer->{
     Sample selected=liveSample(layer,false,measure);
     if(selected!=null&&!externalAudio)selected.standalone=layer;
     return selected;
    },measure);
+   int target=decoderTarget(media,body);
+   // No usable same-origin segment. Keep just the advertised ceiling so
+   // the player can inspect the complete master, never a synthetic height.
+   if(measured==null&&target>=1080)measured=new Sample(new byte[0],0,0);
+   if(measured!=null)measured.decoderTarget=target;
+   return measured;
   }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();

@@ -796,6 +796,36 @@ class Checks {
   check(Feeds.bestLayer(testHttp,master.replace("high.m3u8","http://media.example:8008/high.m3u8")).endsWith("/low.m3u8"));
   check(Feeds.bestLayer(root,master.replace("high.m3u8","http://video.example/high.m3u8")).endsWith("/low.m3u8"));
   check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
+  {
+   String cdnMaster=master.replace("high.m3u8","https://edge.example/high.m3u8");
+   check(Feeds.decoderTarget(root,cdnMaster)==1080);
+   LiveGate fallbackGate=new LiveGate();
+   Map<String,String> weakRow=Map.of("720p",root),strongRow=Map.of("Match",root);
+   List<Map<String,String>> claims=List.of(weakRow,strongRow);
+   fallbackGate.samples(List.of(weakRow),Map.of(),1);
+   fallbackGate.sampled(root,720,Feeds.decoderTarget(root,cdnMaster));
+   check(fallbackGate.next(List.of(Map.of("unknown",root+"?alt"),weakRow),Map.of(root,720)).equals(root));
+   Feeds.Match owner=new Feeds.Match();owner.eventId="123";owner.evidence.add("test");
+   String playerUrl="https://livetv.sx/webplayer.php?t=ifr&eid=123&lid=1&si=1";
+   owner.web.put("test",playerUrl);
+   Feeds.Match rival=new Feeds.Match();rival.eventId="234";rival.evidence.add("test");
+   check(fallbackGate.playable(owner,strongRow,Map.of(root,720),1).isEmpty());
+   fallbackGate.finish(root,root,true,true);
+   fallbackGate.index(claims);
+   fallbackGate.attribute(List.of(owner,rival),Map.of(owner,strongRow,rival,weakRow),Map.of(playerUrl,root));
+   check(fallbackGate.playable(owner,strongRow,Map.of(root,1080),1).size()==1);
+   check(fallbackGate.playable(rival,weakRow,Map.of(root,1080),1).isEmpty());
+   String rivalUrl=playerUrl.replace("123","234");rival.web.put("test",rivalUrl);
+   fallbackGate.index(claims);
+   fallbackGate.attribute(List.of(owner,rival),Map.of(owner,strongRow,rival,weakRow),Map.of(playerUrl,root,rivalUrl,root));
+   check(fallbackGate.conflicts.contains(root));
+   fallbackGate.index(List.of(weakRow));
+   check(fallbackGate.allowed(rival,root));
+   fallbackGate.reset();fallbackGate.sampled(root,0);
+   check(root.equals(fallbackGate.next(List.of(weakRow))));
+   fallbackGate.finish(root,root,false,false);fallbackGate.retryFailures("");
+   check(root.equals(fallbackGate.next(List.of(weakRow))));
+  }
   String hidden="#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6800000\nmain.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=88000\naudio.m3u8";
   check(Feeds.hdLayers(root,hidden).equals(List.of("https://video.example/main.m3u8")));
   check(Feeds.hdLayers(root,hidden.replace("main.m3u8","https://other.example/main.m3u8")).isEmpty());
