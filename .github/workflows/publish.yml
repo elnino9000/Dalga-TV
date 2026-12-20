@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 9.9
+on:
+  push:
+    branches: ['distribution/v9.9']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "415faae2a3133401bc6e626dbdea254fd4a9620c1de7330812e9dbe13610c001  Lydia-Live-9.9.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-9.9.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v9.9 Lydia-Live-9.9.apk SHA256SUMS --target 7a40b1c602b5b2af709b98e5125114e33338b885 --title 'Lydia Live 9.9' --notes 'Android telefon ve Google TV için Lydia-Live-9.9.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          beIN Sports 1 TR için yazım farklılıkları tanınır. Doğrulanmış yayınlar çözünürlük, kare hızı ve bit hızına göre sıralanır. En düşük kalite 1080p olarak korunur.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50690147073) mevcut uygulama anahtarıyla yerelde imzalandı.'
