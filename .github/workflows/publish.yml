@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 8.6
+on:
+  push:
+    branches: ['distribution/v8.6']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "f9f2608b4266b8a1bda4e28b1235bf96c320693a389b428b7fda42a7ca005796  Lydia-Live-8.6.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-8.6.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v8.6 Lydia-Live-8.6.apk SHA256SUMS --target 71d49e095088e7a2658c43ea7767038b25280693 --title 'Lydia Live 8.6' --notes 'Android telefon ve Google TV için Lydia-Live-8.6.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maça dokunarak 1080p ve üzeri yayın seçeneklerini alttan açın. TV bölümünde beIN Sports 1 TR için oynatıcıdaki kalite düğmesinden kaynak değiştirin. Kısaltma eşleştirmesi ve tarama sırası iyileştirildi. Erişim ve görüntü kalitesi kaynağa göre değişebilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50670526988) mevcut uygulama anahtarıyla yerelde imzalandı.'
