@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.6
+on:
+  push:
+    branches: ['distribution/v7.6']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "295addd95bada5004c9dc0a061a3680b2654e767ed28a04164055248cc867f64  Lydia-Live-7.6.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.6.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.6 Lydia-Live-7.6.apk SHA256SUMS --target d8084613611c704bc1c66382ec0e3d2c2cbc467d --title 'Lydia Live 7.6' --notes 'Android telefon ve Google TV için Lydia-Live-7.6.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Alternatif takım adları iki yönde eşleştirilir. Ortak yayın listesi diğer kaynakları beklemeden işlenir. Bölgesel rehberle eşleşen yeni kaynaklar 1080p ve üzerinde ölçüldüğünde eklenir. Maçta mevcut en yüksek çözünürlük kaynağa ve bağlantıya bağlıdır.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50648224983) mevcut uygulama anahtarıyla yerelde imzalandı.'
