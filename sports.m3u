@@ -267,7 +267,7 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1797724800" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
+#EXTINF:-1 seen="1797724800" tvg-id="MRTVSports.mm@SD",MRTV Sports
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="NSports.br@SD",N Sports (1080p)
 https://ogc-nsprt-tcl-roku-syndication.otteravision.com/ogc/nsprt/nsprt.m3u8
@@ -579,7 +579,7 @@ https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/bitrate_3.m3u8
 https://rightsboosterltd-scl-1-be.samsung.wurl.tv/playlist.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ (United States)
 https://d2w9q46ikgrcwx.cloudfront.net/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1797724800" tvg-id="TOPBarca.pl@SD",TOP Barca (1080p)
+#EXTINF:-1 seen="1797724800" tvg-id="TOPBarca.pl",TOP Barca (1080p)
 https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now.amagi.tv/playlist/amg17560-fcbarcelona-topbarcaenglish-rakutenuk/playlist.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
 https://starsportshindiii.pages.dev/720p.m3u8
@@ -587,7 +587,7 @@ https://starsportshindiii.pages.dev/720p.m3u8
 https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/beinsportshaber.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="beINSPORTSXTRA.us",beIN SPORTS XTRA
 https://d9ssxzmclhfo4.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t7en7ol3kq3sp/f881b29a-280a-4416-be20-40db0fcc0f07/3.m3u8
-#EXTINF:-1 seen="1797724800" tvg-id="RealMadridTV.es@SD",Real Madrid TV
+#EXTINF:-1 seen="1797724800" tvg-id="RealMadridTV.es@SD",Real Madrid TV (726p)
 https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="SiSoloCalcio.it",Solo Calcio Italia
 https://italiansport-solocalcio-samsung.amagi.tv/playlist.m3u8
@@ -859,6 +859,24 @@ https://streams2.sofast.tv/ptnr-stirr/genre-Sports/lang-English/ctgr-Sport/title
 https://amg17292-amg17292c1-distrotv-us-4170.playouts.now.amagi.tv/playlist/amg17292-tetonridgellc-tetonridgefast-distrotvus/playlist.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="Willow.us@SD",Willow (720p)
 https://tvsen5.aynaott.com/willowhd/index.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="FTFSports.us@SD",FTF Sports
+https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="FuboSportsNetwork.us@SD",Fubo Sports Network
+https://wurlfubo.global.transmit.live/hls/67eb094ee3ed1615e41629ae/v1/fubotv_fubo_sports_network_1/vizio_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
+https://womensnetwork-vizio.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
+https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
+https://alpha.tv.online.tm/legacyhls/ch004.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="CBSSportsHQ.us@SD",CBS Sports HQ (1080p) [Geo-blocked]
+https://propee33f9c2.airspace-cdn.cbsivideo.com/index.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="MLB.us@SD",MLB Channel (1080p) [Geo-blocked]
+https://pb-2y9ox4r1fy550.akamaized.net/playlist.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="NFLChannel.us@SD",NFL Channel (1080p) [Geo-blocked]
+https://pb-we3ltka9xobj6.akamaized.net/master.m3u8
+#EXTINF:-1 seen="1797724800" tvg-id="TOPBarca.pl@SD",TOP Barca (1080p) [Geo-blocked]
+https://amg17560-fcb-amg17560c2-samsung-es-9803.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg17560-fcbarcelona-topbarcaspanish-samsunges/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FoxSports2.us@HD",Fox Sports 2 (720p)
 https://tvsen7.aynascope.net/foxsports2/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="DAZNF1.uk@Spain",DAZN F1
@@ -869,16 +887,8 @@ https://strhls.streamakaci.tv/ortb/ortb2-multi/playlist.m3u8
 https://tvsen6.aynaott.com/talkSPORT/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="FoxSports1.us@HD",Fox Sports 1 (720p)
 https://tvsen7.aynascope.net/foxsports1/index.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FTFSports.us@SD",FTF Sports
-https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="ElPuertoTV.do@SD",El PuertoTV
 https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="FuboSportsNetwork.us@SD",Fubo Sports Network
-https://wurlfubo.global.transmit.live/hls/67eb094ee3ed1615e41629ae/v1/fubotv_fubo_sports_network_1/vizio_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
-https://womensnetwork-vizio.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
-https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="CBNTV.vg@SD",CBN TV
 https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TuTV.ve@SD",Tu TV
@@ -887,8 +897,6 @@ https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
 https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Nitro.de@SD",Nitro
 https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
-#EXTINF:-1 seen="1797638400" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
-https://alpha.tv.online.tm/legacyhls/ch004.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="Sport2.ua@SD",KUWAIT SPORT 2 🇰🇼
 https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/index.m3u8
 #EXTINF:-1 seen="1797638400" tvg-id="TVRISport.id@SD",TVRI Sport
