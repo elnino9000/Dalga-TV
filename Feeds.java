@@ -94,7 +94,13 @@ class Feeds {
    if(start>0&&(now-start>14400000||start-now>300000))continue;
    Match m=null;
    for(Match old:games)if(!id.isEmpty()&&id.equals(old.eventId)){m=old;break;}
-   if(m==null&&row.optString("sport","Futbol").equals("Futbol"))m=lookup(games,home,away,"",start);
+   Match incoming=new Match();incoming.home=home;incoming.away=away;incoming.start=start;
+   incoming.country=row.optString("country");incoming.league=row.optString("league");
+   incoming.competition=row.optString("competition");incoming.eventId=id;
+   TeamIndex.include(row.optJSONArray("homeNames"),incoming.left);
+   TeamIndex.include(row.optJSONArray("awayNames"),incoming.right);
+   if(m==null&&row.optString("sport","Futbol").equals("Futbol"))
+    m=stale?lookup(games,home,away,"",start):catalogMatch(games,incoming);
    if(linksOnly&&m==null)continue;
    boolean sameLiveId=m!=null&&!id.isEmpty()&&id.equals(m.eventId)&&m.evidence.contains("LiveTV");
    if(stale&&!sameLiveId&&(m==null||m.scheduled||m.start==0||start==0||Math.abs(m.start-start)>300000||!m.pair(home,away)))continue;
@@ -111,10 +117,10 @@ class Feeds {
    }
    if(m.competition.isEmpty())m.competition=row.optString("competition");
    if(m.eventId.isEmpty())m.eventId=id;
-   boolean flipped=m.pair(away,home);
-   if(!flipped)m.alias(home,away);
-   TeamIndex.include(row.optJSONArray("homeNames"),flipped?m.right:m.left);
-   TeamIndex.include(row.optJSONArray("awayNames"),flipped?m.left:m.right);
+   boolean flipped=m.pair(away,home)||m.names().direction(incoming.names(),true)<0;
+   m.alias(flipped?away:home,flipped?home:away);
+   (flipped?m.right:m.left).addAll(incoming.left);
+   (flipped?m.left:m.right).addAll(incoming.right);
    JSONArray stations=stale&&sameLiveId?new JSONArray():row.getJSONArray("stations");
    for(int j=0;j<stations.length();j++)m.stations.putIfAbsent(stations.getString(j),"");
    JSONObject onAir=stale?null:row.optJSONObject("airIds");
@@ -237,6 +243,32 @@ class Feeds {
   return out;
  }
  static final String ISRAEL="/competitions/israel/premier-league/";
+ // A catalog may have translations unavailable to the local score provider.
+ // Resolve both sides before dropping a row. Never guess between equal candidates.
+ static Match catalogMatch(List<Match> games,Match query){
+  Match result=null;int best=0;
+  String country=Competitions.region(query);
+  for(Match game:games){
+   if(!"Futbol".equals(game.sport))continue;
+   if(!query.eventId.isEmpty()&&!game.eventId.isEmpty()&&!query.eventId.equals(game.eventId))continue;
+   boolean timed=query.start>0&&game.start>0;
+   if(timed&&Math.abs(query.start-game.start)>600000)continue;
+   int rank=game.names().direction(query.names(),true);
+   if(rank==0)continue;
+   String region=Competitions.region(game);
+   boolean local=!country.isEmpty()&&country.equals(region);
+   if(!timed&&!local&&rank!=200)continue;
+   if(rank==0||rank<0&&!timed&&!local)continue;
+   rank=Math.abs(rank);
+   if(rank<200){
+    if(!country.isEmpty()&&!region.isEmpty()&&!local)continue;
+    if(!timed&&(!local||rank<168))continue;
+   }
+   if(rank>best){best=rank;result=game;}
+   else if(rank==best)result=null;
+  }
+  return result;
+ }
  static Match lookup(List<Match> games,String home,String away,String path,long start){
   Match candidate=null;int best=0;
   MatchNames query=new MatchNames(home,away);

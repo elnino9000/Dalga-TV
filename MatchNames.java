@@ -196,6 +196,42 @@ final class MatchNames {
    }
    return shortened;
   }
+  // A multi-word label may be reordered while one distinctive word has
+  // a typo. Require a unique one-to-one alignment and an intact anchor.
+  boolean aligned(Side other){
+   if(words.length<2||words.length>5||words.length!=other.words.length)return false;
+   int used=0,changes=0;boolean anchor=false;
+   for(String w:words){
+    int match=-1;
+    for(int j=0;j<other.words.length;j++){
+     if((used&(1<<j))!=0)continue;
+     String v=other.words[j];
+     if(w.equals(v)){match=j;break;}
+     if(Math.min(w.length(),v.length())<5||Math.abs(w.length()-v.length())>1)continue;
+     if(!typo("."+w,"."+v))continue;
+     if(match>=0)return false;
+     match=j;
+    }
+    if(match<0)return false;
+    used|=1<<match;
+    if(!w.equals(other.words[match]))changes++;
+    else if(w.length()>=4&&!GENERIC.matcher(w).matches())anchor=true;
+   }
+   return changes==1&&anchor;
+  }
+  // Allow several different prefix lengths, e.g. W. Harb. Ath.
+  // No arbitrary substrings or global alias table.
+  boolean prefixes(Side shorter){
+   if(words.length<2||words.length>5||words.length!=shorter.words.length)return false;
+   int kept=0;boolean distinct=false;
+   for(int i=0;i<words.length;i++){
+    String part=shorter.words[i];
+    if(part.isEmpty()||!words[i].startsWith(part))return false;
+    if(part.length()>=3&&!GENERIC.matcher(words[i]).matches())distinct=true;
+    kept+=part.length();
+   }
+   return distinct&&kept>=5;
+  }
   int compare(Side other){
    if(!category.equals(other.category)||full.length()<2||other.full.length()<2)return 0;
    if(!digits.isEmpty()&&!other.digits.isEmpty()&&!digits.equals(other.digits))return 0;
@@ -218,6 +254,14 @@ final class MatchNames {
    if((foreign||other.foreign)&&phonetic.length()>=4&&phonetic.equals(other.phonetic))return 80;
    if(codes.contains(other.full)||other.codes.contains(full))return Math.min(full.length(),other.full.length())<3?55:72;
    if(typo(full,other.full))return 86;
+   if(prefixes(other)||other.prefixes(this))return 74;
+   if(aligned(other))return 80;
+   // A shortened name can itself be misspelled. Require an exact opponent
+   // and independent support through the low-score guard in score().
+   if(words.length==1&&other.words.length>1&&full.length()>=6)
+    for(String word:other.parts)if(typo(full,word))return 68;
+   if(other.words.length==1&&words.length>1&&other.full.length()>=6)
+    for(String word:parts)if(typo(other.full,word))return 68;
    if(full.length()>=5&&other.full.length()>=5&&Math.min(full.length(),other.full.length())==5
       &&full.charAt(0)==other.full.charAt(0)&&typo("."+full,"."+other.full))return 70;
    for(String value:exact)if(value.length()>=7&&typo(value,other.full))return 81;

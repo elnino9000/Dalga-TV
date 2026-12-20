@@ -13,6 +13,28 @@ final class NamesCheck {
   m.league="Super Lig";m.start=1800000000000L;m.evidence.add("LiveScore");return m;
  }
  static void run()throws Exception{
+  {
+   Feeds.Match live=game("Willow Harbour","Amber Ridge");
+   JSONObject row=new JSONObject().put("home","Colline Ambre").put("away","Port Saule")
+    .put("homeNames",new JSONArray().put("Amber Ridge")).put("awayNames",new JSONArray().put("Willow Harbour"))
+    .put("country","Turkey").put("stations",new JSONArray().put("Example HD")).put("players",new JSONObject());
+   String raw=new JSONObject().put("updated",live.start).put("matches",new JSONArray().put(row)).toString();
+   expect(Feeds.attach(List.of(live),raw,live.start)==1&&live.stations.containsKey("Example HD"),"translated catalog");
+   expect(live.left.contains("portsaule")&&!live.left.contains("collineambre"),"alias orientation");
+   Feeds.Match typo=game("Harbuor Willow","Amber Ridge");typo.start=0;
+   expect(Feeds.catalogMatch(List.of(live),typo)==live,"reordered typo without time");
+   expect(Feeds.catalogMatch(List.of(live,live.copy()),typo)==null,"no ambiguous join");
+   for(int i=1;i<=5;i++)for(int j=1;j<=6;j++){
+    if(i+j<5)continue;
+    String prefix="Willow".substring(0,i)+". "+"Harbour".substring(0,j)+".";
+    expect(Feeds.catalogMatch(List.of(live),game(prefix,"Amber Ridge"))==live,prefix);
+   }
+   typo.country="France";
+   expect(Feeds.catalogMatch(List.of(live),typo)==null,"country conflict");
+   expect(Feeds.catalogMatch(List.of(live),game("Harbuor","Amber Ridge"))==live,"single misspelt word");
+   expect(Feeds.catalogMatch(List.of(live),game("Harbuor","Amber Ridge U21"))==null,"age groups");
+   expect(Feeds.catalogMatch(List.of(live),game("Harbuor","Amber Rigde"))==null,"weak opponent");
+  }
   Feeds.Match m=game("Şimşek Vadisi Spor Kulübü","Aurora Heights");
   Feeds.Match extra=game("Northern Lights","Harbour Side");
   extra.country="Iceland";extra.league="Island Cup";extra.path="/competitions/iceland/island-cup/";
