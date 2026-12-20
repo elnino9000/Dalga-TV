@@ -123,7 +123,7 @@ public class Main extends LydiaScreen {
   return goals;
  }
  boolean looking(Feeds.Match game){
-  if(browsing&&SystemClock.elapsedRealtime()-started<18000)return true;
+  if(browsing&&reportPending&&currentCatalog.isEmpty())return true;
   if(browsing&&(dirty.contains(game)||matching))return true;
   for(String url:candidates(game).values())
    if(gate.allowed(game,url)&&(gate.sampling.contains(url)||probe!=null&&url.equals(probe.link)||
@@ -286,7 +286,7 @@ public class Main extends LydiaScreen {
   });
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable s){refreshList();}});
   flex(bar,search,46);TextView groups=button("Kategori ▾",v->{
-   if(sports){startScores();schedule();return;}
+   if(sports){boolean running=browsing;startScores();schedule();if(running){loadReport(seq);fetchFixtureLists(seq);}return;}
    ArrayList<String> g=new ArrayList<>();g.add("Tümü");for(String[] a:all)if(!g.contains(a[1]))g.add(a[1]);
    dialog().setTitle("Kategoriler").setItems(g.toArray(new String[0]),(d,i)->{filter=i==0?"":g.get(i);refresh();}).show();
   });groups.setTextSize(14);bar.addView(groups,-2,dp(46));groups.setId(1234);
@@ -551,7 +551,7 @@ public class Main extends LydiaScreen {
  }
  void quiet(){
   cancelTR();timer.removeCallbacks(hdTick);
-  browsing=false;seq++;ranking=false;matching=false;
+  browsing=false;seq++;reportPending=false;ranking=false;matching=false;
   timer.removeCallbacks(tick);timer.removeCallbacks(pulse);
   if(probe!=null){gate.attempted.remove(probe.link);probe.close();}
   // These checks lost their callback when the generation changed.
@@ -953,7 +953,8 @@ public class Main extends LydiaScreen {
    for(Feeds.Match game:matchLinks.failures.keySet())if(!matchLinks.options(game).isEmpty())alternatives++;
    String tabText=alternatives==0?"VLC":"VLC · "+alternatives;
    if(!tabText.contentEquals(vlcTab.getText()))vlcTab.setText(tabText);
-   String warning=board==null||board.errors.isEmpty()?"":String.join(" · ",board.warnings);
+   String warning=board==null||board.errors.isEmpty()?"":board.success?
+     "Yanıt alınamadı · "+String.join(", ",board.errors):String.join(" · ",board.warnings);
    notice.setText(warning);notice.setVisibility(warning.isEmpty()?View.GONE:View.VISIBLE);
    boolean require=onlyStreams();
    for(String[] row:games){
@@ -981,10 +982,11 @@ public class Main extends LydiaScreen {
   if(empty){
    String reason=board==null?"Canlı maçlar aranıyor…":board.message(!board.success&&disconnected());
    if(reason.isEmpty())reason=!q.isEmpty()?"Aramayla eşleşen maç bulunamadı":
-     browsing&&(SystemClock.elapsedRealtime()-started<18000||matching||ranking||!resolving.isEmpty()||
-       !gate.sampling.isEmpty()||probe!=null)?"Yayınlar aranıyor…":"1080p veya üzeri maç yayını bulunamadı";
-   if(tv&&onlyStreams()&&!autoTvMatches()&&!games.isEmpty()&&q.isEmpty())
-    reason=games.size()+" canlı maç · "+reason+"\nAyarlar → Canlı Maçlar → Tüm canlı maçlar";
+     browsing&&(reportPending||matching||ranking||!dirty.isEmpty()||!resolving.isEmpty()||
+       !gate.sampling.isEmpty()||probe!=null||requestedEvents.size()>eventResults.size())?
+       "1080p ve üzeri yayınlar kontrol ediliyor…":"Henüz 1080p veya üzeri yayın doğrulanamadı";
+   if(onlyStreams()&&!autoTvMatches()&&!games.isEmpty()&&q.isEmpty())
+    reason=games.size()+" canlı maç · "+reason+(tv?"\nAyarlar → Canlı Maçlar → Tüm canlı maçlar":"");
    if(vlcMode)reason=!q.isEmpty()?"Aramayla eşleşen VLC yayını yok":
      matchLinks.failures.keySet().stream().anyMatch(matchLinks::pending)?"VLC yayınları kontrol ediliyor…":
      "Lydia’nın açamadığı ve bu cihazda doğrulanan 1080p ve üzeri yayınlar burada görünür.";
@@ -1217,7 +1219,7 @@ public class Main extends LydiaScreen {
    cachedStreams.clear();fixtureLists.clear();gate.reset();verifiedAt.clear();
    resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
   }
-  currentCatalog="";polling.clear();pulseRound=0;
+  currentCatalog=renew?NetworkPolicy.cached(System.currentTimeMillis()):"";reportPending=false;polling.clear();pulseRound=0;
   if(probe!=null)probe.close();
   guideTargets.clear();reverseGuides.clear();streamRows.clear();timer.removeCallbacks(pulse);timer.removeCallbacks(joinGuides);joinScheduled=false;scan.reset();requestedEvents.clear();eventResults.clear();resolving.clear();lateHints.clear();
  }
@@ -1724,7 +1726,7 @@ public class Main extends LydiaScreen {
    if(selectedGame==null||stopped||!ready||paused||!foreground)return;
    recordQuality();
    if(!followingMatch()){timer.postDelayed(this,30000);return;}
-   considerUpgrade();
+   loadReport(seq);considerUpgrade();
    if(!followingMatch())return;
    timer.postDelayed(this,30000);
    if(vh>=4320)return;
@@ -2046,7 +2048,7 @@ public class Main extends LydiaScreen {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){matchLinks.release();if(sourceDialog!=null)sourceDialog.dismiss();if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();scoreSources.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();scanWorker.shutdownNow();indexRefresh.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){reportPool.shutdownNow();matchLinks.release();if(sourceDialog!=null)sourceDialog.dismiss();if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();scoreSources.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();scanWorker.shutdownNow();indexRefresh.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -2178,6 +2180,27 @@ public class Main extends LydiaScreen {
   return pages;
  }
  String currentCatalog="";
+ final java.util.concurrent.ExecutorService reportPool=java.util.concurrent.Executors.newSingleThreadExecutor();
+ NetworkPolicy.ReportReader reportReader=url->Feeds.readPage(url,3000,4500);
+ boolean reportPending;
+ void loadReport(int owner){
+  if(reportPending||owner!=seq||isDestroyed()||!foreground||!sports)return;
+  reportPending=true;
+  NetworkPolicy.ReportReader reader=reportReader;
+  reportPool.execute(()->{
+   if(owner!=seq)return;
+   long now=System.currentTimeMillis();
+   String raw=NetworkPolicy.report(reader,now);
+   long stamp=NetworkPolicy.stamp(raw,now);
+   timer.post(()->{
+    if(owner!=seq||isDestroyed())return;
+    reportPending=false;
+    if(!foreground||!sports||stamp<=0||stamp<shared.stamp||raw.equals(currentCatalog))return;
+    currentCatalog=raw;
+    if(!fixtures.isEmpty())connectStreams();
+   });
+  });
+ }
  // Lightweight independent live checks between full guide refreshes.
  int pulseRound;
  final Set<String> polling=new HashSet<>();
@@ -2235,6 +2258,7 @@ public class Main extends LydiaScreen {
    int ticket=seq;
    timer.postDelayed(this,LiveScan.PULSE_MS);
    int round=pulseRound++;
+   if(currentCatalog.isEmpty()?round%2==0:round%6==5)loadReport(ticket);
    if(round%3==2&&!fixtures.isEmpty())fetchFixtureLists(ticket);
    pollLive(Feeds.INDEX,ticket);
    pollLive(round%2==0?Feeds.SPORTS:Feeds.NOW,ticket);
@@ -2297,12 +2321,13 @@ public class Main extends LydiaScreen {
   browsing=true;indexBusy=true;started=SystemClock.elapsedRealtime();
   int ticket=++seq;
   resetProbe(true);
+  loadReport(ticket);
   if(!fixtures.isEmpty())connectStreams();
   fetchFixtureLists(ticket);
   invalidateAll();
   refresh();
   java.util.concurrent.Future<ScoreBoard> scores=scoreTask;
-  timer.postDelayed(()->{if(ticket==seq&&foreground&&sports)refresh();},18500);
+
   timer.removeCallbacks(tick);timer.postDelayed(tick,LiveScan.INTERVAL_MS);
   timer.postDelayed(pulse,LiveScan.PULSE_MS);
   java.util.concurrent.Future<String[]> currentPages=indexRefresh.submit(()->{
@@ -2498,11 +2523,11 @@ public class Main extends LydiaScreen {
   });
  }
  final java.util.concurrent.ExecutorService scorePool=java.util.concurrent.Executors.newFixedThreadPool(2);
- final java.util.concurrent.ExecutorService scoreSources=java.util.concurrent.Executors.newFixedThreadPool(6);
+ final java.util.concurrent.ExecutorService scoreSources=java.util.concurrent.Executors.newFixedThreadPool(ScoreBoard.URLS.length);
  java.util.concurrent.Future<ScoreBoard> scoreTask;
  ScoreBoard board;
  volatile int scoreGeneration;
- ScoreBoard.Reader scoreReader=url->Scout.SCORES.equals(url)?Feeds.readPage(url,2200,2900):Feeds.quick(url);
+ ScoreBoard.Reader scoreReader=url->Scout.SCORES.equals(url)?Feeds.readPage(url,3200,4300):Feeds.quick(url);
  final Runnable scoreTick=()->startScores();
  void stopScores(){
   scoreGeneration++;
@@ -2557,7 +2582,7 @@ public class Main extends LydiaScreen {
   boolean preview=fixtures.isEmpty();
   scoreTask=scorePool.submit(()->{
    ScoreBoard update=ScoreBoard.load(scoreReader,leagues,scoreSources,11000,preview?first->timer.post(()->{
-    if(generation==scoreGeneration&&foreground&&sports&&!isDestroyed()&&fixtures.isEmpty())applyScores(first);
+    if(generation==scoreGeneration&&foreground&&sports&&!isDestroyed())applyScores(first);
    }):null);
    timer.post(()->{
     if(generation!=scoreGeneration||!foreground||!sports||isDestroyed())return;

@@ -5,7 +5,7 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/9.7 (Android; Media3)";
+ static final String AGENT="LydiaLive/9.8 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
 
  private static String saved="";
@@ -49,6 +49,26 @@ final class NetworkPolicy {
   String path=url.substring(ROOT.length());
   if(!path.matches("(assets/)?[a-zA-Z0-9_-]+[.](json|txt|m3u)"))return "";
   return "https://cdn.jsdelivr.net/gh/elnino9000/Dalga-TV@main/"+path;
+ }
+ // Use the shared report only for source hints on a live score fixture.
+ // Never replace a recent valid snapshot with a stale mirror or an error page.
+ interface ReportReader {String get(String url)throws Exception;}
+ static String report(ReportReader reader,long now){
+  String best=cached(now);
+  long newest=stamp(best,now);
+  for(String url:Arrays.asList(Feeds.WORLD,mirror(Feeds.WORLD))){
+   if(Thread.currentThread().isInterrupted())break;
+   try{
+    String raw=reader.get(url);
+    long updated=stamp(raw,now);
+    if(updated>newest&&now-updated<=1500000){
+     best=raw;newest=updated;remember(raw,now);
+    }
+    if(updated>0&&now-updated<=600000)break;
+   }catch(InterruptedException stopped){Thread.currentThread().interrupt();break;}
+    catch(Exception unavailable){/* try the independent mirror */}
+  }
+  return best;
  }
  static boolean validPath(String line){return line.matches("/competitions/[a-z0-9-]{1,80}/[a-z0-9-]{1,140}/");}
  static List<String> leagues(List<String> bundled,String text){

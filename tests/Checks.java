@@ -412,9 +412,15 @@ class Checks {
    ScoreBoard allSources=ScoreBoard.load(url->{
     if(!url.equals(Scout.FLASH)&&!previewReady.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException();
     return pages.get(url);
-   },Collections.emptyList(),scoring,5000,snapshot->{preview.set(snapshot);previewReady.countDown();});
+   },Collections.emptyList(),scoring,5000,snapshot->{preview.compareAndSet(null,snapshot);previewReady.countDown();});
    check(preview.get()!=null&&preview.get().rows.size()==2&&allSources.rows.size()==4);
    check(preview.get().rows.get(0).evidence.size()==1&&allSources.rows.get(0).evidence.size()==2);
+   java.util.concurrent.CountDownLatch expanded=new java.util.concurrent.CountDownLatch(1);
+   ScoreBoard growing=ScoreBoard.load(url->{
+    if(url.equals(Scout.SCORES)&&!expanded.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException();
+    return pages.get(url);
+   },Collections.emptyList(),scoring,5000,snapshot->{if(snapshot.rows.size()==4)expanded.countDown();});
+   check(expanded.getCount()==0&&growing.errors.isEmpty());
    ScoreBoard slow=ScoreBoard.load(url->{if(url.equals(Scout.SCORES))Thread.sleep(5000);return pages.get(url);},Collections.emptyList(),scoring,800);
    check(slow.rows.size()==4&&slow.warnings.equals(Collections.singletonList("LiveScore zaman aşımı")));
   }finally{scoring.shutdownNow();}

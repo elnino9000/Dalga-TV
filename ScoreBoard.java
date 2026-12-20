@@ -31,15 +31,20 @@ final class ScoreBoard {
  }
  static Batch fetch(int i,Reader reader,List<String> leagues){
   String reason="verisi okunamadı";
-  for(int attempt=0;attempt<(i==0?2:1)&&!Thread.currentThread().isInterrupted();attempt++){
+  for(int attempt=0;attempt<2&&!Thread.currentThread().isInterrupted();attempt++){
    String data;
    try{data=reader.get(URLS[i]);}
    catch(Exception ex){
+    if(ex instanceof InterruptedException){Thread.currentThread().interrupt();break;}
+    if(ex instanceof java.io.FileNotFoundException||ex instanceof javax.net.ssl.SSLHandshakeException||
+       String.valueOf(ex.getMessage()).matches(".*(?:HTTP|code:).*4[0-9]{2}.*")){
+     reason="erişim hatası";break;
+    }
     reason=ex instanceof java.net.SocketTimeoutException?"zaman aşımı":"bağlantı hatası";
     continue;
    }
    try{return new Batch(i,parse(i,data,leagues),null);}
-   catch(Exception ex){reason="stale".equals(ex.getMessage())?"verisi eski":"verisi okunamadı";}
+   catch(Exception ex){reason="stale".equals(ex.getMessage())?"verisi eski":"verisi okunamadı";if(i!=0)break;}
   }
   return new Batch(i,null,reason);
  }
@@ -56,6 +61,9 @@ final class ScoreBoard {
   CompletionService<Batch> completed=new ExecutorCompletionService<>(pool);
   List<Future<Batch>> pending=new ArrayList<>();
   Batch[] batches=new Batch[URLS.length];
+  Index early=first==null?null:new Index();
+  int published=0;
+  long nextPreview=0;
   long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMs);
   try{
    for(int i=0;i<URLS.length;i++){
@@ -63,18 +71,26 @@ final class ScoreBoard {
     pending.add(completed.submit(()->fetch(id,reader,leagues)));
    }
    for(int i=0;i<URLS.length;i++){
-    Future<Batch> done=completed.poll(Math.max(0,deadline-System.nanoTime()),TimeUnit.NANOSECONDS);
-    if(done==null)break;
+    // Flush accumulated results while slow providers are still outstanding.
+    boolean changed=early!=null&&early.rows.size()>published;
+    long now=System.nanoTime();
+    if(changed&&(published==0||now>=nextPreview)){
+     ScoreBoard snapshot=new ScoreBoard();snapshot.success=true;
+     for(Feeds.Match match:early.rows)snapshot.rows.add(match.copy());
+     snapshot.rows.sort(Comparator.comparingInt(Competitions::priority));
+     published=early.rows.size();nextPreview=now+TimeUnit.MILLISECONDS.toNanos(600);
+     first.accept(snapshot);changed=false;
+    }
+    long until=changed?Math.min(deadline,nextPreview):deadline;
+    Future<Batch> done=completed.poll(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
+    if(done==null){
+     if(changed&&until<deadline){i--;continue;}
+     break;
+    }
     try{
      Batch batch=done.get();batches[batch.source]=batch;
-     if(first!=null&&batch.matches!=null&&!batch.matches.isEmpty()){
-      // Do not share mutable fixtures with the final multi-source merge.
-      Index initial=new Index();
-      for(Feeds.Match match:batch.matches)initial.add(match.copy());
-      ScoreBoard snapshot=new ScoreBoard();snapshot.success=true;snapshot.rows=initial.rows;
-      snapshot.rows.sort(Comparator.comparingInt(Competitions::priority));
-      first.accept(snapshot);first=null;
-     }
+     if(early!=null&&batch.matches!=null)
+      for(Feeds.Match match:batch.matches)early.add(match.copy());
     }
     catch(ExecutionException ignored){}
    }
