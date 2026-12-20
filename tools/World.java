@@ -47,6 +47,10 @@ public class World {
    int n=Scout.guide(matches,scout.guides.get(url),fetch(url).get());
    System.out.println(scout.guides.get(url)[1]+" guide matches "+n);
   }
+  // Revisit earlier pages from the in-memory fetch cache after later guides
+  // supplied a spelling or a translation. Never repeat the network requests.
+  if(!matches.isEmpty())for(String url:scout.guides.keySet())
+   Scout.guide(matches,scout.guides.get(url),fetch(url).get());
   System.out.println("Score and event rows "+matches.size());
   Set<String> paths=Scout.competitionPaths(matches,leagues,schedule.get(),day.get(),yesterday.get());
   paths.removeIf(path->!Competitions.path(path));

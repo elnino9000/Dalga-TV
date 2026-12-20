@@ -40,19 +40,14 @@ final class Directory {
   return n;
  }
  static class Entry {
-  String label,iso,url;int height;
+  String label,iso,url;int height;MatchNames fixture;
   Entry(String n,String c,String u){label=n;iso=c;url=u;}
  }
  final List<Entry> events=new ArrayList<>();
- static final Pattern VERSUS=Pattern.compile("(?iu) +(?:/|vs?\\.?|[-–—]|x|karşı|contra) +");
+ static final Pattern VERSUS=MatchNames.SEP;
  static boolean matches(Feeds.Match game,String title){
-  String[] sides=VERSUS.split(title,2);
-  if(sides.length!=2)return false;
-  String a=Feeds.norm(sides[0]),b=Feeds.norm(sides[1]);
-  if(a.isEmpty()||b.isEmpty())return false;
-  game.alias(game.home,game.away);
-  return Feeds.mentions(game.left,game.home,a)&&Feeds.mentions(game.right,game.away,b)
-    ||Feeds.mentions(game.left,game.home,b)&&Feeds.mentions(game.right,game.away,a);
+  String[] sides=MatchNames.split(title);
+  return sides!=null&&game.names().direction(new MatchNames(sides[0],sides[1]),true)!=0;
  }
  final Map<String,List<Entry>> map=new HashMap<>();
  final Map<String,Integer> heights=new HashMap<>();
@@ -63,7 +58,11 @@ final class Directory {
    if((!"https".equals(u.getScheme())&&!"http".equals(u.getScheme()))||host==null||u.getUserInfo()!=null||u.getPort()>65535||u.getPort()==0||!host.matches("(?i)[a-z0-9.-]+\\.[a-z]{2,}")||host.endsWith(".local")||!u.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return;
    urls.add(url);
    Entry row=new Entry(label,iso,url);row.height=heights.getOrDefault(url,0);
-   if(VERSUS.matcher(label).find()&&events.stream().noneMatch(e->url.equals(e.url)&&label.equals(e.label)))events.add(row);
+   String[] sides=VERSUS.matcher(label).find()?MatchNames.split(label):null;
+   if(sides==null)sides=MatchNames.slug(url);
+   if(sides!=null&&events.stream().noneMatch(e->url.equals(e.url)&&label.equals(e.label))){
+    row.fixture=new MatchNames(sides[0],sides[1]);events.add(row);
+   }
    if(iso.isEmpty())return;
    for(String s:new HashSet<>(Arrays.asList(key(label),key(id))))if(s.length()>=3){
     List<Entry> entries=map.computeIfAbsent(s,x->new ArrayList<>());
@@ -93,12 +92,12 @@ final class Directory {
      if(station.region.equals("invalid")||!code.isEmpty()&&!code.equals(station.region)){name="";continue;}
      code=station.region;
     }
-    if(code.isEmpty()&&channel.isEmpty()&&!VERSUS.matcher(name).find())name="";
+
     if(l.contains("@France"))code="fr";
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){
     l=l.split("#",2)[0];
-    if(!name.isEmpty()){if(h>0)heights.put(l,h);add(name,code,id,l);
+    if(!name.isEmpty()&&(!code.isEmpty()||!channel.isEmpty()||VERSUS.matcher(name).find()||MatchNames.slug(l)!=null)){if(h>0)heights.put(l,h);add(name,code,id,l);
      if(!channel.isEmpty()&&urls.contains(l)){
       Entry e=new Entry(name,code,l);e.height=h;
       channels.computeIfAbsent(channel,k->new ArrayList<>()).add(e);
@@ -112,7 +111,7 @@ final class Directory {
   long now=System.currentTimeMillis();
   for(Map.Entry<String,Long> slot:game.airIds.entrySet())if(slot.getValue()>now)
    for(Entry e:channels.getOrDefault(slot.getKey(),Collections.emptyList()))result.put(e.url,e);
-  for(Entry entry:events)if(matches(game,entry.label))result.put(entry.url,entry);
+  for(Entry entry:events)if(game.names().direction(entry.fixture,true)!=0)result.put(entry.url,entry);
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);

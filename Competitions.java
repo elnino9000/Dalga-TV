@@ -100,12 +100,13 @@ final class Competitions {
     if(a.start>0&&b.start>0&&Math.abs(a.start-b.start)>600000)continue;
     if(!a.eventId.isEmpty()&&!b.eventId.isEmpty()&&!a.eventId.equals(b.eventId))continue;
     boolean home=TeamIndex.overlap(a.home,a.left,b.home,b.left),away=TeamIndex.overlap(a.away,a.right,b.away,b.right);
-    if(!home&&!away)continue;
-    if(!TeamNames.squad(a.home).equals(TeamNames.squad(b.home))||
-       !TeamNames.squad(a.away).equals(TeamNames.squad(b.away)))continue;
+    boolean learned=a.names().score(b.names(),false,true)>0;
+    if(!home&&!away&&!learned)continue;
+    if(!a.names().home.category.equals(b.names().home.category)||
+       !a.names().away.category.equals(b.names().away.category))continue;
     boolean shorten=a.start>0&&b.start>0||!a.eventId.isEmpty()||!b.eventId.isEmpty();
-    if(!home&&!TeamNames.abbreviated(a.home,b.home,shorten)
-      ||!away&&!TeamNames.abbreviated(a.away,b.away,shorten))continue;
+    if(!learned&&(!home&&!TeamNames.abbreviated(a.home,b.home,shorten)
+      ||!away&&!TeamNames.abbreviated(a.away,b.away,shorten)))continue;
     if(hit!=null){hit=null;break;}
     hit=a;
    }

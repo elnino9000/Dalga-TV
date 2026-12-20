@@ -1,4 +1,6 @@
-# Lydia Live 7.9.3
+# Lydia Live 8.0
+
+8.0 sürümünde her maçın takım adları, kaynakların verdiği kısaltmalar ve farklı alfabelerdeki yazımlar birlikte karşılaştırılır. İki taraf da kontrol edilir. Birden çok maç aynı güvenle eşleşirse kaynak otomatik bağlanmaz. Yeni adlar öğrenildiğinde önceki rehberler yeniden değerlendirilir. Takım sözlüğü oluşturulmaz. Kaynakların belirttiği UTC farkları ve bölgesel yaz saati kuralları dikkate alınır. Saatin iki kez yaşandığı günlerde her iki olasılık da kontrol edilir.
 
 7.9.3 sürümünde UHD kanal adları bölge ve kalite bilgisi korunarak eşleştirilir. Sunucu örnek karelerde takım kısaltmalarını ve saha görüntüsünü arar. Kaynak menüsündeki etiketler örnek alındığı anı gösterir. Yakın çekim ve reklam aralarında teyit alınamayabilir. Saha görüntüsü tek başına takım kimliğini doğrulamaz.
 
@@ -118,7 +120,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v7.9.3 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v8.0 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.

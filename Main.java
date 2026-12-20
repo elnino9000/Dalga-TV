@@ -1631,12 +1631,13 @@ public class Main extends LydiaScreen {
      if(ticket!=seq)return;
      try{
       Feeds.Match copy=new Feeds.Match();copy.home=item.home;copy.away=item.away;copy.url=item.url;copy.start=item.start;
+      copy.left.addAll(item.left);copy.right.addAll(item.right);
       if(page!=null)Feeds.guide(copy,result(page));
       if(copy.url.isEmpty())return;
       try{Feeds.extra(copy,Feeds.get(copy.url));}catch(Exception ignored){}
       runOnUiThread(()->{
        if(ticket!=seq||isDestroyed())return;
-       item.url=copy.url;item.checked.putAll(copy.checked);item.stations.putAll(copy.stations);invalidateMatch(item);syncGuide(item);debounce();
+       item.left.addAll(copy.left);item.right.addAll(copy.right);item.url=copy.url;item.checked.putAll(copy.checked);item.stations.putAll(copy.stations);invalidateMatch(item);syncGuide(item);debounce();
       });
      }catch(Exception ignored){}
     }));}catch(java.util.concurrent.RejectedExecutionException closed){return;}
@@ -1753,6 +1754,19 @@ public class Main extends LydiaScreen {
     });
    }catch(Exception ignored){}
   }
+  // A guide can contribute a spelling without adding a station. Apply those
+  // spellings together and rematch even when the channel map has not changed.
+  timer.post(()->{
+   if(ticket!=seq||isDestroyed()||!sports||rows.size()!=copies.size())return;
+   boolean changed=false;
+   for(int i=0;i<rows.size();i++){
+    Feeds.Match item=rows.get(i),copy=copies.get(i);
+    if(item.left.addAll(copy.left)|item.right.addAll(copy.right)){
+     invalidateMatch(item);syncGuide(item);changed=true;
+    }
+   }
+   if(changed){connectStreams();debounce();}
+  });
  }
  // Resolve the live-event index immediately while the regional guides load.
  final java.util.concurrent.ExecutorService eventPool=java.util.concurrent.Executors.newFixedThreadPool(5);
@@ -2069,6 +2083,7 @@ public class Main extends LydiaScreen {
    Set<Feeds.Match> reversed=new HashSet<>();
    ScoreBoard.Index index=new ScoreBoard.Index();
    for(Feeds.Match m:copy)index.register(m);
+   index.learn(guides);
    LiveGate.Shared sharedResult=null;
    if(!catalog.isEmpty())try{sharedResult=LiveGate.Shared.read(catalog,now,index,rules);}catch(Exception ignored){}
    final LiveGate.Shared snapshot=sharedResult;
@@ -2188,6 +2203,8 @@ public class Main extends LydiaScreen {
    if(index!=null){
     m=fixtures.get(index);row=games.get(index);
     m.time=incoming.time;m.score=incoming.score;
+    if(!incoming.homeCode.isEmpty())m.homeCode=incoming.homeCode;
+    if(!incoming.awayCode.isEmpty())m.awayCode=incoming.awayCode;
     m.evidence.clear();m.evidence.addAll(incoming.evidence);
     if(!m.left.containsAll(incoming.left)||!m.right.containsAll(incoming.right)){
      m.left.addAll(incoming.left);m.right.addAll(incoming.right);invalidateMatch(m);

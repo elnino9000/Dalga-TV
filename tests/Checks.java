@@ -789,6 +789,7 @@ class Checks {
   check(!learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
   testRow.videoHeights.put(firstLink,1080);
   check(learned.batch(Arrays.asList(testRow),empty,empty,1,100000L).containsKey(firstLink));
+  NamesCheck.run();
   System.out.println("Catalog, aliases, event IDs, guides, playlists and layout OK");
  }
 }

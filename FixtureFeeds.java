@@ -8,32 +8,31 @@ import org.json.*;
 
 // Match-specific playlists are short-lived. Never persist or log their URLs.
 final class FixtureFeeds {
- static final Pattern TIME=Pattern.compile("\\[(\\d{1,2})/(\\d{1,2}) (\\d{1,2}):(\\d{2}) (WIB|UTC|GMT)\\]");
+ static final Pattern TIME=Pattern.compile("(?i)\\[(\\d{1,2})/(\\d{1,2}) +(\\d{1,2}[:.]\\d{2}(?: *[AP]M)?) +([^\\]]{1,48})\\]");
  static final Pattern REJECT=Pattern.compile("(?iu)\\b(?:replay|highlights|tekrar|özet|basketball|hockey|efootball|futsal|women|ladies|feminina|sub[ -]?\\d{2}|u[ -]?\\d{2})\\b");
- static final Pattern SPLIT=Pattern.compile("(?iu)\\s+(?:versus|vs?\\.?|x|[-–—])\\s+");
  static final class Item {
   final String home,away,url;
-  final long start;
-  Item(String a,String b,String link,long time){home=a;away=b;url=link;start=time;}
+  final long[] times;
+  final MatchNames profile;
+  Item(String a,String b,String link,long[] starts){home=a;away=b;url=link;times=starts;profile=new MatchNames(a,b);}
   boolean matches(Feeds.Match m){
-   if(start>0&&m.start>0&&Math.abs(start-m.start)>600000)return false;
-   if(pair(m,home,away)||pair(m,away,home))return true;
-   return start>0&&m.start>0&&(Feeds.same(m.home,home)&&TeamNames.similar(m.away,away)
-     ||Feeds.same(m.away,away)&&TeamNames.similar(m.home,home));
-  }
-  static boolean pair(Feeds.Match m,String a,String b){
-   return m.pair(a,b)||Scout.equivalent(a,m.home,m.country)&&Scout.equivalent(b,m.away,m.country);
+   if(!Kickoff.matches(times,m.start))return false;
+   return m.names().direction(profile,true)!=0;
   }
  }
- static long kickoff(Matcher t,long now){
-  ZoneId zone=ZoneId.of(t.group(5).equals("WIB")?"Asia/Jakarta":"UTC");
+ static long[] kickoff(Matcher t,long now){
+  ZoneId zone;
+  try{zone=Kickoff.zone(t.group(4));}catch(DateTimeException bad){return Kickoff.INVALID;}
   int year=Instant.ofEpochMilli(now).atZone(zone).getYear();
+  List<Long> stamps=new ArrayList<>();
   for(int y=year-1;y<=year+1;y++)try{
-   long stamp=ZonedDateTime.of(y,Integer.parseInt(t.group(2)),Integer.parseInt(t.group(1)),
-     Integer.parseInt(t.group(3)),Integer.parseInt(t.group(4)),0,0,zone).toInstant().toEpochMilli();
-   if(now-stamp>=-300000&&now-stamp<=14400000)return stamp;
+   LocalDate day=LocalDate.of(y,Integer.parseInt(t.group(2)),Integer.parseInt(t.group(1)));
+   for(long stamp:Kickoff.local(day.atTime(Kickoff.clock(t.group(3))),zone))
+    if(now-stamp>=-300000&&now-stamp<=14400000)stamps.add(stamp);
   }catch(DateTimeException bad){}
-  return -1;
+  long[] result=new long[stamps.size()];
+  for(int i=0;i<result.length;i++)result[i]=stamps.get(i);
+  return result;
  }
  static List<Item> parse(String body,Set<String> hosts,long now){
   List<Item> rows=new ArrayList<>();
@@ -54,12 +53,13 @@ final class FixtureFeeds {
       NetworkPolicy.media(line).isEmpty())continue;
    try{if(!Feeds.normalPort(uri.toURL()))continue;}catch(Exception bad){continue;}
    Matcher t=TIME.matcher(label);
-   long start=t.find()?kickoff(t,now):0;
-   if(start<0)continue;
+   long[] start=t.find()?kickoff(t,now):Kickoff.UNKNOWN;
+   if(start.length==0)continue;
    label=label.replaceFirst("^[^\\p{L}\\p{N}\\[]*","").replaceFirst("^(?:\\[[^\\]]+\\]\\s*)+","")
      .split("\\s+\\|",2)[0].replaceFirst("(?i)(?:\\s+\\([^)]*\\))+$","").trim();
-   String[] sides=SPLIT.split(label);
-   if(sides.length!=2)continue;
+   String[] sides=MatchNames.split(label);
+   if(sides==null)sides=MatchNames.slug(line);
+   if(sides==null)continue;
    String away=sides[1].replaceFirst(" +[1-9]$","").trim();
    if(Feeds.norm(sides[0]).length()<2||Feeds.norm(away).length()<2)continue;
    rows.add(new Item(sides[0],away,line,start));
@@ -69,9 +69,10 @@ final class FixtureFeeds {
  }
  static Map<String,List<Item>> index(List<Item> rows){
   Map<String,List<Item>> result=new HashMap<>();
-  for(Item row:rows)for(String team:new String[]{row.home,row.away}){
-   for(String key:new HashSet<>(Arrays.asList(Feeds.team(team),TeamNames.key(team),TeamNames.simplified(team),Feeds.norm(team))))
-    if(key.length()>=2)result.computeIfAbsent(key,k->new ArrayList<>()).add(row);
+  for(Item row:rows){
+   Set<String> keys=new LinkedHashSet<>();
+   row.profile.index(keys);
+   for(String key:keys)if(key.length()>=2)result.computeIfAbsent(key,k->new ArrayList<>()).add(row);
   }
   return result;
  }
@@ -83,10 +84,12 @@ final class FixtureFeeds {
   for(String team:new String[]{game.home,game.away}){
    keys.add(Feeds.team(team));keys.add(TeamNames.key(team));keys.add(TeamNames.simplified(team));keys.add(Feeds.norm(team));
   }
+  game.names().index(keys);
+  Set<Item> considered=new HashSet<>();
   for(Map<String,List<Item>> catalog:catalogs){
    for(String key:keys){
     for(Item row:catalog.getOrDefault(key,Collections.emptyList())){
-     if(found.contains(row.url)||!row.matches(game))continue;
+     if(!considered.add(row)||found.contains(row.url)||!row.matches(game))continue;
      found.add(row.url);out.put("▶ Maç yayını · "+(++n),row.url);
      if(n>=18)return;
     }

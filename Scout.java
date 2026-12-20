@@ -82,6 +82,8 @@ final class Scout {
    int rank=0;
    if(left&&right||old.pair(fresh.home,fresh.away))rank=3;
    else if((timed||region)&&equivalent(old.home,fresh.away,country)&&equivalent(old.away,fresh.home,country))rank=2;
+   else if((timed||region)&&old.names().direction(fresh.names(),true)<0)rank=2;
+   else if((timed||region)&&old.names().score(fresh.names(),false,true)>0)rank=1;
    else if((timed||region)&&(left&&typo(old.away,fresh.away)||right&&typo(old.home,fresh.home)))rank=1;
    if(rank>best){found=old;best=rank;reverse=rank==2;ambiguous=false;}
    else if(rank==best&&rank>0)ambiguous=true;
@@ -208,9 +210,9 @@ final class Scout {
    title=title.replaceFirst("(?iu)^(?:bundesliga|premier league|serie [ab]|la liga|ligue [12])(?: [0-9/]+)? +[-–] +","")
     .replaceFirst("(?iu), +[0-9]+[.] +(spieltag|jornada|round).*$","")
     .replaceFirst("(?iu) +[(](direto|live|ao vivo|direct|kick-off [^)]*)[)]$","");
-   String[] pair=Directory.VERSUS.split(title,2);
-   if(pair.length!=2)continue;
-   Feeds.Match match=null;
+   String[] pair=MatchNames.split(title);
+   if(pair==null)continue;
+   Feeds.Match match=null;MatchNames listing=new MatchNames(pair[0],pair[1]);
    for(Feeds.Match game:games){
     if(!game.live(now))continue;
     // Broadcasts can start before kick-off. Require both teams, reject ambiguity.
@@ -219,6 +221,7 @@ final class Scout {
       ||(equivalent(game.home,pair[1],game.country)&&equivalent(game.away,pair[0],game.country))
       ||game.start>0&&(Feeds.same(game.home,pair[0])&&TeamNames.abbreviated(game.away,pair[1],true)
          ||Feeds.same(game.away,pair[1])&&TeamNames.abbreviated(game.home,pair[0],true))
+      ||game.names().direction(listing,game.start>0)!=0
       ||game.pair(pair[0],pair[1])||game.pair(pair[1],pair[0])))continue;
     if(match!=null){match=null;break;}
     match=game;
@@ -247,45 +250,56 @@ final class Scout {
   Map<String,Set<Feeds.Match>> index=new HashMap<>();
   for(Feeds.Match game:games){
    Set<String> keys=new HashSet<>(game.left);keys.addAll(game.right);
-   keys.add(game.home);keys.add(game.away);
+   keys.add(game.home);keys.add(game.away);game.names().index(keys);
    for(String key:keys)index.computeIfAbsent(guideKey(key),x->new LinkedHashSet<>()).add(game);
   }
   int n=0;
   for(Element row:Jsoup.parse(html).select(selector)){
-   String[] teams;String field;String attr="";long kickoff=0;
+   String[] teams;String field;String attr="";long[] times=Kickoff.UNKNOWN;
    switch(mode){
     case "es":
      teams=new String[]{row.select("td.local").text(),row.select("td.visitante").text()};
      field=".listaCanales li";attr="title";
-     try{
-      String zone=spec.length>2&&!spec[2].isEmpty()?spec[2]:region.equals("Mexico")?"America/Mexico_City":region.equals("Chile")?"America/Santiago":
-        region.equals("Colombia")?"America/Bogota":region.equals("Peru")?"America/Lima":"Europe/Madrid";
-      String date=row.select("[itemprop=startDate]").attr("content").substring(0,10);
-      kickoff=LocalDateTime.parse(date+"T"+row.select(".hora").text()).atZone(ZoneId.of(zone)).toInstant().toEpochMilli();
-     }catch(Exception ignored){}
+     times=Kickoff.parse(row.select("[itemprop=startDate]").attr("content"),row.select(".hora").text(),Kickoff.guideZone(spec));
      break;
     case "nordic":
-     teams=row.select(".rt-teams__line").text().split(" [–-] ",2);field=".match-details-channel-rt";attr="alt";break;
+     teams=row.select(".rt-teams__line").text().split(" [–-] ",2);field=".match-details-channel-rt";attr="alt";
+     times=Kickoff.parse(row.select("time[datetime]").attr("datetime"),"",Kickoff.guideZone(spec));break;
     case "uk":
      teams=row.select(".fixture-details .fixture").text().split(" v ",2);field=".channel-details .sr-only";
-     try{kickoff=Instant.parse(row.select("time[datetime]").attr("datetime")).toEpochMilli();}catch(Exception ignored){}
+     times=Kickoff.parse(row.select("time[datetime]").attr("datetime"),"",Kickoff.guideZone(spec));
      break;
     default:
      teams=row.select(".fixture__teams").text().split(" v ",2);field=".channel-pill";
      try{
       String date=row.closest(".fixture-group").select(".anchor a[id]").attr("id");
-      kickoff=LocalDateTime.parse(date+" "+row.select(".fixture__time").text(),java.time.format.DateTimeFormatter.ofPattern("yyyyMMMdd HH:mm",Locale.ENGLISH)).atZone(ZoneId.of("Europe/London")).toInstant().toEpochMilli();
+      LocalDate day=LocalDate.parse(date,java.time.format.DateTimeFormatter.ofPattern("yyyyMMMdd",Locale.ENGLISH));
+      times=Kickoff.parse(day.toString(),row.select(".fixture__time").text(),Kickoff.guideZone(spec));
      }catch(Exception ignored){}
    }
    if(teams.length!=2||teams[0].isEmpty()||teams[1].isEmpty())continue;
+   if(times.length==0)continue;
+   long kickoff=times[0];
    Set<Feeds.Match> subset=new LinkedHashSet<>();
    for(String side:teams)subset.addAll(index.getOrDefault(guideKey(side),Collections.emptySet()));
+   if(kickoff>0){
+    Set<String> hints=new HashSet<>();
+    new MatchNames(teams[0],teams[1]).index(hints);
+    for(String k:hints)subset.addAll(index.getOrDefault(guideKey(k),Collections.emptySet()));
+   }
    if(subset.isEmpty())continue;
-   Feeds.Match m=Feeds.lookup(new ArrayList<>(subset),teams[0],teams[1],"",kickoff);
+   List<Feeds.Match> possible=new ArrayList<>(subset);
+   Feeds.Match m=null;
+   for(long instant:times){
+    Feeds.Match hit=Feeds.lookup(possible,teams[0],teams[1],"",instant);
+    if(hit==null)continue;
+    if(m!=null&&m!=hit){m=null;break;}
+    m=hit;kickoff=instant;
+   }
    if(m==null||m.start==0&&kickoff>0&&Math.abs(kickoff-System.currentTimeMillis())>14400000L)continue;
    // Learn only from an unambiguous, timed fixture. Keep aliases on that event.
    if(kickoff>0&&m.start>0){
-    if(m.pair(teams[1],teams[0]))m.alias(teams[1],teams[0]);else m.alias(teams[0],teams[1]);
+    if(m.names().direction(new MatchNames(teams[0],teams[1]),true)<0)m.alias(teams[1],teams[0]);else m.alias(teams[0],teams[1]);
    }
    for(Element channel:row.select(field)){
     String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();

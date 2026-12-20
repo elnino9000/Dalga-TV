@@ -1,0 +1,99 @@
+package app.dalgatv.izle;
+import java.util.*;
+import org.json.*;
+
+final class NamesCheck {
+ static int checks;
+ static void expect(boolean value,String what){
+  if(!value)throw new AssertionError(what);
+  checks++;
+ }
+ static Feeds.Match game(String home,String away){
+  Feeds.Match m=new Feeds.Match();m.home=home;m.away=away;m.country="Turkey";
+  m.league="Super Lig";m.start=1800000000000L;m.evidence.add("LiveScore");return m;
+ }
+ static void run()throws Exception{
+  Feeds.Match m=game("Şimşek Vadisi Spor Kulübü","Aurora Heights");
+  String[] left={"SIM","Ş.V.","SIV","S. Vadisi","Simsek V.","Şimsek-Vadisi","Simsek","Şımşek Vadisi","Simesk Vadisi","Şimşek Vadsi","Vadisi"};
+  String[] right={"Aurora Heights","Aurora H.","Aur. Heights","AH","AUH","AHE","AUR","Aurora","Aurroa Heights"};
+  ScoreBoard.Index index=new ScoreBoard.Index();index.register(m);
+  for(String a:left)for(String b:right){
+   if(Feeds.norm(a).length()==2&&!b.equals(right[0])||Feeds.norm(b).length()==2&&!a.equals("Şımşek Vadisi"))continue;
+   Feeds.Match item=game(a,b);
+   expect(index.guide(item)==m&&!index.reverse,a+" / "+b);
+   expect(index.guide(game(b,a))==m&&index.reverse,"reverse "+a+" / "+b);
+  }
+  for(String sep:List.of(" V.S. "," @ "," vs. "," : ","—","-vs-"," / "," ضد "," против "," contra "))
+   expect(Directory.matches(m,"S.I.M."+sep+"A.U.R."),sep);
+  expect(Directory.matches(m,"TR | S.I.M. – A.U.R. 1080p"),"initials");
+  expect(!Directory.matches(m,"Simsek Vadisi U21 vs Aurora Heights U21"),"age");
+  expect(!Directory.matches(m,"Simsek Vadisi W vs Aurora Heights W"),"gender");
+  expect(!Directory.matches(m,"Simsek Vadisi vs Aurora Heights II"),"reserves");
+  expect(!Directory.matches(m,"Simsek Vadisi vs Highland FC"),"wrong visitor");
+  expect(index.guide(game("Şimşek Vadisi","Other Team"))==null,"one team");
+  expect(Directory.matches(game("Sever","Al Nur"),"Север vs النور"),"scripts");
+  expect(Directory.matches(game("Delta","Orion"),"Δέλτα – Орион"),"Greek/Cyrillic");
+  expect(!Directory.matches(game("Club 91","Riverport"),"Club 95 vs Riverport"),"digits");
+  Feeds.Match timed=game("SIM","AUR");timed.start+=660000;
+  expect(index.guide(timed)==null,"time");
+  index.register(game("Simona Fields","Aurora Park"));
+  expect(index.guide(game("SIM","AUR"))==null,"abbreviation collision");
+  String url="https://media.example/simsek-vadsi-vs-aurora-heights/quality.m3u8";
+  String entry="#EXTINF:-1,Live HD\n"+url;
+  Map<String,String> options=new HashMap<>();
+  FixtureFeeds.append(m,List.of(FixtureFeeds.index(FixtureFeeds.parse(entry,Set.of("media.example"),m.start))),options,m.start);
+  expect(options.containsValue(url),"slug");
+  expect(MatchNames.slug("https://media.example/stream.m3u8?token=aaa-vs-bbb")==null,"query");
+  expect(Directory.build(List.of(entry)).find(m).containsKey(url),"directory slug");
+  Feeds.Match original=game("Emerald Meadows","South Bay");
+  Feeds.Match translated=game("Zümrüt Çayırı","Güney Körfezi");
+  Feeds.Match bridge=original.copy();bridge.alias(translated.home,translated.away);
+  ScoreBoard.Index joined=new ScoreBoard.Index();joined.register(original);
+  expect(joined.guide(translated)==null,"unknown before bridge");
+  joined.learn(List.of(translated,bridge));
+  expect(joined.guide(translated)==original,"late bridge");
+  Feeds.Match unrelated=game("Emerald Meadows","South Bay");
+  expect(!unrelated.pair(translated.home,translated.away),"no alias leakage");
+  Set<String> variants=new HashSet<>();
+  TeamIndex.alternates(new JSONObject().put("Nm","Emerald Meadows").put("Abr","ZMR"),variants);
+  expect(variants.contains("zmr"),"feed abbreviation");
+  Feeds.Match reserve=game("Emerald B","Riverport");
+  reserve.homeCode="emr";reserve.awayCode="rpt";
+  ScoreBoard.Index codes=new ScoreBoard.Index();codes.register(reserve);
+  Feeds.Match coded=game("EMR","RPT");
+  expect(codes.guide(coded)==reserve,"official codes and kickoff");
+  coded.league="Other League";expect(codes.guide(coded)==null,"different reserve league");
+  coded.league=reserve.league;coded.start+=60000;expect(codes.guide(coded)==null,"different reserve time");
+  coded.start=reserve.start;codes.register(reserve.copy());expect(codes.guide(coded)==null,"duplicate codes");
+  long instant=java.time.Instant.parse("2026-12-31T21:15:00Z").toEpochMilli();
+  String[][] readings={
+   {"2026-12-31T21:15:00Z","","America/New_York"},
+   {"2027-01-01T00:15:00+03:00","12:00","Europe/London"},
+   {"2027-01-01 02:45:00 +0530","","UTC"},
+   {"2026-12-31","4:15 PM","America/New_York"},
+   {"2026-12-31","18.15","America/Sao_Paulo"},
+   {"2027-01-01","00:15","Europe/Istanbul"},
+   {"2027-01-01","03:00 UTC+05:45","UTC"},
+   {"20261231211500","","UTC"},
+   {String.valueOf(instant/1000),"","UTC"},
+   {String.valueOf(instant),"","UTC"}
+  };
+  for(String[] reading:readings)
+   expect(Arrays.equals(Kickoff.parse(reading[0],reading[1],reading[2]),new long[]{instant}),Arrays.toString(reading));
+  expect(Kickoff.parse("2026-03-29","02:30","Europe/Berlin").length==0,"spring gap");
+  long[] overlap=Kickoff.parse("2026-10-25","02:30","Europe/Berlin");
+  expect(overlap.length==2&&overlap[1]-overlap[0]==3600000L,"autumn overlap");
+  expect(Kickoff.parse("2026-07-01","15:30","Europe/Berlin")[0]==java.time.Instant.parse("2026-07-01T13:30:00Z").toEpochMilli(),"summer");
+  expect(Kickoff.parse("2026-01-01","15:30","Europe/Berlin")[0]==java.time.Instant.parse("2026-01-01T14:30:00Z").toEpochMilli(),"winter");
+  expect(Kickoff.parse("2026-01-01","15:30","CST").length==0,"ambiguous zone");
+  m.start=instant;
+  for(String time:List.of("01/01 00:15 TRT","01/01 02:45 UTC+05:30","31/12 16:15 America/New_York","01/01 04:15 WIB")){
+   String test="#EXTINF:-1,["+time+"] S.I.M. vs A.U.R.\nhttps://media.example/event.m3u8";
+   List<FixtureFeeds.Item> records=FixtureFeeds.parse(test,Set.of("media.example"),instant+300000);
+   expect(records.size()==1&&records.get(0).matches(m),time);
+  }
+  String html="<table><tr><td class=local>S.I.M.</td><td class=visitante>A.U.R.</td><td><meta itemprop=startDate content='2027-01-01T02:45:00+05:30'><ul class=listaCanales><li title='Match TV'></li></ul></td></tr></table>";
+  expect(Scout.guide(List.of(m),new String[]{"es","Spain"},html)==1,"offset with two codes");
+  System.out.println("Fixture names: "+checks+" checks passed");
+ }
+}

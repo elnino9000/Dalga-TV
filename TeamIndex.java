@@ -18,17 +18,21 @@ final class TeamIndex {
    String value=values.optString(i,"");
    if(value.length()>100)continue;
    String key=Feeds.norm(value);
-   if(key.length()>=3&&!key.matches("[0-9]+"))out.add(key);
+   if(key.length()>=2&&!key.matches("[0-9]+"))out.add(key);
   }
+ }
+ static String code(JSONObject team){
+  String code=Feeds.norm(team.optString("Abr",""));
+  return code.matches("[a-z]{2,5}")&&!code.equals("null")?code:"";
  }
  static void alternates(JSONObject team,Set<String> out){
   String primary=team.optString("Nm");
-  for(String field:new String[]{"Nm","NmS","NmL","NmAlt","Name","ShortName"}){
+  for(String field:new String[]{"Nm","NmS","NmL","NmAlt","Name","ShortName","Abr","Abbr","Abbreviation","ShrtNm","DisplayName","NmEn"}){
    String value=team.optString(field,"");
-   if(value.length()<4||value.length()>100||value.equalsIgnoreCase("null"))continue;
+   if(value.length()<(field.equals("Abr")?2:3)||value.length()>100||value.equalsIgnoreCase("null"))continue;
    if(!TeamNames.squad(primary).equals(TeamNames.squad(value)))continue;
    String k=Feeds.norm(value);
-   if(k.length()>=4)out.add(k);
+   if(k.length()>=(field.equals("Abr")?2:3)&&!k.matches("[0-9]+"))out.add(k);
   }
  }
 }
