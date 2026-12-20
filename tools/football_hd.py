@@ -1,0 +1,93 @@
+"""Additional football sources for the shared index. No device or account data."""
+from datetime import datetime
+from html import unescape
+import json
+from pathlib import Path
+import re
+import time
+from urllib.parse import urlsplit
+
+if __package__:
+    from .check import read
+else:
+    from check import read
+
+BASE = Path('tools/football_hd.m3u')
+API = 'https://iptv-org.github.io/api/streams.json'
+ARD = 'https://www.sportschau.de/streams'
+LINK = re.compile(r'https://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}/[a-zA-Z0-9_./:-]+[.]m3u8')
+
+
+def stable(url):
+    return (isinstance(url, str) and LINK.fullmatch(url) and
+            all(len(part) <= 80 and part != '..' and not part.startswith('eyJ')
+                for part in urlsplit(url).path.split('/')))
+
+
+def replacements(playlist, records):
+    """Only discover paths for reviewed channel + host pairs, never arbitrary URLs."""
+    allowed = {}
+    seen = set()
+    for label, channel, url in re.findall(r'^(#EXTINF:-1 tvg-id="([^"]+)",[^\n]+)\n(https://[^\n]+)', playlist, re.M):
+        allowed[channel, urlsplit(url).hostname] = label
+        seen.add(url)
+    counts = {}
+    for row in records:
+        url = row.get('url')
+        if not stable(url) or url in seen or row.get('referrer') or row.get('user_agent'):
+            continue
+        key = row.get('channel'), urlsplit(url).hostname
+        if key not in allowed or counts.get(key, 0) >= 3:
+            continue
+        counts[key] = counts.get(key, 0) + 1
+        seen.add(url)
+        yield allowed[key] + '\n' + url + '\n'
+
+
+def sportschau(page, now):
+    """Only current football video with both teams. No radio, highlights or geo blocks."""
+    for raw in re.findall(r'data-v="([^"]+)"', page):
+        if 'm3u8' not in raw:
+            continue
+        try:
+            item = json.loads(unescape(raw))['mc']
+            title = item['meta']['title']
+            if item.get('isGeoBlocked') is not False or re.search(
+                    'highlights|hören|radio|rückblick|handball|basketball|wiederholung', title, re.I):
+                continue
+            if not re.search('fußball|bundesliga|dfb-pokal|europa league|champions league|3[.] liga', title, re.I):
+                continue
+            start = datetime.fromisoformat(item['live']['availFromDateTime'].replace('Z','+00:00')).timestamp()
+            if not 0 <= now - start <= 10800:
+                continue
+            pair = re.split(r': | [–-] ', title)
+            teams = next((p for p in pair if p.count(' gegen ') == 1), '')
+            if not re.fullmatch(r"[\w .’'&()-]{2,60} gegen [\w .’'&()-]{2,60}", teams):
+                continue
+            for stream in item['streams']:
+                for media in stream['media']:
+                    url = media.get('url')
+                    if stable(url) and urlsplit(url).hostname.endswith(('.ard-mcdn.de','.akamaized.net','.br.de','.ndr.de')):
+                        yield '#EXTINF:-1,' + teams.replace(' gegen ', ' vs ') + '\n' + url + '\n'
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+
+
+def build():
+    playlist = BASE.read_text()
+    try:
+        records = json.loads(read(API, 10_000_000)[1])
+        playlist += ''.join(replacements(playlist, records))
+    except Exception as error:
+        print('IPTV directory unavailable:', type(error).__name__)
+    try:
+        page = read(ARD, 6_000_000)[1].decode('utf8')
+        playlist += ''.join(dict.fromkeys(sportschau(page, time.time())))
+    except Exception as error:
+        print('Sportschau unavailable:', type(error).__name__)
+    Path('out/football_hd.m3u').write_text(playlist)
+    print('HD candidates before match and video checks:', playlist.count('#EXTINF:'))
+
+
+if __name__ == '__main__':
+    build()

@@ -91,6 +91,12 @@ Uygulama her açılışta ana daldaki [channels.json](channels.json) dosyasını
 
 Her satırda name, category, page ve öncelik sırasıyla en çok dört HTTPS adresi içeren urls bulunur. order alanı menü sırasını belirler. heights her adres için ölçülen video çözünürlüğünü tutar. 0 değeri doğrulanamayan kaynakları gösterir. TV ekranında yalnızca 720p ve üzerindeki ölçülmüş kaynaklar yüksekten düşüğe denenir. International kategorisi sadece maç eşleştirmesinde kullanılır. reachable son taramada geçerli medya parçası alınabilen ilk adreslerin sayısıdır. Aynı CDN'in farklı kalite adresleri bağımsız yedek sağlamaz. ExoPlayer otomatik modda bağlantıya göre kalite seçer. Sabit kaliteli akışlarda yalnızca kaynağın çözünürlüğü bulunur.
 
+## Ortak Full HD maç kataloğu
+
+Dünya spor yayınları iş akışı yaklaşık 10 dakikada bir çalışacak şekilde zamanlanır. GitHub çalışmaları geciktirebilir. Sunucu [incelenmiş adresleri](tools/football_hd.m3u) [IPTV-org dizininde](https://iptv-org.github.io/api/streams.json) aynı kanal ve sunucuya ait alternatiflerle tamamlar. Kaynak araştırmasında [TDTChannels](https://www.tdtchannels.com/lists/tv.m3u), [Kodinerds](https://github.com/jnk22/kodinerds-iptv) ve TRT canlı yayın sayfası da kullanıldı. [Sportschau](https://www.sportschau.de/streams) için güncel, bölge engeli işaretlenmemiş futbol video kayıtlarında iki takım eşleştirilir. Radyo, özet ve gelecek tarihli kayıtlar alınmaz.
+
+Yeni havuzdaki bir bağlantı ancak canlı maçla eşleşir ve ffprobe HLS video örneğinde en az 1080 satır ölçerse ortak listeye girer. Aynı URL iki maça atanırsa ikisinden de elenir. Bir kanalın ölçüm anındaki kalitesi, yayın hakkı veya maçı Türkiye’den kesintisiz izleyebilme garantisi vermez. Kişisel erişim kodu veya cihaz kimliği toplanmaz. Önceki kaynakların ve TV kanallarının kalite ayarları korunur.
+
 ## Yayın keşfi
 
 LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfaları, Spor Ekranı ile açık M3U dizinleri kullanılır. Etkinlik numaraları yalnızca kendi sağlayıcısı içinde karşılaştırılır. Türk maçları ve diğer ülkeler ayrı başlıklarda gösterilir. Oynatıcı bulunamayan canlı maçlar Yayın Aranıyor altında kalır. Bir kanalın erişilebilir olması o an doğru karşılaşmayı verdiğini garanti etmez. Özel erişim, çerez, DRM veya abonelik gerektiren akışlar otomatik olarak açılamayabilir.

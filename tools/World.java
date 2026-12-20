@@ -70,6 +70,11 @@ public class World {
   List<String> playlists=new ArrayList<>();
   for(String url:scout.catalogs)playlists.add(fetch(url).get());
   if(Files.exists(Paths.get("sports.m3u")))playlists.add(Files.readString(Paths.get("sports.m3u")));
+  Path hdFile=Paths.get("out/football_hd.m3u");
+  Directory high=new Directory();
+  String hdList=Files.readString(Files.exists(hdFile)?hdFile:Paths.get("tools/football_hd.m3u"));
+  high.parse(hdList);
+  playlists.add(hdList);
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
@@ -136,7 +141,8 @@ public class World {
    row.put("stations",new JSONArray(m.stations.keySet())).put("players",new JSONObject(m.web));
    Map<String,String> candidates=new LinkedHashMap<>();
    m.checked.forEach((label,link)->candidates.put(link,label));
-   for(Directory.Entry entry:directory.find(m).values())candidates.put(entry.url,entry.label+" · "+entry.iso.toUpperCase(Locale.ROOT));
+   Map<String,Directory.Entry> matched=directory.find(m);
+   for(Directory.Entry entry:matched.values())candidates.put(entry.url,entry.label+" · "+entry.iso.toUpperCase(Locale.ROOT));
    Set<String> names=new HashSet<>();
    for(String station:m.stations.keySet()){
     String[] fields=station.split(" · ",2);
@@ -153,6 +159,13 @@ public class World {
    Feeds.sportOptions(m,corrections).forEach((label,link)->{
     if(Feeds.validSport(link))candidates.putIfAbsent(link,label.substring(label.indexOf(" · ")+3));
    });
+   JSONArray hd=new JSONArray();
+   for(Directory.Entry entry:matched.values()){
+    if(!high.urls.contains(entry.url)||!Feeds.validSport(entry.url))continue;
+    if(entry.iso.isEmpty())candidates.put(entry.url,"Sportschau");
+    hd.put(entry.url);
+   }
+   row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());

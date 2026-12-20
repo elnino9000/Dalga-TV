@@ -5,6 +5,17 @@ class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
   check(TeamIndex.current.names.isEmpty());
+  Directory footballHd=Directory.build(List.of(Files.readString(Paths.get("tools/football_hd.m3u"))));
+  check(footballHd.urls.size()>=40 && footballHd.urls.stream().allMatch(Feeds::validSport));
+  Feeds.Match regionalHd=new Feeds.Match();
+  regionalHd.stations.put("beIN SPORTS XTRA · Qatar","");
+  check(footballHd.find(regionalHd).isEmpty());
+  regionalHd.stations.put("beIN SPORTS XTRA · USA","");
+  check(footballHd.find(regionalHd).size()==4);
+  regionalHd.stations.clear();
+  regionalHd.stations.put("TRT Spor Yıldız · Turkey","");
+  check(footballHd.find(regionalHd).size()==1);
+  check(footballHd.find(regionalHd).keySet().iterator().next().contains("trtspor2."));
   Feeds.Match unnamed=new Feeds.Match();
   unnamed.home="FC Northfield United";unnamed.away="Southfield Sporting";
   unnamed.evidence.add("live");
