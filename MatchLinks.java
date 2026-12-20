@@ -45,8 +45,9 @@ final class MatchLinks {
   for(Map.Entry<String,Failure> e:row.entrySet()){
    Failure f=e.getValue();
    if(f.until<=elapsed)continue;
-   if(e.getKey().equals(route)||!f.media.isEmpty()&&f.media.equals(media)||
-      f.verified!=null&&f.verified.url.equals(media))return true;
+   // A player page can issue a fresh URL while its old failure is still cached.
+   if(e.getKey().equals(route)&&(media.isEmpty()||media.equals(route))
+      ||!f.media.isEmpty()&&f.media.equals(media))return true;
   }
   return false;
  }
@@ -60,7 +61,7 @@ final class MatchLinks {
   Map<String,Failure> row=failures.computeIfAbsent(game,k->new LinkedHashMap<>());
   long elapsed=SystemClock.elapsedRealtime();
   row.values().removeIf(f->f.until<=elapsed);
-  if(row.containsKey(route))return;
+  if(row.containsKey(route)&&row.get(route).media.equals(media))return;
   Failure f=new Failure(media);
   row.put(route,f);
   String page=game.routes.getOrDefault(route,""),alternate=game.alternatePages.getOrDefault(route,"");

@@ -73,10 +73,13 @@ final class LiveScan {
   return rows;
  }
  static void reconcile(Feeds.Match game,Feeds.Match fresh){
+  reconcile(game,fresh,Collections.emptySet());
+ }
+ static void reconcile(Feeds.Match game,Feeds.Match fresh,Set<String> pending){
   if(!game.eventId.equals(fresh.eventId)||!fresh.web.values().stream().anyMatch(Feeds::supported))return;
   // A partial language-specific page can omit a route sampled by the server.
   // Keep it as a candidate only. Local playback still requires a fresh check.
-  game.web.values().removeIf(url->Feeds.supported(url)&&!fresh.web.containsValue(url)
+  game.web.values().removeIf(url->Feeds.supported(url)&&!pending.contains(url)&&!fresh.web.containsValue(url)
     &&!LiveGate.fullHd(game.videoHeights.getOrDefault(url,0)));
   game.routes.keySet().retainAll(game.web.values());
  }

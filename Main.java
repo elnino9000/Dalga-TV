@@ -99,7 +99,8 @@ public class Main extends LydiaScreen {
    status.setTextColor(found?paper:gray);status.setClickable(found&&!tv);
    if(found){
     int size=Scout.height(links.keySet().iterator().next());
-    monitor.mark(playbackLink(game,links.values().iterator().next()),"card_"+size+"p");
+    for(Map.Entry<String,String> link:links.entrySet())
+     monitor.mark(playbackLink(game,link.getValue()),"card_"+Scout.height(link.getKey())+"p");
     String quality=size>0?size+"p":"İzle";
     int count=distinctVideos(game,links);
     status.setText("▶ "+quality+"\n"+count+" yayın"+(count<links.size()?"\n+"+(links.size()-count)+" yedek":""));
@@ -1098,14 +1099,25 @@ public class Main extends LydiaScreen {
    if(ticket==seq&&result.isEmpty()&&Feeds.playerPage(route))
     try{result=Feeds.resolve(link,"",true);}catch(Exception ignored){}
    Feeds.Sample sample=null;
-   if(ticket==seq&&!result.isEmpty())try{sample=Feeds.videoSample(result,VideoHeight::read);}catch(Exception ignored){}
-   // Signed media may expire after resolving the player. Get one fresh copy.
-   if(confirmed&&sample==null&&ticket==seq&&!result.isEmpty()){
+   String issue="";
+   if(ticket==seq&&!result.isEmpty())try{
+    sample=Feeds.videoSample(result,VideoHeight::read);
+    if(sample==null)issue="empty_sample";
+   }catch(Feeds.Denied blocked){issue="denied";}
+    catch(java.net.SocketTimeoutException timeout){issue="sample_timeout";}
+    catch(Exception unavailable){issue="sample_error";}
+   // Local discovery has no server measurement. A first-read timeout still
+   // deserves one re-resolution, even for a never-before-seen player.
+   boolean retrying=sample==null&&!issue.isEmpty()&&!issue.equals("denied")&&ticket==seq;
+   if(retrying){
     try{
      String retry=Feeds.resolve(link,route,true);
-     if(!retry.isEmpty()){result=retry;sample=Feeds.videoSample(retry,VideoHeight::read);}
-    }catch(Exception ignored){}
+     if(!retry.isEmpty()&&ticket==seq){
+      result=retry;sample=Feeds.videoSample(retry,VideoHeight::read);
+     }
+    }catch(Feeds.Denied blocked){issue="denied";}catch(Exception ignored){}
    }
+   final String initialIssue=issue;
    final String stream=result;
    int size=sample==null?0:VideoHeight.read(sample.data);
    final int height=size;
@@ -1115,11 +1127,14 @@ public class Main extends LydiaScreen {
     if(ticket!=seq||isDestroyed())return;
     resolving.remove(link);
     if(!stopped&&ready&&link.equals(playing)&&gate.passed.containsKey(preparedStream)){debounce();return;}
+    if(!initialIssue.isEmpty())monitor.mark(link,initialIssue);
+    if(retrying)monitor.mark(link,height>0?"retry_measured":"retry_unmeasured");
+    monitor.bind(link,stream);
     monitor.mark(link,stream.isEmpty()?"resolution_failed":height==0?"resolved_unmeasured":"sample_"+height+"p");
     resolved.put(link,stream);
     // A resolved address without a measurable sample still needs a direct
     // HLS check before the hardware decoder gets the last word.
-    if(!stream.isEmpty())monitor.mark(stream,"resolved_from_"+monitor.id(link));
+
     // A segment can start between keyframes. Leave unknown sizes for the
     // Media3 first-frame check instead of completing an unmeasured probe.
     if(height==0&&target>=1080&&!stream.isEmpty()&&(probe==null||!stream.equals(probe.link))){
@@ -1506,7 +1521,9 @@ public class Main extends LydiaScreen {
   }
   if(matchLinks.failures.containsKey(m))ordered.values().removeIf(media->{
    String route=playbackLink(m,media);
-   return matchLinks.failed(m,route,resolved.getOrDefault(route,media));
+   boolean blocked=matchLinks.failed(m,route,resolved.getOrDefault(route,media));
+   if(blocked)monitor.mark(route,"prior_playback_error");
+   return blocked;
   });
   return ordered;
  }
@@ -2076,11 +2093,22 @@ public class Main extends LydiaScreen {
    String media=resolved.get(link);
    if(media!=null&&gate.passed.containsKey(media))item.videoHeights.merge(link,heights.getOrDefault(media,0),Math::max);
   }
-  LiveScan.reconcile(item,result);
+  Set<String> pending=new HashSet<>();
+  for(String link:item.web.values()){
+   String media=resolved.get(link);
+   if(resolving.contains(link)||media!=null&&!media.isEmpty()&&
+      (gate.sampling.contains(media)||probe!=null&&media.equals(probe.link)||
+       !gate.attempted.contains(media)&&!gate.unavailable.contains(media)&&!NetworkPolicy.expired(media,System.currentTimeMillis()))){
+    pending.add(link);
+    if(!result.web.containsValue(link))monitor.mark(link,"retained_in_flight");
+   }
+  }
+  LiveScan.reconcile(item,result,pending);
   for(String link:result.checked.values())if(!item.checked.containsValue(link))
    item.checked.put("▶ Etkinlik · "+(item.checked.size()+1),link);
-  for(String key:result.web.keySet())if(!item.web.containsValue(result.web.get(key)))
-   item.web.put(item.web.containsKey(key)?key+" · "+(item.web.size()+1):key,result.web.get(key));
+  for(String route:result.web.values())if(!item.web.containsValue(route))
+   monitor.mark(route,Feeds.supported(route)?"discovered":"unsupported_format");
+  Competitions.append(item.web,result.web);
   Feeds.correct(item,sportsCatalog);
   invalidateMatch(item);
  }

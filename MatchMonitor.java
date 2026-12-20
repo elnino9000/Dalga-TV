@@ -36,10 +36,31 @@ final class MatchMonitor {
    }catch(java.security.NoSuchAlgorithmException missing){throw new IllegalStateException(missing);}
   });
  }
+ // Link short-lived media identities back to their stable player throughout
+ // resolution, sampling, verification, menu selection and first frame.
+ private final Map<String,String> routes=new LinkedHashMap<String,String>(){
+  protected boolean removeEldestEntry(Map.Entry<String,String> e){return size()>2048;}
+ };
+ private final Map<String,ArrayDeque<String>> paths=new LinkedHashMap<String,ArrayDeque<String>>(16,.75f,true){
+  protected boolean removeEldestEntry(Map.Entry<String,ArrayDeque<String>> e){return size()>512;}
+ };
+ void bind(String route,String media){
+  if(media==null||media.isEmpty())return;
+  String key=id(media);
+  routes.put(key,id(route));
+  mark(route,"media_"+key);
+ }
+ List<String> path(String route){
+  ArrayDeque<String> steps=paths.get(id(route));
+  return steps==null?Collections.emptyList():new ArrayList<>(steps);
+ }
  void mark(String url,String stage){
-  String key=id(url);
-  if(!stage.equals(stages.put(key,stage)))
-   android.util.Log.d("LydiaTrace","source="+key+" stage="+stage);
+  String key=id(url),source=routes.getOrDefault(key,key);
+  if(stage.equals(stages.put(key,stage)))return;
+  ArrayDeque<String> steps=paths.computeIfAbsent(source,k->new ArrayDeque<>());
+  if(steps.size()>=32)steps.removeFirst();
+  steps.addLast(SystemClock.elapsedRealtime()+" "+stage);
+  android.util.Log.d("LydiaTrace","source="+source+" media="+key+" stage="+stage);
  }
  private static boolean fresh(String key,long packed,long now){
   long age=now-(packed>>>8);
