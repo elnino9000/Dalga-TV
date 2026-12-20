@@ -50,6 +50,42 @@ public class World {
   }
   return window;
  }
+ // Exact programme IDs alone can resolve a station listed for concurrent matches.
+ // A name, a country or a quality hint is insufficient evidence.
+ static String channelKey(String id){
+  java.util.regex.Matcher m=Directory.ID.matcher(id.toLowerCase(Locale.ROOT));
+  if(!m.matches()||!id.matches("(?i)[a-z0-9._+-]+(?:@(?:hd|sd|fhd))?"))return "";
+  String name=m.group(1).replaceFirst("[._-](?:hd|sd|fhd)$","").replaceAll("[._-]","");
+  if(name.length()<3||name.matches("[0-9]+"))return "";
+  return name+"."+m.group(2);
+ }
+ static class ProgrammeIndex{
+  final Map<String,List<Directory.Entry>> exact=new HashMap<>(),aliases=new HashMap<>();
+  final Set<String> ambiguous=new HashSet<>();
+  ProgrammeIndex(Directory... directories){
+   Map<String,String> owners=new HashMap<>();
+   for(Directory d:directories)d.channels.forEach((id,entries)->{
+    exact.computeIfAbsent(id,k->new ArrayList<>()).addAll(entries);
+    String key=channelKey(id);
+    if(key.isEmpty())return;
+    String base=id.split("@",2)[0];
+    if(!owners.computeIfAbsent(key,k->base).equals(base))ambiguous.add(key);
+    aliases.computeIfAbsent(key,k->new ArrayList<>()).addAll(entries);
+   });
+  }
+  Map<String,Directory.Entry> find(Feeds.Match game,long now){
+   Map<String,Directory.Entry> found=new LinkedHashMap<>();
+   game.airIds.forEach((id,stop)->{
+    if(stop<=now)return;
+    for(Directory.Entry e:exact.getOrDefault(id,Collections.emptyList()))found.put(e.url,e);
+    String key=channelKey(id);
+    if(!key.isEmpty()&&!ambiguous.contains(key))
+     for(Directory.Entry e:aliases.getOrDefault(key,Collections.emptyList()))
+      if(e.iso.equals(key.substring(key.length()-2)))found.putIfAbsent(e.url,e);
+   });
+   return found;
+  }
+ }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
@@ -123,6 +159,7 @@ public class World {
   regionalHd.events.clear(); // require a guide ID or a named station with its country
   playlists.add(hdList);
   Directory directory=Directory.build(playlists);
+  ProgrammeIndex programmes=new ProgrammeIndex(directory,regionalHd);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
   // Scheduling only. Never expose a previous measurement as current evidence.
@@ -237,6 +274,16 @@ public class World {
     int hint=regionalHd.heights.getOrDefault(e.url,0);
     if(hint>0)hints.put(e.url,Math.max(hint,hints.optInt(e.url)));
    }
+   Map<String,Directory.Entry> scheduled=programmes.find(m,System.currentTimeMillis());
+   for(Directory.Entry e:scheduled.values()){
+    if(!Feeds.validSport(e.url)||candidates.containsKey(e.url))continue;
+    candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
+    hd.put(e.url);
+    if(e.height>0)hints.put(e.url,Math.max(e.height,hints.optInt(e.url)));
+   }
+   Set<String> onAir=new HashSet<>(scheduled.keySet());
+   onAir.retainAll(candidates.keySet());
+   row.put("scheduledUrls",new JSONArray(onAir));
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();

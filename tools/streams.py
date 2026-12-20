@@ -38,7 +38,16 @@ def verify(rows, hints=None, diagnostics=False):
                 owners.setdefault(url, set()).add(index)
                 label = row['candidates'][url]
                 hints[url] = max(hints.get(url,0),quality_hint(label))
-    urls = [url for url, ids in owners.items() if len(ids) == 1]
+    scheduled = [set(row.pop("scheduledUrls", [])) for row in rows]
+    resolved = {}
+    for url, ids in owners.items():
+        if len(ids) < 2:
+            continue
+        exact = [i for i in ids if url in scheduled[i]]
+        if len(exact) == 1:
+            resolved[url] = exact[0]
+    print("Conflicts resolved by unique current programme ID:",len(resolved))
+    urls = [url for url, ids in owners.items() if len(ids) == 1 or url in resolved]
     urls.sort(key=lambda url:(priority(hints.get(url,0)),url not in hd))
     print('Match HLS: unique', len(urls), 'ambiguous', len(owners)-len(urls))
     def inspect(url):
@@ -65,19 +74,20 @@ def verify(rows, hints=None, diagnostics=False):
         for url,result in zip(retry,pool.map(isolated,retry)):
             if result is not None:good[url]=result
     for u,ids in owners.items():
-        outcome = ('ambiguous' if len(ids)>1 else 'unverified' if u not in good else
+        outcome = ('ambiguous' if len(ids)>1 and u not in resolved else 'unverified' if u not in good else
                    str(good[u].get('height',0))+'p')
         print('HLS source', hashlib.sha256(u.encode()).hexdigest()[:12], outcome, 'retry' if u in retry else '')
     print("HD links matched:", len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))
-    for row in rows:
+    for index,row in enumerate(rows):
         candidates = row.pop('candidates', {})
         if diagnostics:
             row["scan"] = dict(candidates=len(candidates),
-            ambiguous=sum(len(owners.get(u,()))>1 for u in candidates),
-            invalid=sum(u not in owners for u in candidates),
-            failed=sum(len(owners.get(u,()))==1 and u not in good for u in candidates))
+                ambiguous=sum(len(owners.get(u,()))>1 and resolved.get(u)!=index for u in candidates),
+                invalid=sum(u not in owners for u in candidates),
+                failed=sum((len(owners.get(u,()))==1 or resolved.get(u)==index) and u not in good
+                           for u in candidates))
         row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}
-                          for u in sorted((u for u in candidates if u in good),
+                          for u in sorted((u for u in candidates if u in good and resolved.get(u,index)==index),
                                key=lambda u:(-good[u].get('height',0),-good[u].get('fps',0),len(u)))]
     print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')
 

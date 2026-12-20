@@ -1,0 +1,22 @@
+package app.dalgatv.izle;
+import java.util.*;
+
+public class ProgrammeCheck {
+ public static void main(String[] args){
+  Directory d=new Directory();
+  for(String id:List.of("Sports2.tr@HD","Sports2.fr","Sports2.tr@West","Sports1.tr","Sports2+.tr","Sports2UHD.tr"))
+   d.parse("#EXTINF:-1 tvg-id=\""+id+"\",Test\nhttps://test.example/"+id.replace('@','-')+".m3u8");
+  World.ProgrammeIndex index=new World.ProgrammeIndex(d);
+  Feeds.Match game=new Feeds.Match();
+  game.airIds.put("s.ports.2.hd.tr",500L);
+  if(!index.find(game,499).keySet().equals(Set.of("https://test.example/Sports2.tr-HD.m3u8")))
+   throw new AssertionError("channel, region or edition mismatch");
+  if(!index.find(game,500).isEmpty())throw new AssertionError("expired");
+  d.parse("#EXTINF:-1 tvg-id=\"Sports.2.tr\",Other\nhttps://test.example/other.m3u8");
+  if(!new World.ProgrammeIndex(d).find(game,499).isEmpty())throw new AssertionError("ambiguous ID");
+  game.airIds.clear();game.airIds.put("sports.2.tr",500L);
+  if(!new World.ProgrammeIndex(d).find(game,499).keySet().equals(Set.of("https://test.example/other.m3u8")))
+   throw new AssertionError("exact ID");
+  System.out.println("Programme identity checks passed");
+ }
+}

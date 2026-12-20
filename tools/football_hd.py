@@ -107,6 +107,34 @@ def regional(channels, records, feeds=()):
             yield f'#EXTINF:-1 tvg-id="{c["id"]}"{hint},{label}\n{u}\n'
 
 
+# Famelack channel metadata, MIT license in tools/Famelack-LICENSE.txt.
+FAMELACK = 'https://raw.githubusercontent.com/famelack/famelack-channels/main/tv/categories/all.json'
+
+
+def international(rows):
+    """Country-qualified secondary directory. No special headers or URL parameters."""
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or row.get('isGeoBlocked') is not False:
+            continue
+        label, code, sources = row.get('name'), row.get('country'), row.get('sources')
+        if not isinstance(code, str) or not re.fullmatch('[a-z]{2}', code):
+            continue
+        if not isinstance(label, str) or not re.fullmatch(r"[\w .'’&+()-]{3,80}",label):
+            continue
+        if code == 'tr' and 'bein' in re.sub('[^a-z]', '', label.lower()):
+            continue
+        if not isinstance(sources,dict) or not isinstance(sources.get('streams'),list):
+            continue
+        for url in sources['streams']:
+            if not stable(url) or re.search(r'/live/[^/]+/[^/]+/|/token/|[.]local/',url,re.I):
+                continue
+            if (label,code,url) in seen:
+                continue
+            seen.add((label,code,url))
+            yield f'#EXTINF:-1 tvg-country="{code}",{label}\n{url}\n'
+
+
 def build():
     target = Path("out/regional.m3u")
     target.write_text("#EXTM3U\n")
@@ -124,6 +152,16 @@ def build():
         print('Regional HLS targets:', len(set(extra.splitlines()[1::2])))
     except Exception as error:
         print('IPTV directory unavailable:', type(error).__name__)
+    try:
+        rows = json.loads(read(FAMELACK,5_000_000)[1])
+        entries = list(international(rows))
+        old = set(target.read_text().splitlines()[2::2])
+        additional = {entry.splitlines()[1] for entry in entries} - old
+        print('Famelack distinct extra regional URLs:',len(additional))
+        with target.open('a') as output:
+            output.writelines(entries)
+    except Exception as error:
+        print('Secondary directory unavailable:',type(error).__name__)
     try:
         page = read(ARD, 6_000_000)[1].decode('utf8')
         playlist += ''.join(dict.fromkeys(sportschau(page, time.time())))

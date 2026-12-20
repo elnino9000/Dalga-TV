@@ -133,3 +133,23 @@ class FootballHD(unittest.TestCase):
         self.assertEqual({r['height'] for r in rows[0]['checked']},{1080,1440})
         self.assertEqual(rows[1],{'checked':[]})
         self.assertEqual(set(rows[0]),{'checked'})
+
+class ExtraCatalog(unittest.TestCase):
+    def test_country_and_safe_sources(self):
+        u='https://video.example/match.m3u8'
+        row=dict(name='TV Sports',country='es',isGeoBlocked=False,
+                 sources=dict(streams=[u,u,u+'?token=abc','https://server.example/live/abc/xyz/1.m3u8']))
+        self.assertEqual(list(hd.international([row,row,dict(row,isGeoBlocked=True),
+            dict(row,name='Bad\n#EXTINF'),dict(row,country='tr',name='beIN Sports 1'),
+            dict(row,sources=None)])),['#EXTINF:-1 tvg-country="es",TV Sports\n'+u+'\n'])
+
+    def test_simultaneous_broadcast_requires_unique_id(self):
+        u='https://video.example/match.m3u8'
+        for exact in ([False,True],[True,False],[False,False],[True,True]):
+            rows=[dict(candidates={u:'Sports'},scheduledUrls=[u] if match else []) for match in exact]
+            with patch.object(streams,'profile',return_value=(1080,50)) as probe:
+                streams.verify(rows,diagnostics=True)
+            self.assertEqual(probe.call_count,int(sum(exact)==1))
+            for i,row in enumerate(rows):
+                self.assertNotIn('scheduledUrls',row)
+                self.assertEqual(bool(row['checked']),exact[i] and sum(exact)==1)
