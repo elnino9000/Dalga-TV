@@ -1,4 +1,6 @@
-# Lydia Live 6.8
+# Lydia Live 6.9
+
+Telefon ve TV’de görünür yayın oynarken veya yüklenirken ekran açık kalır. Duraklatınca normal uyku ayarları geçerlidir. TV’de Ana Ekran tuşu yayını kapatır. Telefonda küçük pencere ve arka plan sesi kullanılabilir.
 
 Android TV 11 ve üstünde Listeler → Otomatik FPS uyumu varsayılan olarak açıktır. Oynatıcı kararlı kare hızını Android’e bildirir. Android 12 ve üstünde sistem izin veriyorsa geçiş sırasında ekran kısa süre kararabilir. Uyumsuz ekranlarda cihaz kendi modunda kalabilir. TV kaynakları aynı çözünürlükteyse ölçülen kare hızı daha yüksek adres önce denenir.
 6.6 sürümünde Android uygulama simgesi ve Google TV görseli ortalanmış LYDIA LIVE logosunu kullanır.
@@ -41,7 +43,7 @@ TV Kanalları açık ve oynatıcı durmuşken cihaz adayları sessizce sırayla 
 
 ## Oynatma ve arka plan
 
-Ana ekrana dönünce ses devam eder. Bildirimden duraklatın, devam ettirin veya durdurun. Son uygulamalar ekranından kaldırınca oynatma sona erer. Arka planda yayın veri tüketmeye devam eder.
+Telefonda ana ekrana dönünce ses devam eder. Bildirimden duraklatın, devam ettirin veya durdurun. Son uygulamalar ekranından kaldırınca oynatma sona erer. Arka planda yayın veri tüketmeye devam eder.
 
 Oynatma başlayınca yoğun yayın taraması durur, maç ekranında skor takibi devam eder. Dengeli mod maçlarda ve sabit spor kanallarında yayın penceresinin sonundan 12 saniye geriyi hedefler. Oynatma yeniden hazır olduğunda 15 saniyeyi aşan gecikme için ileri sarılır. Yayıncının kendi gecikmesi bu hesaba dahil değildir. Aynı kaynağın tekrar takılması durumunda kullanılabilir diğer kaynaklar denenir. Kesilen ağ geri geldiğinde yayın yeniden açılır. Desteklenen tek kaliteli fMP4 yayınlarında sıradaki iki parça belleğe alınır. Otomatik seçimde 45 saniye içinde iki takılmada yedek varsa denenir. Sorunlu adres iki dakika boyunca yedekler arasında son sıraya alınır. Sabit spor kanallarının kalite sınırı korunur.
 
@@ -98,7 +100,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v6.8 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v6.9 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.

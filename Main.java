@@ -520,8 +520,16 @@ public class Main extends LydiaScreen {
   if(probe!=null)probe.close();
   resolving.clear();gate.sampling.clear();
  }
+ // Only the visible playback window may prevent sleep. Background audio and
+ // catalogue probes use a separate lifecycle and must never wake the display.
+ boolean windowVisible;
+ void updateScreen(int state,boolean play){
+  boolean keep=windowVisible&&!stopped&&play&&(state==Player.STATE_READY||state==Player.STATE_BUFFERING);
+  int flag=WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+  if(((getWindow().getAttributes().flags&flag)!=0)!=keep)getWindow().setFlags(keep?flag:0,flag);
+ }
  void stoppedUi(){
-  stopped=true;ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
+  stopped=true;updateScreen(Player.STATE_IDLE,false);ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
   if(!sports&&foreground)timer.post(()->{if(stopped&&!sports&&!isDestroyed()){loadFixed();rebuildFixed();refresh();}});
   pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
   if(foreground&&sports&&!isFinishing())timer.post(()->{if(stopped&&foreground&&sports&&!isDestroyed())schedule();});
@@ -604,6 +612,7 @@ public class Main extends LydiaScreen {
   playbackListener=new Player.Listener(){
    public void onEvents(Player p,Player.Events events){
     if(!stopped&&!PlaybackService.active&&p.getMediaItemCount()==0)stoppedUi();
+    updateScreen(p.getPlaybackState(),p.getPlayWhenReady());
     if(!stopped&&events.containsAny(Player.EVENT_TIMELINE_CHANGED,Player.EVENT_PLAYBACK_STATE_CHANGED,Player.EVENT_PLAY_WHEN_READY_CHANGED))syncSoon();
    }
    public void onPlayWhenReadyChanged(boolean play,int reason){
@@ -821,8 +830,22 @@ public class Main extends LydiaScreen {
   }
   return super.dispatchKeyEvent(e);
  }
+ void leaveTv(){
+  if(tv&&!isChangingConfigurations()&&(!stopped||PlaybackService.active))tvBack();
+ }
+ @Override protected void onStart(){
+  super.onStart();windowVisible=true;
+  updateScreen(engine.getPlaybackState(),engine.getPlayWhenReady());
+ }
+ @Override protected void onStop(){
+  windowVisible=false;updateScreen(Player.STATE_IDLE,false);
+  // Some TV launchers switch apps without delivering onUserLeaveHint.
+  leaveTv();
+  super.onStop();
+ }
  protected void onUserLeaveHint(){
   super.onUserLeaveHint();
+  if(tv){leaveTv();return;}
   if(Build.VERSION.SDK_INT<31&&mini!=null)mini.enter(false);
  }
  public void onBackPressed(){if(full)toggle();else if(!stopped&&PlaybackService.active)moveTaskToBack(true);else super.onBackPressed();}
