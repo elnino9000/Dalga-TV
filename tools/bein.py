@@ -64,7 +64,7 @@ def tr_one(title,region=False):
     return m[2] in ('bein','beinspor') or near(m[2],'beinsport') or near(m[2],'beinsports')
 
 
-def discover(text):
+def discover(text,hints=None):
     label = ''
     for line in map(str.strip,text.splitlines()):
         if line.startswith('#EXTINF:'):
@@ -83,38 +83,68 @@ def discover(text):
             if not tr_one(title,region):
                 continue
             if re.fullmatch(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'(?i)/live/[^/]+/[^/]+/|/(?:auth|token|private|password)/|/\.\./|/[^/]+/[^/]+/\d+\.m3u8$|[a-z0-9_-]{48,}',line):
+                if hints is not None:
+                    label_text=normalize(title)
+                    size=next((h for h,tag in [(4320,'4320p|8k'),(2160,'2160p|4k|uhd'),(1440,'1440p|2k'),(1080,'1080[pi]|fullhd|fhd')] if re.search(tag,label_text)),0)
+                    hints[line]=max(hints.get(line,0),size)
                 yield line
 
 
+def rank(meta):
+    def number(pattern):
+        match=re.search(pattern,meta,re.I)
+        return float(match[1]) if match else 0
+    return (number(r'RESOLUTION=\d+x(\d+)'),number(r'FRAME-RATE=(\d+(?:\.\d+)?)'),number(r'(?<!-)BANDWIDTH=(\d+)'))
+
+
+def variants(url,deadline,depth=0,audio=None,seen=None):
+    if depth>=3 or time.monotonic()>=deadline:
+        return
+    if seen is None:
+        seen=set()
+    if (url,audio) in seen:
+        return
+    seen.add((url,audio))
+    url,raw=read(url,250000)
+    text=raw.decode('utf-8-sig').strip()
+    if not text.startswith('#EXTM3U') or any(tag in text for tag in ('#EXT-X-ENDLIST','#EXT-X-KEY:','#EXT-X-BYTERANGE')):
+        return
+    layers=[]
+    pending=None
+    parts=[]
+    tracks={}
+    for line in map(str.strip,text.splitlines()):
+        if line.startswith('#EXT-X-STREAM-INF:'):
+            pending=line
+        elif line.startswith('#EXT-X-MEDIA:') and 'TYPE=AUDIO' in line:
+            group=re.search(r'GROUP-ID="([^"]+)"',line)
+            uri=re.search(r'URI="([^"]+)"',line)
+            if group and uri:
+                priority=('LANGUAGE="tr"' in line,'DEFAULT=YES' in line)
+                if group[1] not in tracks or priority>tracks[group[1]][0]:
+                    tracks[group[1]]=(priority,urljoin(url,uri[1]))
+        elif line and not line.startswith('#'):
+            if pending:
+                layers.append((pending,line))
+                pending=None
+            else:
+                parts.append(urljoin(url,line))
+    if not layers:
+        if len(parts)>=2 and '#EXTINF:' in text:
+            init=re.search(r'#EXT-X-MAP:URI="([^"]+)"',text)
+            yield parts,(urljoin(url,init[1]) if init else None),audio
+        return
+    for meta,child in sorted(layers,key=lambda pair:rank(pair[0]),reverse=True):
+        group=re.search(r'AUDIO="([^"]+)"',meta)
+        alt=tracks.get(group[1],(None,audio))[1] if group else audio
+        try:
+            yield from variants(urljoin(url,child),deadline,depth+1,alt,seen)
+        except (OSError,ValueError,EOFError):
+            continue
+
+
 def playlist(url):
-    audio = None
-    for _ in range(3):
-        url,raw = read(url,250000)
-        text = raw.decode('utf-8-sig').strip()
-        if not text.startswith('#EXTM3U') or any(tag in text for tag in ('#EXT-X-ENDLIST','#EXT-X-KEY:','#EXT-X-BYTERANGE')):
-            raise ValueError()
-        layers = re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',text)
-        if not layers:
-            parts = [urljoin(url,v.strip()) for v in text.splitlines() if v.strip() and not v.startswith('#')]
-            if len(parts)<2 or '#EXTINF:' not in text:
-                raise ValueError()
-            init = re.search(r'#EXT-X-MAP:URI="([^"]+)"',text)
-            return parts,(urljoin(url,init[1]) if init else None),audio
-        def rank(pair):
-            def number(pattern):
-                return float((re.findall(pattern,pair[0],re.I) or [0])[0])
-            return (number(r'RESOLUTION=\d+x(\d+)'),number(r'FRAME-RATE=([0-9.]+)'),number(r'(?<!-)BANDWIDTH=(\d+)'))
-        meta,child = max(layers,key=rank)
-        group = re.search(r'AUDIO="([^"]+)"',meta)
-        if group:
-            for tag in text.splitlines():
-                if tag.startswith('#EXT-X-MEDIA:') and 'TYPE=AUDIO' in tag and 'GROUP-ID="'+group[1]+'"' in tag:
-                    uri = re.search(r'URI="([^"]+)"',tag)
-                    if uri:
-                        audio = urljoin(url,uri[1])
-                        break
-        url = urljoin(url,child.strip())
-    raise ValueError()
+    return next(variants(url,time.monotonic()+20))
 
 
 def streams(data):
@@ -131,30 +161,54 @@ def measure(data,audio=b''):
     return video['width'],video['height'],round(int(n)/max(int(d),1))
 
 
+def sample_variant(url,variant,start):
+    parts,init,alternate=variant
+    head=read(init,300000)[1] if init else b''
+    audio=b''
+    if alternate:
+        audio_parts,audio_init,_=playlist(alternate)
+        audio=(read(audio_init,150000)[1] if audio_init else b'')+read(audio_parts[-2],250000)[1]
+    # The newest segment may be listed before its upload is complete.
+    for end in (-1,-2):
+        if len(parts)<1-end:
+            break
+        try:
+            sample=read(parts[end-1],1350000)[1]
+            w,h,fps=measure(head+sample,audio)
+            if w<1920 or h<1080:
+                return {}
+            other=read(parts[end],300000)[1]
+            if min(len(sample),len(other))<8192 or sample[:65536]==other[:65536]:
+                continue
+            if __package__:from .picture import save
+            else:from picture import save
+            save(url,h,head+sample)
+            elapsed=time.monotonic()-start
+            return dict(height=h,fps=fps,samples=[digest(data[:65536]) for data in (sample,other)],
+                        transport=urlsplit(parts[end-1]).scheme.upper(),score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
+        except (OSError,ValueError,KeyError,StopIteration,subprocess.SubprocessError,EOFError):
+            continue
+    return {}
+
+
+def quality(row):
+    return row.get('height',0),row.get('fps',0),row.get('score',0)
+
+
 def inspect(url):
+    start=time.monotonic()
+    best={}
     try:
-        start = time.monotonic()
-        parts,init,alternate = playlist(url)
-        head = read(init,300000)[1] if init else b''
-        sample = read(parts[-2],1350000)[1]
-        audio = b''
-        if alternate:
-            audio_parts,audio_init,_ = playlist(alternate)
-            audio = (read(audio_init,150000)[1] if audio_init else b'')+read(audio_parts[-2],250000)[1]
-        w,h,fps = measure(head+sample,audio)
-        if __package__:from .picture import save
-        else:from picture import save
-        save(url,h,head+sample)
-        if w<1920 or h<1080:
-            return {}
-        other = read(parts[-1],300000)[1]
-        if len(other)<8192 or sample[:65536]==other[:65536]:
-            return {}
-        elapsed = time.monotonic()-start
-        return dict(height=h,fps=fps,samples=[digest(data[:65536]) for data in (sample,other)],
-                    transport=urlsplit(parts[-2]).scheme.upper(),score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
+        for variant in variants(url,start+35):
+            try:
+                row=sample_variant(url,variant,start)
+                if quality(row)>quality(best):
+                    best=row
+            except Exception:
+                continue
     except Exception:
-        return {}
+        pass
+    return best
 
 
 def update(old,result,now):
@@ -166,9 +220,9 @@ def update(old,result,now):
     return dict(old,checked=now,failures=min(3,failures+1),score=max(0,old.get('score',0)-25))
 
 
-def scan(feed):
+def scan(feed,hints=None):
     try:
-        return set(discover(read(feed,8000000)[1].decode('utf8','ignore')))
+        return set(discover(read(feed,8000000)[1].decode('utf8','ignore'),hints))
     except Exception:
         return set()
 
@@ -198,7 +252,7 @@ def group_mirrors(rows):
             row['matchOnly'] = first['matchOnly']
 
 
-def select(candidates,now,limit=64):
+def select(candidates,now):
     hosts = defaultdict(list)
     for url in sorted(candidates):
         hosts[urlsplit(url).hostname].append(url)
@@ -210,10 +264,10 @@ def select(candidates,now,limit=64):
     if buckets:
         offset = (now//900)%len(buckets)
         buckets = buckets[offset:]+buckets[:offset]
-    while buckets and len(result)<limit:
+    while buckets:
         result.extend(v.pop() for v in buckets)
         buckets = [v for v in buckets if v]
-    return result[:limit]
+    return result
 
 
 def config():
@@ -227,6 +281,15 @@ def catalogs(dynamic=True):
     return sorted(set(CATALOGS).union(extra).union(config()["feeds"]).union(x for x in feeds if x.startswith('https://')))
 
 
+def ordered(candidates,old,hints,now):
+    # Labels guide scheduling only. Only decoded samples can qualify.
+    def priority(url):
+        prev=old.get(url,{})
+        height,fps,score=quality(prev)
+        return max(height,hints.get(url,0)),height,fps,score
+    return sorted(select(candidates,now),key=priority,reverse=True)
+
+
 def main():
     path = Path('bein.json')
     previous = json.loads(path.read_text())['sources'] if path.exists() else []
@@ -238,20 +301,23 @@ def main():
     extra = config()['candidates']
     candidates = set(extra)
     feeds = catalogs()
+    hints={}
+    per_feed=[{} for _ in feeds]
     with futures.ThreadPoolExecutor(5) as pool:
-        for result in pool.map(scan,feeds):
+        for result,labels in zip(pool.map(scan,feeds,per_feed),per_feed):
             candidates.update(result)
+            for url,size in labels.items():
+                hints[url]=max(hints.get(url,0),size)
     print(len(feeds),'catalogs requested,',len(candidates-base),'additional candidates')
     candidates.update(x for x,r in old.items() if r.get('discovered') and now-r.get('lastOK',0)<604800)
-    recent = {x for x in candidates if old.get(x,{}).get('failures')==0}
-    priority = base | set(extra) | set(sorted(recent)[:48])
-    urls = sorted(priority)+select(candidates-priority,now)
+    urls=ordered(candidates|base,old,hints,now)
     output = []
     with futures.ThreadPoolExecutor(4) as pool:
         for url,result in zip(urls,pool.map(inspect,urls)):
             row = update(old.get(url,{}),result,now)
             if url in base or row.get('lastOK'):
                 output.append(dict(row,url=url,discovered=url not in base,matchOnly=fixed.get(url,extra.get(url,False))))
+    output.sort(key=quality,reverse=True)
     group_mirrors(output)
     print(len({r.get('group') for r in output if not r['failures']}),'distinct sample groups')
     print(len(urls),'checked,',sum(r['failures']==0 for r in output),'Full HD with audio')

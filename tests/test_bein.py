@@ -49,7 +49,7 @@ class TestBein(unittest.TestCase):
         self.assertEqual(bein.update(r,dict(height=1080,score=92),3600)['failures'],0)
 
     def test_reject_static_and_low(self):
-        with patch.object(bein,'playlist',return_value=(['first','last'],None,None)),patch.object(bein,'read',return_value=('',b'a'*10000)),patch.object(bein,'measure',side_effect=[(1920,1080,50),(1280,720,50)]):
+        with patch.object(bein,'variants',return_value=[(['first','last'],None,None)]),patch.object(bein,'read',return_value=('',b'a'*10000)),patch.object(bein,'measure',side_effect=[(1920,1080,50),(1280,720,50)]):
             self.assertEqual(bein.inspect('first'),{})
             self.assertEqual(bein.inspect('second'),{})
 
@@ -58,12 +58,51 @@ class TestBein(unittest.TestCase):
         data='\n'.join('#EXTINF:-1 '+s+'\nhttps://tv.example/'+str(i)+'.m3u8' for i,s in enumerate(names))
         self.assertEqual(list(bein.discover(data)),['https://tv.example/'+str(i)+'.m3u8' for i in range(3)])
 
+    def test_priority(self):
+        urls={'https://tv.example/'+str(i)+'.m3u8' for i in range(130)}
+        top='https://tv.example/129.m3u8'
+        hints={}
+        list(bein.discover('#EXTINF:-1,TR beIN Sports 1 UHD\n'+top,hints))
+        old={'https://tv.example/1.m3u8':dict(height=1080,fps=50)}
+        result=bein.ordered(urls,old,hints,0)
+        self.assertEqual(result[:2],[top,*old])
+        self.assertEqual(len(result),130)
+
+    def test_retry_variants(self):
+        master=b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080\n# comment\nlo.m3u8\n#EXT-X-STREAM-INF:RESOLUTION=3840x2160\nhi.m3u8'
+        for failure,expected in [('playlist',1080),('media',1080),('label',2160),('none',2160)]:
+            seen=[]
+            def read(url,n):
+                name=url.split('/')[-1]
+                seen.append(name)
+                if name=='master.m3u8':
+                    return url,master
+                if (name=='hi.m3u8' and failure=='playlist') or (name=='hi2' and failure=='media'):
+                    raise TimeoutError()
+                if name.endswith('.m3u8'):
+                    return url,('#EXTM3U\n#EXTINF:3,\n'+name[:2]+'1\n#EXTINF:3,\n'+name[:2]+'2').encode()
+                return url,name.encode()*4000
+            def measure(data,audio):
+                return (3840,2160,50) if data.startswith(b'hi')!=(failure=='label') else (1920,1080,50)
+            with patch.object(bein,'read',side_effect=read),patch.object(bein,'measure',side_effect=measure):
+                result=bein.inspect('https://tv.example/master.m3u8')
+            self.assertEqual(seen[1],'hi.m3u8')
+            self.assertEqual(result['height'],expected)
+
+    def test_late_segment(self):
+        def read(url,n):
+            if url=='c':
+                raise TimeoutError()
+            return url,url.encode()*9000
+        with patch.object(bein,'read',side_effect=read),patch.object(bein,'measure',return_value=(1920,1080,50)):
+            self.assertEqual(bein.sample_variant('test',(['a','b','c'],None,None),0)['height'],1080)
+
     def test_rotation(self):
         pool={'https://a.example/'+str(i) for i in range(90)}|{'https://b.example/live'}
         a=bein.select(pool,0)
-        self.assertEqual(len(a),64)
+        self.assertEqual(set(a),pool)
         self.assertIn('https://b.example/live',a[:2])
-        self.assertNotEqual(set(a),set(bein.select(pool,900)))
+        self.assertNotEqual(a,bein.select(pool,900))
 
     def test_mirrors(self):
         rows=[dict(height=1080,failures=0,url=str(i),samples=list(pair),discovered=True,matchOnly=i!=0)
