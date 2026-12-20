@@ -97,6 +97,16 @@ class TestBein(unittest.TestCase):
         with patch.object(bein,'read',side_effect=read),patch.object(bein,'measure',return_value=(1920,1080,50)):
             self.assertEqual(bein.sample_variant('test',(['a','b','c'],None,None),0)['height'],1080)
 
+    def test_recent_retry(self):
+        calls=[]
+        def inspect(url):
+            calls.append(url)
+            return dict(height=2160) if url=='recent' and calls.count(url)>1 else {}
+        with patch.object(bein,'inspect',side_effect=inspect):
+            result=bein.verify(['recent','new','expired'],{'recent':dict(lastOK=9999),'expired':dict(lastOK=1)},10000)
+        self.assertEqual(result['recent']['height'],2160)
+        self.assertEqual(len(calls),4)
+
     def test_rotation(self):
         pool={'https://a.example/'+str(i) for i in range(90)}|{'https://b.example/live'}
         a=bein.select(pool,0)

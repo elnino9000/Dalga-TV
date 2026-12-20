@@ -290,6 +290,17 @@ def ordered(candidates,old,hints,now):
     return sorted(select(candidates,now),key=priority,reverse=True)
 
 
+def verify(urls,old,now):
+    with futures.ThreadPoolExecutor(4) as pool:
+        results=dict(zip(urls,pool.map(inspect,urls)))
+        retry=[u for u in urls if not results[u] and 0<=now-old.get(u,{}).get('lastOK',0)<7200]
+        if retry:
+            recovered=dict(zip(retry,pool.map(inspect,retry)))
+            results.update(recovered)
+            print(len(retry),'recent sources retried,',sum(bool(r) for r in recovered.values()),'recovered')
+    return results
+
+
 def main():
     path = Path('bein.json')
     previous = json.loads(path.read_text())['sources'] if path.exists() else []
@@ -312,11 +323,10 @@ def main():
     candidates.update(x for x,r in old.items() if r.get('discovered') and now-r.get('lastOK',0)<604800)
     urls=ordered(candidates|base,old,hints,now)
     output = []
-    with futures.ThreadPoolExecutor(4) as pool:
-        for url,result in zip(urls,pool.map(inspect,urls)):
-            row = update(old.get(url,{}),result,now)
-            if url in base or row.get('lastOK'):
-                output.append(dict(row,url=url,discovered=url not in base,matchOnly=fixed.get(url,extra.get(url,False))))
+    for url,result in verify(urls,old,now).items():
+        row = update(old.get(url,{}),result,now)
+        if url in base or row.get('lastOK'):
+            output.append(dict(row,url=url,discovered=url not in base,matchOnly=fixed.get(url,extra.get(url,False))))
     output.sort(key=quality,reverse=True)
     group_mirrors(output)
     print(len({r.get('group') for r in output if not r['failures']}),'distinct sample groups')
