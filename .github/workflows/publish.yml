@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 9.5
+on:
+  push:
+    branches: ['distribution/v9.5']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "919501e1bd8723f1b7cdb8feb00db4127790f6f9ec4a9b7898b4b5ad0bf97038  Lydia-Live-9.5.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-9.5.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v9.5 Lydia-Live-9.5.apk SHA256SUMS --target 41bce3d962498abcf647d7b60e0cc050eafe427b --title 'Lydia Live 9.5' --notes 'Android telefon ve Google TV için Lydia-Live-9.5.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Geçici yayın adresleri ve zaman aşımına uğrayan örnekler yeniden kontrol edilir. Doğrulaması süren kaynaklar kısmi liste yenilemesinde korunur. Anonim tanılama kaydı yayın adreslerini kaydetmez.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50682101673) mevcut uygulama anahtarıyla yerelde imzalandı.'
