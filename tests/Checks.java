@@ -618,6 +618,11 @@ class Checks {
   justStarted.start=1900000L;older.start=1000000L;
   justStarted.web.clear();justStarted.web.put("alt",altLink);
   older.web.clear();older.web.put("hd",french);
+  // A recent 720p feed must no longer jump ahead of an HD upgrade.
+  check(new LiveScan().batch(Arrays.asList(older,justStarted),empty,empty,1,2000000L).containsKey(french));
+  justStarted.videoHeights.put(altLink,1080);
+  check(new LiveScan().batch(Arrays.asList(older,justStarted),empty,empty,1,2000000L).containsKey(altLink));
+  justStarted.videoHeights.put(altLink,2160);
   check(new LiveScan().batch(Arrays.asList(older,justStarted),empty,empty,1,2000000L).containsKey(altLink));
   check(progressGate.visible(candidate.web).isEmpty());
   check(Feeds.same("Bayer 04 Leverkusen","Leverkusen")&&Feeds.same("Eintracht Frankfurt","Eintracht"));
@@ -654,6 +659,26 @@ class Checks {
   stationTest.stations.put("Media Sport 1 · Turkey","");
   check(Feeds.listed(stationTest,imported.get(0)[0]));
   check(!Feeds.listed(stationTest,"TR | Media Sport 2 1080p"));
+  {
+   Map<String,String> tiers=new LinkedHashMap<>();
+   String baseUrl="https://video.example/";
+   for(String tier:List.of("720p50","unknown","FHD","1440p","4K"))tiers.put(tier,baseUrl+tier+".m3u8");
+   LiveGate byHeight=new LiveGate();
+   for(String tier:List.of("4K","1440p","FHD","unknown","720p50")){
+    String url=baseUrl+tier+".m3u8";
+    check(byHeight.next(List.of(tiers)).equals(url));
+   }
+   byHeight.reset();
+   Map<String,String> lastResort=new LinkedHashMap<>();
+   lastResort.put("720p",baseUrl+"sd.m3u8");lastResort.put("1080p",baseUrl+"hd.m3u8");
+   String high=byHeight.samples(List.of(lastResort),Collections.emptyMap(),1).get(0);
+   check(high.endsWith("/hd.m3u8")&&byHeight.next(List.of(lastResort))==null);
+   check(byHeight.samples(List.of(lastResort),Collections.emptyMap(),2).isEmpty());
+   byHeight.sampled(high,-1);
+   check(byHeight.next(List.of(lastResort)).endsWith("/sd.m3u8"));
+   byHeight.reset();
+   check(byHeight.samples(List.of(tiers),Collections.emptyMap(),1).equals(List.of(baseUrl+"4K.m3u8")));
+  }
   LiveGate parallel=new LiveGate();
   String aUrl=imported.get(0)[1],bUrl=imported.get(1)[1];
   Map<String,String> primary=new LinkedHashMap<>();primary.put("one",aUrl);primary.put("alt","https://media.example/three.m3u8");

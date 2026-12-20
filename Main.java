@@ -528,7 +528,9 @@ public class Main extends LydiaScreen {
   cancelTR();timer.removeCallbacks(hdTick);
   browsing=false;seq++;ranking=false;matching=false;
   timer.removeCallbacks(tick);timer.removeCallbacks(pulse);
-  if(probe!=null)probe.close();
+  if(probe!=null){gate.attempted.remove(probe.link);probe.close();}
+  // These checks lost their callback when the generation changed.
+  gate.attempted.removeAll(gate.sampling);gate.sampled.removeAll(gate.sampling);
   resolving.clear();gate.sampling.clear();
  }
  // Only the visible playback window may prevent sleep. Background audio and
@@ -1129,7 +1131,7 @@ public class Main extends LydiaScreen {
    +" verified="+readyCount+" deniedUrls="+gate.unavailable.size()+" resolving="+resolving.size());
  }
  void pump(){
-  if(!sports||!foreground||isDestroyed()||!browsing)return;
+  if(!sports||!foreground||isDestroyed()||(!browsing&&!watchScan()))return;
   List<Map<String,String>> rows=new ArrayList<>();
   List<Map<String,String>> recent=new ArrayList<>();
   long now=System.currentTimeMillis();
@@ -1143,32 +1145,39 @@ public class Main extends LydiaScreen {
   updateCandidates();
   gate.index(rows);
   rankCandidates();
+  if(!browsing){
+   // One lightweight transport check, no second decoder during playback.
+   Map<String,String> pending=new LinkedHashMap<>(candidates(selectedGame));
+   pending.entrySet().removeIf(e->e.getValue().equals(preparedStream)||e.getValue().equals(playing)
+     ||Scout.hint(e.getKey())>0&&Scout.hint(e.getKey())<=vh);
+   for(String url:gate.samples(Collections.singletonList(pending),heights,1))sampleDirect(url,seq);
+   return;
+  }
   for(String url:gate.samples(rows,heights,SAMPLE_SLOTS))sampleDirect(url,seq);
   if(probe!=null)return;
-  String link=recent.isEmpty()?null:gate.next(recent,heights);
-  if(link==null)link=gate.next(rows,heights);
+  String link=gate.next(rows,heights);
   if(link==null)return;
   probe=new Probe(link);probe.open(link);
  }
  boolean ranking;
  void rankCandidates(){
-  int slots=LiveScan.SLOTS-resolving.size();
+  int slots=(browsing?LiveScan.SLOTS:1)-resolving.size();
   if(ranking||slots<=0)return;
-  List<Feeds.Match> allLinks=new ArrayList<>(),missing=new ArrayList<>();
+  List<Feeds.Match> allLinks=new ArrayList<>();
   for(Feeds.Match m:fixtures){
-   if(m.web.isEmpty())continue;
+   if(m.web.isEmpty()||!browsing&&m!=selectedGame)continue;
    boolean pending=false;
    for(String url:m.web.values())if(!resolved.containsKey(url)&&!resolving.contains(url)&&Feeds.supported(url)){
     pending=true;break;
    }
    if(!pending)continue;
-   Feeds.Match row=m.copy();allLinks.add(row);
-   if(!hasStream(m))missing.add(row);
+   allLinks.add(m.copy());
   }
   if(allLinks.isEmpty())return;
   int ticket=seq;
   ranking=true;
   Set<String> done=new HashSet<>(resolved.keySet()),running=new HashSet<>(resolving);
+  if(!browsing)done.add(playing);
   LiveScan snapshot=new LiveScan();
   snapshot.previous.putAll(scan.previous);snapshot.current.putAll(scan.current);
   snapshot.last.putAll(scan.last);snapshot.turn=scan.turn;
@@ -1177,9 +1186,7 @@ public class Main extends LydiaScreen {
    Map<String,String> next=new LinkedHashMap<>();
    try{
     long now=System.currentTimeMillis();
-    next.putAll(snapshot.batch(missing,done,running,slots,now));
-    running.addAll(next.keySet());
-    if(next.size()<slots)next.putAll(snapshot.batch(allLinks,done,running,slots-next.size(),now));
+    next.putAll(snapshot.batch(allLinks,done,running,slots,now));
    }finally{
     timer.post(()->{
      if(ticket!=seq||isDestroyed())return;
@@ -1216,7 +1223,7 @@ public class Main extends LydiaScreen {
     check.setTrackSelectionParameters(check.getTrackSelectionParameters().buildUpon()
       .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO,true)
       .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true)
-      .setMinVideoSize(0,0).setForceHighestSupportedBitrate(true).build());
+      .setMinVideoSize(0,1080).setForceHighestSupportedBitrate(true).build());
     check.setVideoSurface(surface);
     check.addListener(this);
     check.setMediaItem(MediaItem.fromUri(media));
@@ -1330,14 +1337,14 @@ public class Main extends LydiaScreen {
   return current;
  }
  void updateCandidates(){
-  if(matching||dirty.isEmpty()||!browsing||!foreground||isDestroyed())return;
+  if(matching||dirty.isEmpty()||!foreground||isDestroyed()||(!browsing&&(!watchScan()||!dirty.contains(selectedGame))))return;
   int ticket=seq;
   matching=true;
   Inputs inputs=new Inputs();
   Map<Feeds.Match,Feeds.Match> copies=new LinkedHashMap<>();
   Iterator<Feeds.Match> it=dirty.iterator();
   while(it.hasNext()&&copies.size()<16){
-   Feeds.Match m=it.next();it.remove();copies.put(m,m.copy());
+   Feeds.Match m=it.next();if(!browsing&&m!=selectedGame)continue;it.remove();copies.put(m,m.copy());
   }
   candidatePool.execute(()->{
    Map<Feeds.Match,LinkedHashMap<String,String>> results=new IdentityHashMap<>();
@@ -1391,7 +1398,8 @@ public class Main extends LydiaScreen {
     String media=resolved.get(link);
     if(media.isEmpty())continue;
     String title=item.getKey().replace("LiveTV · ","").replace(" ↗","");
-    String key="▶ "+title;
+    int hint=m.videoHeights.getOrDefault(link,0);
+    String key="▶ "+(hint>0?hint+"p · ":"")+title;
     for(int n=2;opts.containsKey(key);n++)key="▶ "+title+" · "+n;
     opts.put(key,media);
    }
@@ -1419,12 +1427,14 @@ public class Main extends LydiaScreen {
   for(String link:game.web.values())if(media.equals(resolved.get(link)))return link;
   return media;
  }
- // Playback suspends the general discovery jobs. Fetch only the shared
- // report while watching. Never start a second hardware decoder.
+ // During playback refresh the shared report and sample the selected match only.
  long firstPicture;
  boolean followingMatch(){
   return foreground&&sports&&!stopped&&ready&&!paused&&selectedGame!=null&&
     automatic&&preferHd()&&fixtures.contains(selectedGame)&&!isDestroyed();
+ }
+ boolean watchScan(){
+  return followingMatch()&&vh>0&&vh<2160&&engine.isPlaying();
  }
  void scheduleHdCheck(){
   timer.removeCallbacks(hdTick);
@@ -1439,6 +1449,15 @@ public class Main extends LydiaScreen {
    if(!followingMatch())return;
    timer.postDelayed(this,75000);
    if(vh>=2160)return;
+   if(watchScan()){
+    for(String media:candidates(selectedGame).values()){
+     if(!gate.sampling.contains(media)&&!gate.passed.containsKey(media)&&!gate.unavailable.contains(media)){
+      gate.sampled.remove(media);gate.attempted.remove(media);
+     }
+    }
+    for(String link:selectedGame.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
+    invalidateMatch(selectedGame);pump();
+   }
    int owner=playId;
    linksPool.execute(()->{
     String catalog=Feeds.getWorld();
@@ -1834,7 +1853,7 @@ public class Main extends LydiaScreen {
     for(Feeds.Match game:fixtures){
      if(game.web.isEmpty()&&game.event.isEmpty()||!LiveGate.eligible(game,System.currentTimeMillis()))continue;
      Map<String,String> links=direct(game);
-     if(links.isEmpty()){
+     if(links.isEmpty()||Scout.height(links.keySet().iterator().next())<2160){
       for(String link:game.web.values()){
        String media=resolved.get(link);
        if(media==null||(!stopped&&link.equals(playing))||resolving.contains(link))continue;

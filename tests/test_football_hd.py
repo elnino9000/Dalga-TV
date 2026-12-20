@@ -94,6 +94,20 @@ class FootballHD(unittest.TestCase):
         with patch.object(tv,'read',read),patch.object(tv,'frame',lambda data:(int(data),50)):
             self.assertEqual(streams.profile('https://tv.example/master.m3u8'),(2160,50))
 
+    def test_quality_queue(self):
+        urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [720,0,1080,2160,1440]]
+        rows = [dict(candidates=dict.fromkeys(urls,'Channel'))]
+        hints = dict(zip(urls,[720,0,1080,2160,1440]))
+        class Pool:
+            def __init__(self,*args):pass
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def map(self,fn,items):return map(fn,items)
+        with patch.object(streams.futures,'ThreadPoolExecutor',Pool), patch.object(streams,'profile',side_effect=lambda u:(hints[u] or 900,50)) as inspect:
+            streams.verify(rows,hints)
+        self.assertEqual([hints[c.args[0]] for c in inspect.call_args_list],[2160,1440,1080,0,720])
+        self.assertEqual([r['height'] for r in rows[0]['checked']],[2160,1440,1080,900,720])
+
     def test_measure_not_label(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [0,720,1080,1440,2160]]
         candidates = dict.fromkeys(urls, '4K')

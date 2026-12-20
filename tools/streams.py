@@ -17,14 +17,23 @@ def profile(url):
     return measure_video(url, match=True)
 
 
-def verify(rows):
+def priority(height):
+    return -height if height > 720 else 0 if not height else 1080-height
+
+
+def verify(rows, hints=None):
+    hints = dict(hints or {})
     owners = {}
     hd = {url for row in rows for url in row.pop("hdCandidates", [])}
     for index, row in enumerate(rows):
         for url in row.get('candidates', {}):
             if re.fullmatch(r'https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[^?# ]+[.]m3u8', url):
                 owners.setdefault(url, set()).add(index)
+                label = row['candidates'][url]
+                size = re.search(r'(?i)\b(4320|2160|1440|1080|900|720|576|480)[pi]',label)
+                if size:hints.setdefault(url,int(size[1]))
     urls = [url for url, ids in owners.items() if len(ids) == 1]
+    urls.sort(key=lambda url:(priority(hints.get(url,0)),url not in hd))
     print('Match HLS: unique', len(urls), 'ambiguous', len(owners)-len(urls))
     def inspect(url):
         if url in hd:
@@ -45,12 +54,17 @@ def verify(rows):
     for row in rows:
         candidates = row.pop('candidates', {})
         row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}
-                          for u in sorted(candidates, key=len) if u in good]
+                          for u in sorted((u for u in candidates if u in good),
+                               key=lambda u:(-good[u].get('height',0),-good[u].get('fps',0),len(u)))]
     print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')
 
 
 if __name__ == '__main__':
     path = Path('live.json')
     data = json.loads(path.read_text())
-    verify(data['matches'])
+    try:
+        hints = json.loads(Path("out/scan-hints.json").read_text())
+    except (ValueError, OSError):
+        hints = {}
+    verify(data['matches'], hints)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))

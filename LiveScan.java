@@ -113,6 +113,7 @@ final class LiveScan {
   Map<String,Integer> tried=new HashMap<>(),priority=new HashMap<>(),verified=new HashMap<>();
   Map<String,String> routes=new HashMap<>();
   Map<String,int[]> history=new HashMap<>();
+  Map<String,Integer> order=new HashMap<>();
   Map<String,Integer> observations=new HashMap<>(previous);
   for(Feeds.Match game:games)observations.putAll(game.videoHeights);
   observations.putAll(current);
@@ -138,10 +139,12 @@ final class LiveScan {
    List<String> links=new ArrayList<>(ranked.values());
    links.retainAll(valid);
    Map<String,Integer> rates=new HashMap<>(),sizes=new HashMap<>();
-   ranked.forEach((label,url)->{rates.put(url,Scout.rate(label));sizes.put(url,Scout.height(label));});
+   ranked.forEach((label,url)->{rates.put(url,Scout.rate(label));sizes.put(url,Scout.hint(label));});
    // Probe a high bitrate alternative early, even when the default feed responds first.
    // Reported rates are hints only. Playback still requires a fresh video check.
-   links.sort(Comparator.<String>comparingInt(k->countForRanking(verified.get(k)))
+   if(links.isEmpty())continue;
+   for(String k:links)order.put(k,Scout.scanRank(verified.get(k)>0?verified.get(k):sizes.get(k)));
+   links.sort(Comparator.<String>comparingInt(order::get)
      .thenComparingInt(k->countForRanking(sizes.get(k)))
      .thenComparingInt(k->last.containsKey(k)?1:0)
      .thenComparingInt(k->affinity(history,k))
@@ -153,17 +156,22 @@ final class LiveScan {
    choices.add(links);
   }
   choices.sort(Comparator.<List<String>>comparingInt(row->newGames.contains(row.get(0))?0:1).thenComparingInt(row->LiveGate.fullHd(verified.get(row.get(0)))?0:verified.get(row.get(0))==0?1:2).thenComparingInt(row->tried.get(row.get(0))).thenComparingInt(row->affinity(history,row.get(0))).thenComparingInt(row->priority.get(row.get(0))).thenComparingLong(row->last.getOrDefault(row.get(0),0L)));
+  List<String> queue=new ArrayList<>();
   for(int i=0;!choices.isEmpty();i++){
    boolean more=false;
    for(List<String> row:choices){
     if(i>=row.size())continue;
     more=true;
-    String key=row.get(i);
-    pending.put(key,routes.getOrDefault(key,""));
-    last.put(key,++turn);
-    if(pending.size()==slots)return pending;
+    queue.add(row.get(i));
    }
    if(!more)break;
+  }
+  // Keep round-robin fairness between games at each quality level.
+  queue.sort(Comparator.comparingInt(order::get));
+  for(String key:queue){
+   pending.put(key,routes.getOrDefault(key,""));
+   last.put(key,++turn);
+   if(pending.size()==slots)break;
   }
   return pending;
  }

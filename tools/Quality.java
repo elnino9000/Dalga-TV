@@ -135,6 +135,10 @@ public class Quality {
   Path file=Paths.get(args.length==0?"live.json":args[0]);
   JSONObject data=new JSONObject(Files.readString(file));
   JSONArray matches=data.getJSONArray("matches");
+  Map<String,Integer> ranks=new HashMap<>();
+  JSONObject hints=new JSONObject();
+  Path hintsFile=Paths.get("out/scan-hints.json");
+  if(args.length==0&&Files.isRegularFile(hintsFile))try{hints=new JSONObject(Files.readString(hintsFile));}catch(Exception ignored){}
   List<Deque<String>> queues=new ArrayList<>();
   for(int i=0;i<matches.length();i++){
    JSONObject routes=matches.getJSONObject(i).getJSONObject("routes");
@@ -142,29 +146,41 @@ public class Quality {
    links.removeIf(link->!Feeds.supported(link)||!Feeds.playerPage(routes.optString(link)));
    JSONObject labels=matches.getJSONObject(i).getJSONObject("players");
    Map<String,Integer> rates=new HashMap<>();
-   for(String label:labels.keySet())rates.put(labels.optString(label),Scout.rate(label));
-   links.sort(Comparator.<String>comparingInt(k->-rates.getOrDefault(k,0))
+   for(String label:labels.keySet()){
+    String key=labels.optString(label);
+    ranks.put(key,Scout.scanRank(hints.optInt(key,Scout.hint(label))));
+    rates.put(key,Scout.rate(label));
+   }
+   links.sort(Comparator.<String>comparingInt(k->ranks.getOrDefault(k,0)).thenComparingInt(k->-rates.getOrDefault(k,0))
      .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparing(k->k));
    queues.add(new ArrayDeque<>(links));
   }
   ExecutorService pool=Executors.newFixedThreadPool(8,r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
   Map<String,Future<Integer>> jobs=new LinkedHashMap<>();
-  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(70);
-  boolean more=true;
-  while(more&&jobs.size()<256){
+  Map<String,String> routes=new LinkedHashMap<>();
+  for(boolean more=true;more;){
    more=false;
-   for(int i=0;i<queues.size()&&jobs.size()<256;i++){
+   for(int i=0;i<queues.size();i++){
     String link=queues.get(i).poll();
     if(link==null)continue;
     more=true;
-    String route=matches.getJSONObject(i).getJSONObject("routes").getString(link);
-    jobs.computeIfAbsent(link,k->pool.submit(()->{
-     int height=inspect(k,route);
-     if(height==0&&k.contains("t=alieztv&")&&System.nanoTime()<until)return inspect(k,route);
-     return height;
-    }));
+    routes.putIfAbsent(link,matches.getJSONObject(i).getJSONObject("routes").getString(link));
    }
   }
+  List<String> queue=new ArrayList<>(routes.keySet());
+  queue.sort(Comparator.comparingInt(k->ranks.getOrDefault(k,0)));
+  long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(100);
+  for(String link:queue){
+   if(jobs.size()>=256)break;
+   String route=routes.get(link);
+   jobs.put(link,pool.submit(()->{
+    int height=inspect(link,route);
+    if(height==0&&(link.contains("t=alieztv&")||ranks.getOrDefault(link,0)<0)&&System.nanoTime()<until)
+     return inspect(link,route);
+    return height;
+   }));
+  }
+  System.out.println("Player queue: "+queue.size()+" submitted "+jobs.size());
   pool.shutdown();
   pool.awaitTermination(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
   pool.shutdownNow();

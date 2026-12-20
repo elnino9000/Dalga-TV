@@ -57,18 +57,32 @@ final class LiveGate {
  final Set<String> unavailable=new HashSet<>();
  final Set<String> sampling=new HashSet<>(),sampled=new HashSet<>();
  // Run cheap transport checks alongside the one hardware decoder.
- // Give each unserved fixture a turn before trying secondary sources.
+ // Defer a known low tier while a better option for this match is in flight.
+ boolean waitingHigher(Map<String,String> row,Map<String,Integer> heights){
+  for(Map.Entry<String,String> e:row.entrySet())
+   if(sampling.contains(e.getValue())&&Scout.scanRank(heights.getOrDefault(e.getValue(),Scout.hint(e.getKey())))<=0)return true;
+  return false;
+ }
  List<String> samples(List<? extends Map<String,String>> rows,Map<String,Integer> heights,int slots){
   List<String> next=new ArrayList<>();
+  if(sampling.size()>=slots)return next;
+  Map<String,Integer> ranks=new HashMap<>();
   for(boolean served:new boolean[]{false,true})for(Map<String,String> row:rows){
-   if(sampling.size()>=slots)return next;
    if(visible(row).isEmpty()==served)continue;
-   for(String url:row.values()){
-    if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||!url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
+   String best=null;int rank=Integer.MAX_VALUE;
+   for(Map.Entry<String,String> entry:row.entrySet()){
+    String url=entry.getValue();
+    if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||
+       !url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
        conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
-    sampled.add(url);sampling.add(url);attempted.add(url);next.add(url);break;
+    int r=Scout.scanRank(heights.getOrDefault(url,Scout.hint(entry.getKey())));
+    if(r<rank){rank=r;best=url;}
    }
+   if(best!=null&&(rank<=0||!waitingHigher(row,heights))&&ranks.putIfAbsent(best,rank)==null)next.add(best);
   }
+  next.sort(Comparator.comparingInt(ranks::get));
+  if(next.size()>slots-sampling.size())next.subList(slots-sampling.size(),next.size()).clear();
+  sampled.addAll(next);sampling.addAll(next);attempted.addAll(next);
   return next;
  }
  void sampled(String url,int height){
@@ -127,36 +141,18 @@ final class LiveGate {
   return next(rows,Collections.emptyMap());
  }
  String next(List<? extends Map<String,String>> rows,Map<String,Integer> heights){
-  // A quick 720p success should not place a known Full HD alternative behind
-  // every unlabelled channel in every other fixture.
-  String upgrade=null;int highest=0;long oldestUpgrade=Long.MAX_VALUE;
-  for(Map<String,String> row:rows){
-   int playing=0;
-   for(String media:visible(row).values())playing=Math.max(playing,heights.getOrDefault(media,0));
+  String best=null;long oldest=Long.MAX_VALUE;int rank=Integer.MAX_VALUE;
+  for(boolean backup:new boolean[]{false,true})for(Map<String,String> row:rows){
+   if(visible(row).isEmpty()==backup)continue;
+   boolean defer=waitingHigher(row,heights);
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
     if(conflicts.contains(url)||attempted.contains(url))continue;
-    int h=Scout.height(entry.getKey());
+    int r=Scout.scanRank(heights.getOrDefault(url,Scout.hint(entry.getKey())));
+    if(r>0&&defer)continue;
     long age=lastAttempt.getOrDefault(url,0L);
-    if(fullHd(h)&&h>playing&&(h>highest||h==highest&&age<oldestUpgrade)){
-     upgrade=url;highest=h;oldestUpgrade=age;
-    }
+    if(r<rank||r==rank&&age<oldest){oldest=age;best=url;rank=r;}
    }
-  }
-  if(upgrade!=null){attempted.add(upgrade);lastAttempt.put(upgrade,++turn);return upgrade;}
-  String best=null;long oldest=Long.MAX_VALUE;
-  for(boolean backup:new boolean[]{false,true}){
-   for(Map<String,String> row:rows){
-    if(visible(row).isEmpty()==backup)continue;
-    for(String url:row.values()){
-     if(conflicts.contains(url)||attempted.contains(url))continue;
-     long age=lastAttempt.getOrDefault(url,0L);
-     if(age<oldest){oldest=age;best=url;}
-     if(oldest==0)break;
-    }
-    if(oldest==0)break;
-   }
-   if(best!=null)break;
   }
   if(best!=null){attempted.add(best);lastAttempt.put(best,++turn);}
   return best;

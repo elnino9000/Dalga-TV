@@ -291,6 +291,18 @@ final class Scout {
   return n;
  }
  static final Pattern SIZE=Pattern.compile("(?i)(?<![0-9])([1-9][0-9]{2,3})p\\b");
+ // Scheduling hints only. Never present these as measured video sizes.
+ static final Pattern HINT=Pattern.compile("(?i)\\b(4320|2160|1440|1080|900|720|576|540|480|360)(?:p|i)(?:24|25|30|50|60)?\\b|\\b(8k|4k|uhd|fhd|full[ -]?hd)\\b");
+ static int hint(String label){
+  int h=height(label);
+  if(h>0)return h;
+  Matcher m=HINT.matcher(label);
+  if(!m.find())return 0;
+  if(m.group(1)!=null)return Integer.parseInt(m.group(1));
+  String name=m.group(2).toLowerCase(Locale.ROOT);
+  return name.equals("8k")?4320:name.equals("4k")||name.equals("uhd")?2160:1080;
+ }
+ static int scanRank(int height){return height>720?-height:height==0?0:1080-height;}
  static int height(String label){
   Matcher m=SIZE.matcher(label);return m.find()?Integer.parseInt(m.group(1)):0;
  }

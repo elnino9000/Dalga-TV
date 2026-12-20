@@ -82,6 +82,12 @@ public class World {
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
   JSONObject corrections=new JSONObject(Files.readString(Paths.get("events.json")));
+  // Scheduling only. Never expose a previous measurement as current evidence.
+  JSONObject hints=new JSONObject();
+  for(Feeds.Match old:previous){
+   old.videoHeights.forEach((url,h)->hints.put(url,h));
+   old.checkedSizes.forEach((url,h)->hints.put(url,h));
+  }
   int additional=0;
   Map<Feeds.Match,Future<Feeds.Match>> renewals=new HashMap<>();
   for(Feeds.Match m:matches){
@@ -179,11 +185,13 @@ public class World {
     candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
     hd.put(e.url);
    }
+   for(Directory.Entry e:matched.values())if(e.height>0&&!hints.has(e.url))hints.put(e.url,e.height);
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());
   }
+  Files.writeString(Paths.get("out/scan-hints.json"),hints.toString());
   if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
   System.out.println("Total players "+web+" · Directory "+directory.urls.size());
   SortedSet<String> discovered=new TreeSet<>();

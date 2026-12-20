@@ -11,7 +11,10 @@ import org.json.*;
 @Config(sdk=33)
 public class HandoffTest {
  public static class Recorder extends Main {
-  String played;
+  String played,sampled;
+  boolean watching;
+  @Override boolean watchScan(){return watching;}
+  @Override void sampleDirect(String url,int owner){sampled=url;}
   @Override void playSource(String label,String url){played=url;}
  }
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void television()throws Exception{check();}
@@ -39,7 +42,16 @@ public class HandoffTest {
    a.applyScores(b);assertSame(original,a.fixtures.get(0));assertEquals("2 : 1",original.score);
    a.applyScores(new ScoreBoard());assertEquals(1,a.shown.size());
    a.played=null;a.launchRow(0,false);assertEquals(full,a.played);
-   b.rows.clear();a.applyScores(b);assertTrue(a.shown.isEmpty());
+   a.watching=true;a.vh=720;
+   String ultra="https://test.example/ultra.m3u8";
+   a.candidates(original).put("720p","https://test.example/another.m3u8");
+   a.candidates(original).put("2160p",ultra);
+   a.pump();assertEquals(ultra,a.sampled);assertNull(a.probe);
+   a.quiet();assertFalse(a.gate.attempted.contains(ultra));
+   a.pump();assertTrue(a.gate.sampling.contains(ultra));
+   a.gate.sampled(ultra,2160);a.heights.put(ultra,2160);
+   a.refreshList();a.launchRow(0,false);assertEquals(ultra,a.played);
+   a.watching=false;b.rows.clear();a.applyScores(b);assertTrue(a.shown.isEmpty());
   }
  }
 }
