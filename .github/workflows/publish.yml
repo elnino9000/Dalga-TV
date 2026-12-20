@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 10.0
+on:
+  push:
+    branches: ['distribution/v10.0']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "71d7ae5d56931011c177e1414e2823be74a08cda00ac2ec7ff0f558eb8be9f6f  Lydia-Live-10.0.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-10.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.0 Lydia-Live-10.0.apk SHA256SUMS --target 156eb33b6d7a35e3aea871c4c36bbf58c2ce8fd0 --title 'Lydia Live 10.0' --notes 'Android telefon ve Google TV için Lydia-Live-10.0.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          beIN Sports 1 TR kanal sırası ve FPS etiketi aynı ölçümü kullanır. Cihaz kare hızını bildirmediğinde video karelerinin zamanları ve güncel sunucu ölçümü değerlendirilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50691509733) mevcut uygulama anahtarıyla yerelde imzalandı.'
