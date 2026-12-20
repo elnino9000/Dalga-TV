@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 8.0
+on:
+  push:
+    branches: ['distribution/v8.0']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "f83cd1445a6a8ceb430f3a3d1331cdf86aac662be040d9adb6bceb19301aaeac  Lydia-Live-8.0.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-8.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v8.0 Lydia-Live-8.0.apk SHA256SUMS --target 717853ecc31b1b8e9dd14158eb9e29dd341958c7 --title 'Lydia Live 8.0' --notes 'Android telefon ve Google TV için Lydia-Live-8.0.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Takım kısaltmaları, farklı alfabeler, eksik sözcükler ve yazım hataları birlikte değerlendirilir. Yayın saatleri kaynağın saat dilimine göre karşılaştırılır. Yeni isimler öğrenildiğinde önceki adaylar yeniden incelenir. Öncelikli liglerin altında diğer ülkelerin canlı maç yayınları da listelenir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50658088267) mevcut uygulama anahtarıyla yerelde imzalandı.'
