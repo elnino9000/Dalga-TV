@@ -13,6 +13,8 @@ public class HandoffTest {
  public static class Recorder extends Main {
   String played,sampled;
   boolean watching;
+  int advances;
+  @Override void nextMatchSource(){advances++;}
   @Override boolean watchScan(){return watching;}
   @Override void sampleDirect(String url,int owner){sampled=url;}
   @Override void playSource(String label,String url){played=url;}
@@ -38,6 +40,14 @@ public class HandoffTest {
    a.browsing=false;a.refreshList();
    assertEquals(1,a.shown.size());a.launchRow(0,false);assertEquals(full,a.played);
    Feeds.Match original=a.selectedGame;
+   a.unstable.put(full,android.os.SystemClock.elapsedRealtime()+120000);
+   a.launchRow(0,false);assertEquals("https://test.example/low.m3u8",a.played);
+   a.unstable.put(full,0L);a.launchRow(0,false);assertEquals(full,a.played);
+   a.stopped=false;a.paused=false;a.ready=false;
+   a.firstFrameTimeout(a.playId-1);assertEquals(0,a.advances);
+   a.firstFrameTimeout(a.playId);assertEquals(1,a.advances);
+   a.ready=true;a.firstFrameTimeout(a.playId);assertEquals(1,a.advances);
+   a.stopped=true;a.ready=false;
    a.candidates(original).put("▶ Test",full);a.gate.finish(full,full,true,true);
    a.heights.put(full,720);
    assertEquals(2,a.watchOptions(original).size());

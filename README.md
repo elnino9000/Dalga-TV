@@ -1,4 +1,4 @@
-# Lydia Live 7.9.1
+# Lydia Live 7.9.2
 
 7.9.1 sürümünde otomatik En yüksek modunda 1080p altındaki maçlarda ortak katalog ve maç sayfası 30 saniyede bir kontrol edilir. Düşük çözünürlükte ölçülen alternatifler yeniden denenir.
 
@@ -31,7 +31,7 @@ Cast için iki cihazı aynı Wi-Fi ağına bağlayın. Oynatıcıdaki Cast simge
 
 Kişisel M3U ve kanal JSON dosyalarında HTTP ve HTTPS adresleri desteklenir. Şifresiz HTTP trafiği okunabilir ve değiştirilebilir. Güvenilir listeleri kullanın. Kişisel M3U için EXTHTTP, EXTVLCOPT, Kodi stream_headers ve dikey çizgiyle eklenen User-Agent, Referer ve Origin bilgileri okunur. Kişisel çerez ve yetkilendirme başlıkları içe aktarılmaz. Kişisel kaynaklar cihazda tutulur.
 
-Ayarlar ve yedek dosyalar GitHub Raw ve jsDelivr üzerinden HTTPS ile alınır. Android uygulaması GitHub REST API çağrısı yapmaz. Sunucu görevlerinin ayrı kotaları vardır. Önceki katalog ve kısa süreli maç önbelleği korunur. assets/teams.json telefon ve sunucuda ortak kullanılır. Canlı maçtaki alternatif takım isimleri o maç için birleştirilir. Karşılaştırma takım ve yaş kategorisini dikkate alır. Geçerli yeni lig yolları canlı veriden alınarak arşive eklenir. Önceki lig kapsamı korunur.
+Ayarlar ve yedek dosyalar GitHub Raw ve jsDelivr üzerinden HTTPS ile alınır. Android uygulaması GitHub REST API çağrısı yapmaz. Sunucu görevlerinin ayrı kotaları vardır. Önceki katalog ve kısa süreli maç önbelleği korunur. Sabit takım sözlüğü kullanılmaz. Canlı maçtaki alternatif takım isimleri o maç için birleştirilir. Karşılaştırma takım ve yaş kategorisini dikkate alır. Geçerli yeni lig yolları canlı veriden alınarak arşive eklenir. Önceki lig kapsamı korunur.
 
 ## Kullanım
 
@@ -116,7 +116,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v7.9.1 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v7.9.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.

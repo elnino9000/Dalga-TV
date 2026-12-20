@@ -214,15 +214,7 @@ public class Main extends LydiaScreen {
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
   if(prefs.contains("recentLive"))prefs.edit().remove("recentLive").apply();
   try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
-  try(Scanner sc=new Scanner(getAssets().open("teams.json"),"UTF-8")){TeamIndex.install(sc.useDelimiter("\\A").next());}catch(Exception ignored){}
-  String savedTeams=prefs.getString("teamIndex","");
-  if(!savedTeams.isEmpty())TeamIndex.install(savedTeams);
-  catalogPool.execute(()->{
-   try{
-    String raw=Feeds.quick(NetworkPolicy.ROOT+"assets/teams.json");
-    if(raw.length()<500000&&TeamIndex.install(raw))prefs.edit().putString("teamIndex",raw).apply();
-   }catch(Exception ignored){}
-  });
+  if(prefs.contains("teamIndex"))prefs.edit().remove("teamIndex").apply();
   List<String> bundled=new ArrayList<>(leagues);
   leagues=NetworkPolicy.leagues(bundled,prefs.getString("leaguePaths",""));
   catalogPool.execute(()->{
@@ -770,7 +762,7 @@ public class Main extends LydiaScreen {
    String cached=resolved.get(link);
    if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
       heights.getOrDefault(cached,0)>0&&(!preferHd()||heights.get(cached)>=Scout.height(label))&&verifiedAt.containsKey(cached)&&
-      android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<25000){
+      android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<90000){
     reused=true;prepareStream(cached,token);return;
    }
    String route=selectedGame==null?"":selectedGame.routes.getOrDefault(link,"");
@@ -788,7 +780,7 @@ public class Main extends LydiaScreen {
      if(stream.isEmpty())nextMatchSource();else prepareStream(stream,token);
     });
    });
-   timer.postDelayed(()->{if(token==playId&&!stopped&&!ready&&!paused)nextMatchSource();},24000);
+   timer.postDelayed(()->{if(token==playId&&!stopped&&!ready&&!paused&&(selectedGame==null||preparedStream.isEmpty()))nextMatchSource();},24000);
   }else prepareStream(playing,token);
  }
  final java.util.concurrent.ExecutorService resolver=java.util.concurrent.Executors.newFixedThreadPool(2);
@@ -800,7 +792,18 @@ public class Main extends LydiaScreen {
   if(StreamOptions.forUrl(stream).isEmpty())engine.setMediaItem(media.build());
   else engine.setMediaSource(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(MediaInput.http(stream)).createMediaSource(media.build()));
   engine.prepare();engine.play();
-  timer.postDelayed(()->{if(token==playId&&!stopped&&!paused&&!ready&&engine.getPlaybackState()!=Player.STATE_READY)nextMatchSource();},30000);
+  timer.postDelayed(()->firstFrameTimeout(token),selectedGame==null?30000:15000);
+ }
+ void firstFrameTimeout(int token){
+  if(token!=playId||stopped||ready)return;
+  if(paused){
+   if(selectedGame!=null)timer.postDelayed(()->firstFrameTimeout(token),15000);
+   return;
+  }
+  // Audio-only media can enter STATE_READY without ever showing a picture.
+  if(selectedGame==null&&engine.getPlaybackState()==Player.STATE_READY)return;
+  if(selectedGame!=null)lastIssue="İlk görüntü alınamadı";
+  nextMatchSource();
  }
  void play(int i){
   if(i<0||i>=all.size()){Toast.makeText(this,catalogStatus,0).show();return;}
@@ -1295,7 +1298,7 @@ public class Main extends LydiaScreen {
  LinkedHashMap<String,String> watchOptions(Feeds.Match m){
   LinkedHashMap<String,String> local=direct(m);
   Map<String,String> extra=sharedOptions(m);
-  if(extra.isEmpty())return local;
+
   // Preserve the best measured rendition for a route. The player reports
   // the actual decoded size independently, including any bandwidth fallback.
   Map<String,String> labels=new HashMap<>();
@@ -1310,7 +1313,15 @@ public class Main extends LydiaScreen {
    while(local.containsKey(key))key+=" +";
    local.put(key,url);labels.put(route,key);
   }
-  return Scout.order(local,domestic,false);
+  LinkedHashMap<String,String> ordered=Scout.order(local,domestic,false);
+  // Keep temporarily failing links available for manual retry, but try healthy ones first.
+  long now=SystemClock.elapsedRealtime();
+  if(!unstable.isEmpty())for(String key:new ArrayList<>(ordered.keySet())){
+   String media=ordered.get(key);
+   if(unstable.getOrDefault(playbackLink(m,media),0L)>now||unstable.getOrDefault(media,0L)>now)
+    ordered.put(key,ordered.remove(key));
+  }
+  return ordered;
  }
  LinkedHashMap<String,String> direct(Feeds.Match m){
   if(!hasStream(m))return new LinkedHashMap<>();
@@ -1508,7 +1519,7 @@ public class Main extends LydiaScreen {
   for(Map.Entry<String,String> e:watchOptions(current).entrySet()){
    String next=playbackLink(current,e.getValue());
    int h=Scout.height(e.getKey());
-   if(next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
+   if(unstable.getOrDefault(next,0L)>SystemClock.elapsedRealtime()||next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
        ||triedUpgrades.contains(next)||!LiveScan.upgrade(1,height,h))continue;
    return new String[]{e.getKey(),next};
   }
@@ -1545,12 +1556,13 @@ public class Main extends LydiaScreen {
     rebuildFixed();refresh();
    }
   }
+  if(reused&&!ready){verifiedAt.remove(preparedStream);resolved.remove(playing);start();return;}
   if(managedLive()){
    long now=SystemClock.elapsedRealtime();
    unstable.values().removeIf(expiry->expiry<=now);
    unstable.put(playing,now+120000);
+   if(selectedGame!=null&&!preparedStream.isEmpty())unstable.put(preparedStream,now+120000);
   }
-  if(reused&&!ready){verifiedAt.remove(preparedStream);start();return;}
   if(selectedGame!=null){
    String failed=resolved.remove(playing);
    if(failed==null)failed=playing;
@@ -1563,6 +1575,7 @@ public class Main extends LydiaScreen {
    ArrayDeque<String[]> next=new ArrayDeque<>();
    Set<String> seen=new HashSet<>(failedSources);
    failedSources.add(playing);seen.add(playing);
+   if(!preparedStream.isEmpty()){failedSources.add(preparedStream);seen.add(preparedStream);}
    for(Map.Entry<String,String> e:options.entrySet()){
     String u=playbackLink(selectedGame,e.getValue());
     if(seen.add(u))next.add(new String[]{e.getKey(),u});
@@ -2046,7 +2059,7 @@ public class Main extends LydiaScreen {
    ScoreBoard.Index index=new ScoreBoard.Index();
    for(Feeds.Match m:copy)index.register(m);
    LiveGate.Shared sharedResult=null;
-   if(!catalog.isEmpty())try{sharedResult=LiveGate.Shared.read(catalog,now,index);}catch(Exception ignored){}
+   if(!catalog.isEmpty())try{sharedResult=LiveGate.Shared.read(catalog,now,index,rules);}catch(Exception ignored){}
    final LiveGate.Shared snapshot=sharedResult;
    // A slower local guide arriving must not invalidate the shared result
    // for the same score rows. A score refresh or session change still does.
@@ -2055,8 +2068,7 @@ public class Main extends LydiaScreen {
     if(snapshot.stamp>=shared.stamp){
      LiveGate.Shared bound=new LiveGate.Shared(snapshot.stamp);
      for(int i=0;i<copy.size();i++){
-      Map<String,String> options=snapshot.rows.get(copy.get(i));
-      if(options!=null)bound.rows.put(targets.get(i),options);
+      snapshot.bind(copy.get(i),targets.get(i),bound);
      }
      shared=bound;debounce();
      if(!browsing)considerUpgrade();

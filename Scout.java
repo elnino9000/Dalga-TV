@@ -53,9 +53,7 @@ final class Scout {
   return n;
  }
  static String teamKey(String team,String country){
-  String k=Feeds.team(team);
-  String region=countryKey(country);
-  return TeamIndex.current.local.getOrDefault(region+"/"+k,k);
+  return Feeds.team(team);
  }
  static boolean equivalent(String a,String b,String country){
   return Feeds.same(a,b)||teamKey(a,country).equals(teamKey(b,country));
@@ -95,6 +93,7 @@ final class Scout {
    found.league=fresh.league;found.country=fresh.country;
   }
   found.evidence.add(source);
+  found.left.addAll(reverse?fresh.right:fresh.left);found.right.addAll(reverse?fresh.left:fresh.right);
   found.alias(reverse?fresh.away:fresh.home,reverse?fresh.home:fresh.away);
   if(found.start==0)found.start=fresh.start;
   if(found.country.isEmpty())found.country=fresh.country;
@@ -218,6 +217,8 @@ final class Scout {
     if(game.start>0&&(game.start-start>2700000L||start-game.start>900000L))continue;
     if(!((equivalent(game.home,pair[0],game.country)&&equivalent(game.away,pair[1],game.country))
       ||(equivalent(game.home,pair[1],game.country)&&equivalent(game.away,pair[0],game.country))
+      ||game.start>0&&(Feeds.same(game.home,pair[0])&&TeamNames.abbreviated(game.away,pair[1],true)
+         ||Feeds.same(game.away,pair[1])&&TeamNames.abbreviated(game.home,pair[0],true))
       ||game.pair(pair[0],pair[1])||game.pair(pair[1],pair[0])))continue;
     if(match!=null){match=null;break;}
     match=game;
@@ -282,6 +283,10 @@ final class Scout {
    if(subset.isEmpty())continue;
    Feeds.Match m=Feeds.lookup(new ArrayList<>(subset),teams[0],teams[1],"",kickoff);
    if(m==null||m.start==0&&kickoff>0&&Math.abs(kickoff-System.currentTimeMillis())>14400000L)continue;
+   // Learn only from an unambiguous, timed fixture. Keep aliases on that event.
+   if(kickoff>0&&m.start>0){
+    if(m.pair(teams[1],teams[0]))m.alias(teams[1],teams[0]);else m.alias(teams[0],teams[1]);
+   }
    for(Element channel:row.select(field)){
     String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();
     if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(youtube|stake|bet365|espn).*"))continue;

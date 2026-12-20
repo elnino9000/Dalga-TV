@@ -11,7 +11,8 @@ with ZipFile(sys.argv[1]) as apk:
                 'androidx/media3/exoplayer/dash/DashMediaSource$Factory']:
         if ('L'+cls+';').encode() not in code:
             raise SystemExit('Missing Android component '+cls)
-    for name in ['leagues.txt','sources.json','teams.json']:
+    if "assets/teams.json" in apk.namelist(): raise SystemExit("Unexpected static team index")
+    for name in ['leagues.txt','sources.json']:
         if apk.read('assets/'+name)!=Path('assets',name).read_bytes():
             raise SystemExit('Unexpected asset '+name)
     print('APK player, Cast, launch components and bundled indexes OK')

@@ -75,11 +75,12 @@ final class Competitions {
  static void combine(Feeds.Match a,Feeds.Match b){
   a.alias(b.home,b.away);a.left.addAll(b.left);a.right.addAll(b.right);
   a.airIds.putAll(b.airIds);a.evidence.addAll(b.evidence);a.stations.putAll(b.stations);
-  append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);a.videoHeights.putAll(b.videoHeights);a.alternatePages.putAll(b.alternatePages);
+  b.checkedSizes.forEach((k,v)->a.checkedSizes.merge(k,v,Math::max));b.checkedFps.forEach((k,v)->a.checkedFps.merge(k,v,Math::max));
+  append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);b.videoHeights.forEach((k,v)->a.videoHeights.merge(k,v,Math::max));a.alternatePages.putAll(b.alternatePages);
   if(a.start==0)a.start=b.start;
   if(a.eventId.isEmpty())a.eventId=b.eventId;
   if(a.event.isEmpty())a.event=b.event;
-  if(a.url.isEmpty())a.url=b.url;
+  if(a.url.isEmpty()){a.url=b.url;a.guideReversed=b.guideReversed;}
   if(a.path.isEmpty())a.path=b.path;
   if(a.competition.isEmpty())a.competition=b.competition;
   if(a.country.isEmpty())a.country=b.country;
@@ -98,7 +99,13 @@ final class Competitions {
    for(Feeds.Match a:prior){
     if(a.start>0&&b.start>0&&Math.abs(a.start-b.start)>600000)continue;
     if(!a.eventId.isEmpty()&&!b.eventId.isEmpty()&&!a.eventId.equals(b.eventId))continue;
-    if(!Scout.equivalent(a.home,b.home,country)||!Scout.equivalent(a.away,b.away,country))continue;
+    boolean home=TeamIndex.overlap(a.home,a.left,b.home,b.left),away=TeamIndex.overlap(a.away,a.right,b.away,b.right);
+    if(!home&&!away)continue;
+    if(!TeamNames.squad(a.home).equals(TeamNames.squad(b.home))||
+       !TeamNames.squad(a.away).equals(TeamNames.squad(b.away)))continue;
+    boolean shorten=a.start>0&&b.start>0||!a.eventId.isEmpty()||!b.eventId.isEmpty();
+    if(!home&&!TeamNames.abbreviated(a.home,b.home,shorten)
+      ||!away&&!TeamNames.abbreviated(a.away,b.away,shorten))continue;
     if(hit!=null){hit=null;break;}
     hit=a;
    }

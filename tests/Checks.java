@@ -3,8 +3,15 @@ import java.nio.file.*;
 import java.util.*;
 class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
+ // Cross-script names need evidence for this event, never a global alias.
+ static boolean learned(String a,String b,String... area){
+  String page="<title>Football</title><table width='90%'><tr><td><a class='live' href='/enx/eventinfo/101_game/'>%s – South Vale</a><img src='/live.gif'></td></tr></table>";
+  List<Feeds.Match> fixtures=new ArrayList<>();
+  Feeds.events(fixtures,page.replace("%s",a));Feeds.events(fixtures,page.replace("%s",b));
+  return fixtures.size()==1&&fixtures.get(0).pair(b,"South Vale");
+ }
  public static void main(String[] args)throws Exception{
-  check(TeamIndex.current.names.isEmpty());
+
   {
    ScoreBoard.Index index=new ScoreBoard.Index();
    Feeds.Match game=new Feeds.Match();game.country="Turkey";game.start=1800000000000L;
@@ -48,8 +55,20 @@ class Checks {
   check(new LiveGate().samples(Collections.singletonList(byTeam),Collections.emptyMap(),2).contains(testHttp));
   check(NetworkPolicy.expired(testHttp+"?expires=1700000000",1700000000001L));
   check(!NetworkPolicy.expired(testHttp+"?exp=1800000000000",1700000000001L));
-  check(TeamIndex.install(new String(Files.readAllBytes(Paths.get("assets/teams.json")),"UTF-8")));
-  check(!TeamIndex.install("{}")&&Feeds.same("Köln","Cologne"));
+  {
+   Feeds.Match match=new Feeds.Match();match.home="Porto Vale";match.away="Aurora Norte";match.start=1800000000000L;
+   check(Feeds.lookup(List.of(match),"Porto de Vale","Aurora Norte","",match.start)==match);
+   check(Feeds.lookup(List.of(match),"Porto Vale","Aur. Norte","",match.start)==match);
+   check(Feeds.lookup(List.of(match),"Porto Vale","Aur. Norte U19","",match.start)==null);
+   check(Feeds.lookup(List.of(match,match.copy()),"Porto Vale","Aur. Norte","",match.start)==null);
+   check(!Feeds.same("Porto Vale","بورتو فالي"));
+   match.url=Feeds.TV+"/match/demo/123#456";
+   String page="<table><tr id='456' class='matchrow'><td class='match-name-col'><span class='ts' dv='1800000000000'></span><a href='/ru/match/demo/123#456' title='بورتو فالي - Аврора'>test</a></td></tr></table>";
+   check(Feeds.translations(List.of(match),page.replace("#456","#457"))==0);
+   check(Feeds.translations(List.of(match),page.replace("1800000000000","1800000900000"))==0);
+   check(Feeds.translations(List.of(match),page)==1);
+   check(match.pair("بورتو فالي","Аврора")&&!Feeds.same("Porto Vale","بورتو فالي"));
+  }
   org.json.JSONObject newTeam=new org.json.JSONObject().put("Nm","North Shore United").put("NmS","North Shore").put("NmAlt","North Shore U21");
   Set<String> shortNames=new HashSet<>();
   TeamIndex.alternates(newTeam,shortNames);
@@ -124,21 +143,22 @@ class Checks {
    List<String> links=c.backups.get(row[2]);check(links.size()<=4&&links.get(0).equals(row[2]));
   }
   check(Feeds.same("KASIMPAŞA","Kasımpaşa")&&Feeds.same("Iğdır FK","Igdir FK"));
-  check(Feeds.same("H. Petach-Tikva","Хапоэль Петах-Тиква")&&Feeds.same("الخليج","Al-Khaleej"));
+  check(learned("H. Petach-Tikva","Хапоэль Петах-Тиква")&&learned("الخليج","Al-Khaleej"));
   check(!Feeds.same("Al Hilal","Al Hilal U21"));
   Feeds.Match m=new Feeds.Match();m.home="Kasımpaşa";m.away="Fenerbahçe";
-  check(Feeds.listed(m,"Касымпаша – Фенербахче HD")&&!Feeds.listed(m,"Kasimpasa vs Amed"));
   String body="<title>Football</title><table width='90%'><tr><td><a class='live' href='/enx/eventinfo/1234_game/'>Kasimpasa – Fenerbahce</a><img src='/live.gif'></td></tr></table>";
   List<Feeds.Match> rows=new ArrayList<>();rows.add(m);
-  Feeds.events(rows,body);Feeds.events(rows,body.replace("Kasimpasa","Касымпаша"));
+  Feeds.events(rows,body);Feeds.events(rows,body.replace("Kasimpasa","Касымпаша").replace("Fenerbahce","Фенербахче"));
+  m.country="turkey";
+  check(Feeds.listed(m,"Касымпаша – Фенербахче HD")&&!Feeds.listed(m,"Kasimpasa vs Amed"));
   check(rows.size()==1&&m.eventId.equals("1234"));
   Feeds.players(m,"<a href='/webplayer.php?t=ifr&eid=1234&lid=1&si=1'></a><a href='/webplayer.php?t=ifr&eid=6&lid=3&si=1'></a>");
   check(m.web.size()==1);
   m.web.put("Turkish","https://livetv.sx/webplayer.php?eid=1234&lid=7");
   check(m.turkish()&&m.ranked().keySet().iterator().next().equals("Turkish"));
-  check(Feeds.same("Галатасарай","Galatasaray SK")&&Feeds.same("بشكتاش","BEŞİKTAŞ"));
+  check(learned("Галатасарай","Galatasaray SK")&&learned("بشكتاش","BEŞİKTAŞ"));
   List<Feeds.Match> tr=new ArrayList<>();
-  Feeds.events(tr,body.replace("Football","Futbol").replace("/enx/","/tr/"));
+  Feeds.events(tr,body.replace("<img","<span class=evdesc>(Turkey)</span><img").replace("Football","Futbol").replace("/enx/","/tr/"));
   check(tr.size()==1&&tr.get(0).turkish());
   String page="https://aliez.click/aliez-player.php?id=456";
   String link=Feeds.LIVE+"/webplayer.php?t=ifr&c=4&eid=1234&lid=4&si=1";
@@ -150,19 +170,19 @@ class Checks {
   check(Feeds.embed("<iframe src='//ads.example'></iframe><iframe allowfullscreen src='"+page+"'></iframe>").equals(page));
   check(!Feeds.playerPage("https://aliez.click.example/aliez-player.php?id=4"));
   check(Feeds.media("pl.init('//a1.azplay99.me/hls/streama1/index.m3u8?x=1',").endsWith("m3u8?x=1"));
-  check(Feeds.same("Karagumruk","Fatih Karagümrük"));
+  check(learned("Karagumruk","Fatih Karagümrük"));
   check(Feeds.same("Bodrum FK","Bodrumspor")&&!Feeds.same("Bodrum FK U19","Bodrumspor"));
   Feeds.Match langs=new Feeds.Match();langs.event=Feeds.LIVE+"/enx/eventinfo/123_home_away/";
   String entry52="<a href='/webplayer.php?t=ifr&c=123&lang=en&eid=123&lid=4&si=1'>x</a>";
   Feeds.players(langs,entry52);Feeds.players(langs,entry52.replace("lang=en","lang=tr"));
   check(langs.web.size()==1);
   Feeds.players(langs,entry52.replace("c=123","c=456"));check(langs.web.size()==2);
-  check(Scout.equivalent("Jong Gent","Gent II","Belgium"));
+  check(learned("Jong Gent","Gent II","Belgium"));
   check(!Scout.equivalent("Gent","Gent II","Belgium"));
   check(Scout.equivalent("Jong FC Utrecht","Jong Utrecht","Holland"));
   check(!Scout.equivalent("Jong Utrecht","Utrecht","Holland"));
-  check(Scout.equivalent("Derby County","Derby","England"));
-  check(Scout.equivalent("AD Ceuta FC","Ceuta","Spain"));
+  check(learned("Derby County","Derby","England"));
+  check(learned("AD Ceuta FC","Ceuta","Spain"));
   check(!Scout.equivalent("AZ","AZ Alkmaar","Germany"));
   check(Feeds.embed("<iframe src='https://ads.example/test'></iframe><iframe src='https://aliez.click/tv/news.php'></iframe>").equals("https://aliez.click/tv/news.php"));
   check(Feeds.media("pl.init('//example.com/other.m3u8')").isEmpty());
@@ -292,8 +312,8 @@ class Checks {
   sources.put("▶ 1080p · ES · 2","e");
   sources.put("▶ 900p · DE","f");
   check(new ArrayList<>(Scout.order(sources,Collections.emptySet(),false).values()).equals(Arrays.asList("a","c","e","f","d","b")));
-  check(Feeds.same("Batman P.","Batman Petrolspor"));
-  check(Feeds.same("FC Bayern","Bayern München"));
+  check(learned("Batman P.","Batman Petrolspor"));
+  check(learned("FC Bayern","Bayern München"));
   String fixture="<div class='compTitle'><a class='compLink' href='/competition/spain/test/'>Spain</a></div><div class='feedGame' data-team1='Nice' data-team2='Toulouse' data-status='1T' data-date='1797631200' data-minute='12'></div>";
   List<Feeds.Match> fixtures=new ArrayList<>();
   Scout.foot(fixtures,fixture+fixture.replace("1T","FT"),1797632000000L);
@@ -368,11 +388,11 @@ class Checks {
   check(none.success&&none.message(false).equals("Şu an canlı maç yok"));
   check(Feeds.same("Çığlıkspor Kulübü","FK Ciglik SK")&&TeamNames.similar("Yıldırım FK","Yildrim FC"));
   check(!TeamNames.similar("Yıldırım U19","Yıldırım U21"));
-  String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Cunupia</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
+  String second="<div><span class='league-header__country'>Trinidad and Tobago</span><span class='team-name'>League</span></div><div class='match-row--live'><span class='status-badge--live'>31'</span><div class='match-teams'><span class='team-name'>Eagles</span><span class='match-score'>0</span><span class='team-name'>QPCC</span><span class='match-score'>0</span></div></div>";
   List<Feeds.Match> combined=Scout.detect("","",flash,second,new ArrayList<>(),10000);
   Scout.flash(combined,flash);
   check(combined.size()==1&&combined.get(0).evidence.size()==2&&combined.get(0).home.equals("QPCC"));
-  check(Scout.equivalent("1976 Phoenix FC","Phoenix","trinidad-and-tobago"));
+  check(learned("1976 Phoenix FC","Phoenix","trinidad-and-tobago"));
   check(!Scout.equivalent("1976 Phoenix FC","Phoenix","USA"));
   check(Scout.typo("Fenerbahce","Fenerbahze")&&!Scout.typo("Arsenal","Arsenal W"));
   check(!Scout.typo("U19 Madrid","U18 Madrid"));
@@ -416,13 +436,15 @@ class Checks {
   check(Scout.competitionPaths(combined,Collections.emptyList(),"<a class=r_complink href='"+ttPath+"'>TT</a>").contains(ttPath));
   String rowTT="<table><tr class=matchrow data-ko='17:00'><td><span class=ts dv='1797631200000'></span><div class=match-name-col><a title='Eagles FC vs Queen’s Park Cricket Club FC' href='/match/tt/1'>TT</a></div></td></tr></table>";
   example.start=0;example.time="88";
+  example.alias("Queen’s Park Cricket Club FC","Eagles FC");
   Feeds.detect(combined,rowTT,ttPath,1797635396392L);
   check(combined.size()==1&&example.url.endsWith("/match/tt/1")&&example.start==1797631200000L);
-  check(Scout.equivalent("St. Ann's Rangers","La Hopquetta Rangers","trinidad-and-togabo"));
+  check(learned("St. Ann's Rangers","La Hopquetta Rangers","trinidad-and-togabo"));
   Feeds.Match trGame=new Feeds.Match();trGame.home="Amed Sportif";trGame.away="Goztepe";trGame.start=1797613200000L;
   org.json.JSONArray slots=new org.json.JSONArray("[[1797613200000,1797620400000,'Beinsports 2','Turkey','Amed SF - Göztepe']]");
   check(Scout.air(Arrays.asList(trGame),slots,1797613201000L)==0);
   trGame.evidence.add("Flashscore");
+  trGame.alias("Amed SF",trGame.away);
   check(Scout.air(Arrays.asList(trGame),slots,1797613201000L)==1);
   check(Feeds.sportOptions(trGame,sports).size()==1);
   check(!Feeds.localStation("NOW · UK")&&!Feeds.localStation("NOW")&&Feeds.localStation("TRT SPOR · Turkey"));
@@ -446,8 +468,8 @@ class Checks {
   ts[1]=0x40;ts[3]=0x10;ts[6]=1;ts[7]=(byte)0xe0;ts[15]=1;ts[16]=0x67;
   check(Feeds.videoPackets(ts,ts.length));
   ts[7]=(byte)0xc0;check(!Feeds.videoPackets(ts,ts.length));
-  check(Feeds.same("Karlsruhe","Karlsruher SC")&&Feeds.same("HNK Gorica","Gorica"));
-  check(Feeds.same("Wolfsburg","VfL Wolfsbourg")&&Feeds.same("Arminia","DSC Arminia Bielefeld"));
+  check(learned("Karlsruhe","Karlsruher SC")&&learned("HNK Gorica","Gorica"));
+  check(learned("Wolfsburg","VfL Wolfsbourg")&&learned("Arminia","DSC Arminia Bielefeld"));
   check(!Feeds.same("Perth Glory","Perth Glory W"));
   Feeds.Match current=new Feeds.Match();current.home="Buffalo";current.away="Montreal";current.eventId="752";
   current.evidence.add("LiveTV");
@@ -524,7 +546,7 @@ class Checks {
   kickoff.get(0).stations.put("TV · France","");
   check(LiveScan.addNew(screenRows,kickoff,200000L)&&screenRows.get(0).stations.size()==1);
   check(!LiveScan.addNew(screenRows,follow,200000L));
-  check(Feeds.same("Vicenza Virtus","L.R. Vicenza")&&Feeds.same("Suedtirol","Südtirol"));
+  check(learned("Vicenza Virtus","L.R. Vicenza")&&learned("Suedtirol","Südtirol"));
   fixtureNow=active.get(0).copy();
   fixtureNow.web.put("main",french);fixtureNow.routes.put(french,"stale");
   Feeds.Match freshEvent=active.get(0).copy();
@@ -581,7 +603,7 @@ class Checks {
   check(reopened.restore(202000L).isEmpty());
   check(reopened.options(watched,202000L).isEmpty());
   watched.time="FT";check(history.options(watched,203000L).isEmpty());
-  check(Feeds.same("BB Erzurumspor","Erzurumspor FK")&&Feeds.same("Erokspor","Esenler Erokspor"));
+  check(learned("BB Erzurumspor","Erzurumspor FK")&&learned("Erokspor","Esenler Erokspor"));
   check(!Feeds.same("Erzurumspor U19","BB Erzurumspor"));
   LiveGate hdGate=new LiveGate();
   hdGate.finish(firstLink,firstLink,true,true);hdGate.attempted.add(firstLink);
@@ -631,14 +653,23 @@ class Checks {
   justStarted.videoHeights.put(altLink,2160);
   check(new LiveScan().batch(Arrays.asList(older,justStarted),empty,empty,1,2000000L).containsKey(altLink));
   check(progressGate.visible(candidate.web).isEmpty());
-  check(Feeds.same("Bayer 04 Leverkusen","Leverkusen")&&Feeds.same("Eintracht Frankfurt","Eintracht"));
-  check(Feeds.same("Mainz","1. FSV Mainz 05")&&Feeds.same("Elversberg","SV Elversberg"));
+  check(learned("Bayer 04 Leverkusen","Leverkusen")&&learned("Eintracht Frankfurt","Eintracht"));
+  check(learned("Mainz","1. FSV Mainz 05")&&learned("Elversberg","SV Elversberg"));
   String[] replay=new String[6];
   replay[5]="{updated:1000000,matches:[{league:'Germany. Bundesliga',country:'Germany',home:'Leverkusen',away:'Eintracht',id:'9876',stations:[],evidence:['LiveTV'],players:{one:'"+french+"'},videoHeights:{'"+french+"':1080},routes:{'"+french+"':'"+origin+"'}}]}";
   Feeds.Match guide=new Feeds.Match();
   guide.league="Germany. Bundesliga";guide.country="Germany";guide.home="Bayer 04 Leverkusen";guide.away="Eintracht Frankfurt";
   guide.evidence.add("Footlive");
   List<Feeds.Match> combinedRows=new ArrayList<>();combinedRows.add(guide);
+  {
+   ScoreBoard.Index index=new ScoreBoard.Index();index.register(guide);
+   LiveGate.Shared snapshot=LiveGate.Shared.read(replay[5],1420000L,index);
+   Feeds.Match target=guide.copy();
+   LiveGate.Shared view=new LiveGate.Shared(snapshot.stamp);
+   snapshot.bind(guide,target,view);
+   check(view.options(target,1420000L).containsValue(french)&&origin.equals(target.routes.get(french)));
+  }
+  guide.alias("Leverkusen","Eintracht");
   for(int i=0;i<2;i++){
    LiveScan.merge(combinedRows,replay,1420000L);
    check(combinedRows.size()==1&&guide.eventId.equals("9876"));

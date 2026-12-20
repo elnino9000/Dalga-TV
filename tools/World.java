@@ -18,7 +18,6 @@ public class World {
   }));
  }
  static void run()throws Exception{
-  TeamIndex.install(Files.readString(Paths.get("assets/teams.json")));
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
@@ -28,6 +27,9 @@ public class World {
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
   Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
+  List<Future<String>> translations=new ArrayList<>();
+  for(String lang:List.of("ru","tr","de","es","fr","it","pt","nl"))
+   translations.add(fetch(Scout.dated(stamp,0).replace("/schedules/","/"+lang+"/schedules/")));
   Future<String> sports=fetch(Feeds.SPORTS),nowPage=fetch(Feeds.NOW);
   Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
   for(String url:scout.catalogs)fetch(url);
@@ -37,6 +39,9 @@ public class World {
   Feeds.tr(matches,program.get());
   Feeds.detect(matches,schedule.get(),"");
   Feeds.detect(matches,day.get(),"");Feeds.detect(matches,yesterday.get(),"");
+  int learned=0;
+  for(Future<String> translation:translations)learned+=Feeds.translations(matches,translation.get());
+  System.out.println("Localized fixture variants "+learned);
   Competitions.filter(matches);
   if(!matches.isEmpty())for(String url:scout.guides.keySet()){
    int n=Scout.guide(matches,scout.guides.get(url),fetch(url).get());

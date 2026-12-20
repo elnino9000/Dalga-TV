@@ -141,11 +141,7 @@ final class ScoreBoard {
   }
   final Map<String,Set<Feeds.Match>> starts=new HashMap<>();
   static boolean side(String a,Set<String> aa,String b,Set<String> bb,String region){
-   if(Scout.equivalent(a,b,region))return true;
-   String x=Feeds.norm(a),y=Feeds.norm(b);
-   if(x.length()>=3&&bb.contains(x)||y.length()>=3&&aa.contains(y))return true;
-   for(String alias:aa)if(alias.length()>=5&&bb.contains(alias))return true;
-   return false;
+   return TeamIndex.overlap(a,aa,b,bb);
   }
   void registerTime(Feeds.Match m){
    if(m.start>0)starts.computeIfAbsent(Scout.countryKey(m.country)+"/"+(m.start/600000),k->new LinkedHashSet<>()).add(m);
@@ -183,7 +179,8 @@ final class ScoreBoard {
      int rank=left&&right?4:0;
      if(rank==0&&(timed||sameRegion)&&(guide||Collections.disjoint(old.evidence,m.evidence))){
       if((left||shortForm(old.home,a))&&(right||shortForm(old.away,b)))rank=2;
-      else if(left&&Scout.typo(old.away,b)||right&&Scout.typo(old.home,a))rank=2;
+      else if(left&&(Scout.typo(old.away,b)||TeamNames.abbreviated(old.away,b,timed))
+           ||right&&(Scout.typo(old.home,a)||TeamNames.abbreviated(old.home,a,timed)))rank=2;
      }
      if(rank==0&&guide&&timed&&sameRegion&&Math.abs(m.start-old.start)<=120000
        &&Feeds.norm(a).length()>=7&&Feeds.norm(b).length()>=7

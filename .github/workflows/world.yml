@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
   push:
-    paths: ['Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'assets/teams.json', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write

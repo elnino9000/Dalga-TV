@@ -9,8 +9,22 @@ final class LiveGate {
  static final class Shared {
   final long stamp;
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
+  final Map<String,String> routes=new HashMap<>(),alternates=new HashMap<>();
+  void bind(Feeds.Match copy,Feeds.Match target,Shared bound){
+   Map<String,String> options=rows.get(copy);
+   if(options==null)return;
+   for(String link:options.values())if(routes.containsKey(link)){
+    target.routes.put(link,routes.get(link));
+    if(alternates.containsKey(link))target.alternatePages.put(link,alternates.get(link));
+    else target.alternatePages.remove(link);
+   }
+   bound.rows.put(target,options);
+  }
   Shared(long stamp){this.stamp=stamp;}
   static Shared read(String raw,long now,ScoreBoard.Index index) throws Exception {
+   return read(raw,now,index,new org.json.JSONObject());
+  }
+  static Shared read(String raw,long now,ScoreBoard.Index index,org.json.JSONObject rules) throws Exception {
    long stamp=NetworkPolicy.stamp(raw,now);
    if(stamp==0||now-stamp>1500000)return null;
    List<Feeds.Match> guides=new ArrayList<>();
@@ -26,8 +40,12 @@ final class LiveGate {
     Map<String,Integer> verified=new LinkedHashMap<>();
     for(String url:guide.checked.values())if(Feeds.validSport(url))
      verified.put(url,guide.checkedSizes.getOrDefault(url,0));
-    for(String url:guide.videoHeights.keySet())if(guide.routes.containsKey(url))
+    Feeds.correct(guide,rules);
+    for(String url:guide.videoHeights.keySet())if(guide.routes.containsKey(url)&&guide.web.containsValue(url)){
+     result.routes.put(url,guide.routes.get(url));
+     if(guide.alternatePages.containsKey(url))result.alternates.put(url,guide.alternatePages.get(url));
      verified.put(url,guide.videoHeights.get(url));
+    }
     for(Map.Entry<String,Integer> e:verified.entrySet()){
      String url=e.getKey();
      Feeds.Match owner=owners.putIfAbsent(url,fixture);
