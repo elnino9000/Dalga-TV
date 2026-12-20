@@ -1,6 +1,7 @@
 package app.dalgatv.izle;
 
 import java.util.*;
+import java.util.concurrent.*;
 import java.io.IOException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -14,20 +15,154 @@ final class ScoreBoard {
  final List<String> errors=new ArrayList<>();
  List<Feeds.Match> rows=new ArrayList<>();
  boolean success;
- static ScoreBoard load(Reader reader,List<String> leagues){
-  ScoreBoard result=new ScoreBoard();
-  for(int i=0;i<URLS.length;i++){
-   if(Thread.currentThread().isInterrupted())break;
-   try{
-    List<Feeds.Match> rows=parse(i,reader.get(URLS[i]),leagues);
-    result.success=true;
-    if(rows.isEmpty())continue;
-    rows.sort(Comparator.comparingInt(Competitions::priority));
-    result.rows=rows;
-    break;
-   }catch(Exception failure){result.errors.add(NAMES[i]);}
+ final List<String> warnings=new ArrayList<>();
+ static final class Batch {
+  final int source;
+  final List<Feeds.Match> matches;
+  final String failure;
+  Batch(int source,List<Feeds.Match> matches,String failure){
+   this.source=source;this.matches=matches;this.failure=failure;
   }
+ }
+ static Batch fetch(int i,Reader reader,List<String> leagues){
+  String reason="verisi okunamadı";
+  for(int attempt=0;attempt<(i==0?2:1)&&!Thread.currentThread().isInterrupted();attempt++){
+   String data;
+   try{data=reader.get(URLS[i]);}
+   catch(Exception ex){
+    reason=ex instanceof java.net.SocketTimeoutException?"zaman aşımı":"bağlantı hatası";
+    continue;
+   }
+   try{return new Batch(i,parse(i,data,leagues),null);}
+   catch(Exception ex){reason="stale".equals(ex.getMessage())?"verisi eski":"verisi okunamadı";}
+  }
+  return new Batch(i,null,reason);
+ }
+ static ScoreBoard load(Reader reader,List<String> leagues){
+  ExecutorService pool=Executors.newFixedThreadPool(URLS.length);
+  try{return load(reader,leagues,pool,11000);}
+  finally{pool.shutdownNow();}
+ }
+ static ScoreBoard load(Reader reader,List<String> leagues,ExecutorService pool,long timeoutMs){
+  ScoreBoard result=new ScoreBoard();
+  CompletionService<Batch> completed=new ExecutorCompletionService<>(pool);
+  List<Future<Batch>> pending=new ArrayList<>();
+  Batch[] batches=new Batch[URLS.length];
+  long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+  try{
+   for(int i=0;i<URLS.length;i++){
+    final int id=i;
+    pending.add(completed.submit(()->fetch(id,reader,leagues)));
+   }
+   for(int i=0;i<URLS.length;i++){
+    Future<Batch> done=completed.poll(Math.max(0,deadline-System.nanoTime()),TimeUnit.NANOSECONDS);
+    if(done==null)break;
+    try{Batch batch=done.get();batches[batch.source]=batch;}
+    catch(ExecutionException ignored){}
+   }
+  }catch(InterruptedException interrupted){
+   Thread.currentThread().interrupt();return result;
+  }finally{for(Future<?> f:pending)f.cancel(true);}
+  // Completion order must not decide the displayed name, score or guide metadata.
+  Index index=new Index();
+  for(int i=0;i<batches.length;i++){
+   Batch batch=batches[i];
+   if(batch==null||batch.failure!=null){
+    result.errors.add(NAMES[i]);
+    result.warnings.add(NAMES[i]+" "+(batch==null?"zaman aşımı":batch.failure));
+    continue;
+   }
+   result.success=true;
+   for(Feeds.Match match:batch.matches)index.add(match);
+  }
+  result.rows=index.rows;
+  result.rows.sort(Comparator.comparingInt(Competitions::priority));
   return result;
+ }
+
+ // Index each side separately so fuzzy comparison runs only against plausible opponents.
+ static final class Index {
+  final List<Feeds.Match> rows=new ArrayList<>();
+  final Map<String,Set<Feeds.Match>> clubs=new HashMap<>();
+  static String squad(String name){
+   String s=TeamNames.squad(name.replaceAll("(?i)\\bwfc\\b","women"));
+   if(s.matches("w|women|ladies|kadin|kadın"))return "women";
+   return s.equals("ii")?"b":s;
+  }
+  static List<String> words(String name){
+   String s=java.text.Normalizer.normalize(name.toLowerCase(Locale.ROOT).replace('ı','i'),java.text.Normalizer.Form.NFD)
+    .replaceAll("\\p{M}","").replaceAll("[^\\p{L}0-9]+"," ")
+    .replaceAll("\\bu ?[0-9]{2}\\b"," ").replaceAll("\\butd\\b","united")
+    .replaceAll("\\b(?:fc|afc|fk|sk|sc|cf|sv|lfc|wfc|women|ladies|kadin|w|ii|b|kulubu|spor)\\b"," ")
+    .replaceAll("(?<=\\p{L}{3})spor\\b","").trim();
+   return Arrays.asList(s.split(" +"));
+  }
+  // Accept a shortened club name only when both sides agree and region or kickoff corroborates it.
+  static boolean shortForm(String a,String b){
+   List<String> x=words(a),y=words(b);
+   if(x.size()>y.size()){List<String> t=x;x=y;y=t;}
+   // A provider may include initials before the club name or join separate words.
+   if(!y.containsAll(x)){
+    String left=String.join("",x),right=String.join("",y);
+    if(left.length()>=5&&left.equals(right))return true;
+    List<String> coreX=new ArrayList<>(x),coreY=new ArrayList<>(y);
+    coreX.removeIf(t->t.matches("[a-z]{1,2}"));
+    coreY.removeIf(t->t.matches("[a-z]{1,2}"));
+    if(coreX.isEmpty()||coreY.isEmpty())return false;
+    String aCore=String.join("",coreX),bCore=String.join("",coreY);
+    if(TeamNames.similar(aCore,bCore))return true;
+    if(coreX.size()<2||!coreY.containsAll(coreX))return false;
+   }
+   for(String word:x)if(word.length()>=3&&!word.matches("united|city|club|sporting|town|athletic|[0-9]+"))return true;
+   return false;
+  }
+  void keys(Set<String> keys,String name,Set<String> aliases){
+   for(String word:words(name))if(word.length()>=3)keys.add(word);
+   keys.add(Feeds.norm(name));keys.add(Feeds.team(name));keys.add(TeamNames.simplified(name));
+   keys.add(TeamNames.key(name));keys.addAll(aliases);keys.remove("");
+  }
+  void add(Feeds.Match m){
+   Set<String> names=new LinkedHashSet<>();
+   keys(names,m.home,m.left);keys(names,m.away,m.right);
+   Set<Feeds.Match> possible=new LinkedHashSet<>();
+   for(String key:names){Set<Feeds.Match> matches=clubs.get(key);if(matches!=null)possible.addAll(matches);}
+   Feeds.Match found=null;boolean reverse=false;int best=0;
+   String region=Scout.countryKey(m.country);
+   for(Feeds.Match old:possible){
+    boolean timed=m.start>0&&old.start>0;
+    if(timed&&Math.abs(m.start-old.start)>600000)continue;
+    boolean sameRegion=!region.isEmpty()&&region.equals(Scout.countryKey(old.country));
+    for(int direction=0;direction<2;direction++){
+     boolean flip=direction==1;
+     if(flip&&!timed&&!sameRegion)continue;
+     String a=flip?m.away:m.home,b=flip?m.home:m.away;
+     if(!squad(old.home).equals(squad(a))||!squad(old.away).equals(squad(b)))continue;
+     boolean left=old.left.contains(Feeds.norm(a))||Scout.equivalent(old.home,a,region);
+     boolean right=old.right.contains(Feeds.norm(b))||Scout.equivalent(old.away,b,region);
+     int rank=left&&right?4:0;
+     if(rank==0&&(timed||sameRegion)&&Collections.disjoint(old.evidence,m.evidence)){
+      if((left||shortForm(old.home,a))&&(right||shortForm(old.away,b)))rank=2;
+      else if(left&&Scout.typo(old.away,b)||right&&Scout.typo(old.home,a))rank=2;
+     }
+     if(rank==0)continue;
+     if(!flip)rank++;
+     if(rank>best){best=rank;found=old;reverse=flip;}
+     else if(rank==best)found=null;
+    }
+   }
+   if(found==null){found=m;rows.add(m);}
+   else{
+    found.evidence.addAll(m.evidence);
+    found.alias(reverse?m.away:m.home,reverse?m.home:m.away);
+    found.left.addAll(reverse?m.right:m.left);found.right.addAll(reverse?m.left:m.right);
+    found.stations.putAll(m.stations);
+    if(found.start==0)found.start=m.start;
+    if(found.country.isEmpty())found.country=m.country;
+    if(found.time==null||found.time.isEmpty()||found.time.matches("1H|2H|LIVE"))found.time=m.time;
+    if(!reverse&&found.score.replace(":","").trim().isEmpty())found.score=m.score;
+   }
+   for(String key:names)clubs.computeIfAbsent(key,k->new LinkedHashSet<>()).add(found);
+  }
  }
  static List<Feeds.Match> parse(int i,String data,List<String> leagues)throws Exception{
   long now=System.currentTimeMillis();
@@ -38,9 +173,9 @@ final class ScoreBoard {
    String container=i==1?"#score-data":i==2?".feedGame, .compTitle":".league-header__country, .match-row";
    String live=i==1?"#score-data span.live, #score-data a.live":i==2?".feedGame[data-status~=^(1T|2T|HT|ET|1ET|2ET|LIVE|1H|2H)$]":".match-row--live";
    if(page.select(container).isEmpty())throw new IOException();
-   if(i==1)Scout.flash(rows,data);
-   else if(i==2)Scout.foot(rows,data,now);
-   else Scout.stats(rows,data);
+   if(i==1)Scout.flash(rows,page,false,true);
+   else if(i==2)Scout.foot(rows,page,now,false,true);
+   else Scout.stats(rows,page,false,true);
    if(rows.isEmpty()&&!page.select(live).isEmpty())throw new IOException();
   }
   rows.removeIf(m->!m.live(now)||m.home.trim().isEmpty()||m.away.trim().isEmpty());

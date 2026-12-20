@@ -858,7 +858,7 @@ public class Main extends LydiaScreen {
  void refreshList(){if(list==null)return;
   ArrayList<String[]> previous=shown;shown=new ArrayList<>();String q=norm(search.getText().toString()).replace("saudi","suudi");
   if(sports){
-   String warning=board==null||board.errors.isEmpty()?"":String.join(", ",board.errors)+" yanıt vermedi";
+   String warning=board==null||board.errors.isEmpty()?"":String.join(" · ",board.warnings);
    notice.setText(warning);notice.setVisibility(warning.isEmpty()?View.GONE:View.VISIBLE);
    boolean require=onlyStreams();
    for(String[] row:games){
@@ -1483,7 +1483,7 @@ public class Main extends LydiaScreen {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();scoreSources.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -1832,6 +1832,7 @@ public class Main extends LydiaScreen {
   });
  }
  final java.util.concurrent.ExecutorService scorePool=java.util.concurrent.Executors.newFixedThreadPool(2);
+ final java.util.concurrent.ExecutorService scoreSources=java.util.concurrent.Executors.newFixedThreadPool(4);
  java.util.concurrent.Future<ScoreBoard> scoreTask;
  ScoreBoard board;
  int scoreGeneration;
@@ -1848,7 +1849,7 @@ public class Main extends LydiaScreen {
   int generation=scoreGeneration;
   timer.postDelayed(scoreTick,ScoreBoard.PERIOD);
   scoreTask=scorePool.submit(()->{
-   ScoreBoard update=ScoreBoard.load(scoreReader,leagues);
+   ScoreBoard update=ScoreBoard.load(scoreReader,leagues,scoreSources,11000);
    timer.post(()->{
     if(generation==scoreGeneration&&foreground&&sports&&!isDestroyed())applyScores(update);
    });
@@ -1869,6 +1870,12 @@ public class Main extends LydiaScreen {
    if(index!=null){
     m=fixtures.get(index);row=games.get(index);
     m.time=incoming.time;m.score=incoming.score;
+    m.evidence.clear();m.evidence.addAll(incoming.evidence);
+    if(!m.left.containsAll(incoming.left)||!m.right.containsAll(incoming.right)){
+     m.left.addAll(incoming.left);m.right.addAll(incoming.right);invalidateMatch(m);
+     row[2]=m.search()+" "+m.country+" "+m.sport;
+     row[4]=norm(m.name()+m.league+row[2]).replace("saudi","suudi");
+    }
     if(!m.stations.entrySet().containsAll(incoming.stations.entrySet()))invalidateMatch(m);
     m.stations.putAll(incoming.stations);
     if(incoming.start>0)m.start=incoming.start;

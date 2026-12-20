@@ -165,6 +165,7 @@ class Feeds {
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
   c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
   c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
+  if(url.equals(Scout.SCORES))c.setRequestProperty("Accept","application/json");
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
    while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
@@ -180,11 +181,14 @@ class Feeds {
  }
  static String slug(String s){return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+","-");}
  static List<Match> live(String raw,List<String> leagues)throws Exception{
-  List<Match> out=new ArrayList<>();JSONObject root=new JSONObject(raw);
-  if(Math.abs(System.currentTimeMillis()/1000-root.getLong("Ts"))>600)throw new IOException();
+  List<Match> out=new ArrayList<>();JSONObject root=new JSONObject(raw.trim().replaceFirst("^\uFEFF",""));
+  long ts=root.optLong("Ts",0);
+  if(ts>1000000000000L)ts/=1000;
+  if(ts>0&&Math.abs(System.currentTimeMillis()/1000-ts)>600)throw new IOException("stale");
   JSONArray l=root.getJSONArray("Stages");
   for(int i=0;i<l.length();i++){
-   JSONObject stage=l.getJSONObject(i);JSONArray es=stage.getJSONArray("Events");
+   JSONObject stage=l.optJSONObject(i);if(stage==null)continue;
+   JSONArray es=stage.optJSONArray("Events");if(es==null)continue;
    String country=stage.optString("Ccd"),path="/competitions/"+slug(country)+"/"+slug(stage.optString("Scd"))+"/";
    if(country.equals("saudi-arabia")&&stage.optString("Scd").matches("saudi-professional-league|saudi-pro-league|pro-league"))path=SAUDI;
    if(country.equals("africa")&&stage.optString("Scd").startsWith("champions-league"))path="/competitions/international/caf-champions-league/";
@@ -194,12 +198,13 @@ class Feeds {
    if(path.equals("/competitions/iran/persian-gulf-pro-league/"))path="/competitions/iran/pro-league/";
    if(path.equals("/competitions/indonesia/super-league/"))path="/competitions/indonesia/liga-super-indonesia/";
    for(int j=0;j<es.length();j++){
-    JSONObject e=es.getJSONObject(j);
+    JSONObject e=es.optJSONObject(j);if(e==null)continue;
     if(e.optString("Eps").matches("(?i)NS|FT|AET|AP|Canc.*|Postp.*|Aban.*|Susp.*|Int.*|Delay.*"))continue;
     try{
      Match m=new Match();m.home=e.getJSONArray("T1").getJSONObject(0).getString("Nm");m.away=e.getJSONArray("T2").getJSONObject(0).getString("Nm");
      m.country=country;m.league=stage.optString("Cnm")+" · "+stage.optString("Snm");m.path=NetworkPolicy.validPath(path)?path:"";
      try{m.start=java.time.LocalDateTime.parse(e.optString("Esd"),java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.US)).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();}catch(Exception ignored){}
+     if(ts<=0&&m.start==0)continue;
      TeamIndex.alternates(e.getJSONArray("T1").getJSONObject(0),m.left);
      TeamIndex.alternates(e.getJSONArray("T2").getJSONObject(0),m.right);
      m.time=e.optString("Eps");m.score=e.optString("Tr1")+" : "+e.optString("Tr2");

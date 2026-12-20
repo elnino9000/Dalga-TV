@@ -305,9 +305,34 @@ class Checks {
    if(u.equals(Scout.FLASH))return flash;
    throw new java.io.IOException();
   },Collections.emptyList());
-  check(fallback.success&&fallback.rows.size()==1&&fallback.errors.equals(Arrays.asList("LiveScore")));
+  check(fallback.success&&fallback.rows.size()==1&&fallback.errors.equals(Arrays.asList("LiveScore","Footlive","SoccerStats247")));
   check(fallback.rows.get(0).score.equals("0 : 0")&&fallback.rows.get(0).time.equals("31'"));
   ScoreBoard offline=ScoreBoard.load(u->"bad response",Collections.emptyList());
+  // No source can return until all four requests have actually started.
+  java.util.concurrent.CountDownLatch launched=new java.util.concurrent.CountDownLatch(4);
+  String liveJson="{Ts:"+System.currentTimeMillis()+",Stages:[null,{},"
+   +"{Ccd:'turkey',Cnm:'Turkey',Snm:'Lig',Events:[null,{Eps:'32',T1:[{Nm:'Iğdır FK'}],T2:[{Nm:'Van Spor Kulübü'}],Tr1:1,Tr2:0}]}]}";
+  String flashData="<div id='score-data'><h4>TURKEY: League</h4><span class='live'>31'</span>Igdir - Vanspor FK <a class='live' href='/match/42/'>0-0</a><br>"
+   +"<span class='live'>31'</span>Igdir U19 - Vanspor FK U19 <a class='live' href='/match/43/'>1-0</a><br></div>";
+  String footData="<div class='feedGame' data-status='1T' data-date='"+(System.currentTimeMillis()/1000-600)+"' data-team1='East Athletic' data-team2='West Club'></div>";
+  String statsData="<div class='match-row match-row--live'><span class='status-badge--live'>36</span><div class='match-teams'><b class='team-name'>North FC</b><b class='team-name'>South FK</b><i class='match-score'>1</i><i class='match-score'>1</i></div></div>";
+  ScoreBoard.Reader pages=url->url.equals(Scout.SCORES)?liveJson:url.equals(Scout.FLASH)?flashData:url.equals(Scout.FOOT)?footData:statsData;
+  ScoreBoard parallelScores=ScoreBoard.load(url->{
+   launched.countDown();if(!launched.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException();
+   return pages.get(url);
+  },Collections.emptyList());
+  check(parallelScores.errors.isEmpty()&&parallelScores.rows.size()==4);
+  check(parallelScores.rows.get(0).evidence.size()==2&&parallelScores.rows.get(0).score.equals("1 : 0"));
+  ScoreBoard lost=ScoreBoard.load(url->{if(url.equals(Scout.SCORES))throw new java.io.IOException();return pages.get(url);},Collections.emptyList());
+  check(lost.rows.size()==4&&lost.errors.equals(Collections.singletonList("LiveScore")));
+  java.util.concurrent.atomic.AtomicInteger retries=new java.util.concurrent.atomic.AtomicInteger();
+  ScoreBoard recovered=ScoreBoard.load(url->url.equals(Scout.SCORES)&&retries.incrementAndGet()==1?"bad":pages.get(url),Collections.emptyList());
+  check(retries.get()==2&&recovered.rows.size()==4&&recovered.errors.isEmpty());
+  java.util.concurrent.ExecutorService scoring=java.util.concurrent.Executors.newFixedThreadPool(4);
+  try{
+   ScoreBoard slow=ScoreBoard.load(url->{if(url.equals(Scout.SCORES))Thread.sleep(5000);return pages.get(url);},Collections.emptyList(),scoring,800);
+   check(slow.rows.size()==4&&slow.warnings.equals(Collections.singletonList("LiveScore zaman aşımı")));
+  }finally{scoring.shutdownNow();}
   check(!offline.success&&offline.errors.size()==4&&offline.message(true).equals("İnternet bağlantısı yok"));
   check(offline.message(false).equals("Canlı maç verisi alınamadı"));
   ScoreBoard none=ScoreBoard.load(u->u.equals(Scout.SCORES)?unknown.replace("1H","FT"):"",Collections.emptyList());

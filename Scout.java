@@ -102,8 +102,11 @@ final class Scout {
  }
  static void flash(List<Feeds.Match> games,String html){flash(games,html,false);}
  static void flash(List<Feeds.Match> games,String html,boolean scoped){
+  flash(games,Jsoup.parse(html),scoped,false);
+ }
+ static void flash(List<Feeds.Match> games,Document page,boolean scoped,boolean raw){
   String league="",country="";
-  for(Element node:Jsoup.parse(html).select("#score-data h4, #score-data span.live")){
+  for(Element node:page.select("#score-data h4, #score-data span.live")){
    if(node.tagName().equals("h4")){
     league=node.ownText();country=league.split(":",2)[0];continue;
    }
@@ -114,13 +117,16 @@ final class Scout {
    if(pair.length!=2||pair[0].isEmpty()||pair[1].isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=pair[0];m.away=pair[1];m.league=league;m.country=country;
    m.time=node.text();m.score=score.text().replace("-", " : ");
-   if(!scoped||Competitions.includes(m))record(games,m,"Flashscore");
+   if(raw){m.evidence.add("Flashscore");games.add(m);}else if(!scoped||Competitions.includes(m))record(games,m,"Flashscore");
   }
  }
  static void stats(List<Feeds.Match> games,String html){stats(games,html,false);}
  static void stats(List<Feeds.Match> games,String html,boolean scoped){
+  stats(games,Jsoup.parse(html),scoped,false);
+ }
+ static void stats(List<Feeds.Match> games,Document page,boolean scoped,boolean raw){
   String country="",league="";
-  for(Element node:Jsoup.parse(html).select(".league-header__country, .match-row--live")){
+  for(Element node:page.select(".league-header__country, .match-row--live")){
    if(node.hasClass("league-header__country")){
     country=node.text();league=country+" · "+node.parent().select(".team-name").text();continue;
    }
@@ -129,7 +135,7 @@ final class Scout {
    Feeds.Match m=new Feeds.Match();m.home=names.get(0).text();m.away=names.get(1).text();
    m.country=country;m.league=league;m.time=node.select(".status-badge--live").text();
    m.score=scores.get(0).text()+" : "+scores.get(1).text();
-   if(!scoped||Competitions.includes(m))record(games,m,"SoccerStats247");
+   if(raw){m.evidence.add("SoccerStats247");games.add(m);}else if(!scoped||Competitions.includes(m))record(games,m,"SoccerStats247");
   }
  }
  static List<Feeds.Match> detect(String scores,String foot,String flash,String stats,List<String> leagues,long now){
@@ -145,8 +151,11 @@ final class Scout {
  }
  static void foot(List<Feeds.Match> games,String html,long now){foot(games,html,now,false);}
  static void foot(List<Feeds.Match> games,String html,long now,boolean scoped){
+  foot(games,Jsoup.parse(html),now,scoped,false);
+ }
+ static void foot(List<Feeds.Match> games,Document page,long now,boolean scoped,boolean raw){
   String country="",league="Futbol";
-  for(Element e:Jsoup.parse(html).select(".compTitle a.compLink, .feedGame[data-date][data-team1][data-team2]")){
+  for(Element e:page.select(".compTitle a.compLink, .feedGame[data-date][data-team1][data-team2]")){
    if(e.hasClass("compLink")){
     String[] path=e.attr("href").split("/");
     country=path.length>=3?path[2]:"";league=e.text();continue;
@@ -159,7 +168,7 @@ final class Scout {
    if(a.isEmpty()||b.isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=a;m.away=b;m.league=league;m.country=country;m.start=start;
    m.time=e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
-   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");if(!scoped||Competitions.includes(m))record(games,m,"Footlive");
+   m.score=e.attr("data-score1")+" : "+e.attr("data-score2");if(raw){m.evidence.add("Footlive");games.add(m);}else if(!scoped||Competitions.includes(m))record(games,m,"Footlive");
   }
  }
  // Score feeds often have no competition URL. Use the local directory as well
