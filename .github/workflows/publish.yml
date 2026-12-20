@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.0
+on:
+  push:
+    branches: ['distribution/v7.0']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "bff3b8d95273f39533de87dd2b718806e30eecc49ba502c0fa509aecc6b12359  Lydia-Live-7.0.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.0 Lydia-Live-7.0.apk SHA256SUMS --target 48de65a906b967e07ac2c5e6749ae3fa7dc4a513 --title 'Lydia Live 7.0' --notes 'Android telefon ve Google TV için Lydia-Live-7.0.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          LiveScore, Flashscore, Footlive ve SoccerStats247 eşzamanlı taranır. Aynı maçın kayıtları birleştirilir. Tüm maçları görmek için Listeler menüsünde “Sadece yayını olan maçları göster” filtresini kapatabilirsiniz.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50629514069) mevcut uygulama anahtarıyla yerelde imzalandı.'
