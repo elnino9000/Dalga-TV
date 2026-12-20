@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.3
+on:
+  push:
+    branches: ['distribution/v7.3']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "31039e59299d7ab76c51cf29a267bf19c457605fac473b227c1384a537638b3e  Lydia-Live-7.3.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.3.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.3 Lydia-Live-7.3.apk SHA256SUMS --target 354f3ed04458d72ff759441491fe55516db3131d --title 'Lydia Live 7.3' --notes 'Android telefon ve Google TV için Lydia-Live-7.3.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Google TV canlı maç listesinde otomatik görünüm ve ilk sonuçların erken gösterimi eklendi. Cihazın geç bildirdiği görüntü bilgileri de doğrulamada kullanılır. Listeyi açık tutmak için Listeler → Canlı Maçlar → Tüm canlı maçlar seçilebilir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50640640947) mevcut uygulama anahtarıyla yerelde imzalandı.'
