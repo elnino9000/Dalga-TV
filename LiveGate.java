@@ -4,6 +4,46 @@ import java.util.*;
 
 // One refresh generation. A URL shared by several listings is probed only once.
 final class LiveGate {
+ // One server snapshot, separate from the device's decoder state. Never
+ // promote an untested player page or a station name to a playback option.
+ static final class Shared {
+  final long stamp;
+  final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
+  Shared(long stamp){this.stamp=stamp;}
+  static Shared read(String raw,long now,ScoreBoard.Index index) throws Exception {
+   long stamp=NetworkPolicy.stamp(raw,now);
+   if(stamp==0||now-stamp>1500000)return null;
+   List<Feeds.Match> guides=new ArrayList<>();
+   Feeds.world(guides,raw,now);
+   Shared result=new Shared(stamp);
+   Map<String,Feeds.Match> owners=new HashMap<>();
+   Set<String> ambiguous=new HashSet<>();
+   for(Feeds.Match guide:guides){
+    if(!"Futbol".equals(guide.sport))continue;
+    Feeds.Match fixture=index.guide(guide);
+    if(fixture==null||!eligible(fixture,now))continue;
+    Map<String,String> links=result.rows.computeIfAbsent(fixture,k->new LinkedHashMap<>());
+    Map<String,Integer> verified=new LinkedHashMap<>();
+    for(String url:guide.checked.values())if(Feeds.validSport(url))
+     verified.put(url,guide.checkedSizes.getOrDefault(url,0));
+    for(String url:guide.videoHeights.keySet())if(guide.routes.containsKey(url))
+     verified.put(url,guide.videoHeights.get(url));
+    for(Map.Entry<String,Integer> e:verified.entrySet()){
+     String url=e.getKey();
+     Feeds.Match owner=owners.putIfAbsent(url,fixture);
+     if(owner!=null&&owner!=fixture)ambiguous.add(url);
+     int h=e.getValue();
+     if(!links.containsValue(url))links.put("▶ "+(h>0?h+"p · ":"")+"Katalog · "+(links.size()+1),url);
+    }
+   }
+   for(Map<String,String> row:result.rows.values())row.values().removeAll(ambiguous);
+   return result;
+  }
+  Map<String,String> options(Feeds.Match m,long now){
+   if(stamp<=0||now-stamp>1500000||stamp-now>120000||!eligible(m,now))return Collections.emptyMap();
+   return rows.getOrDefault(m,Collections.emptyMap());
+  }
+ }
  static final int MIN_HEIGHT=1080;
  static boolean fullHd(int h){return h>=MIN_HEIGHT;}
  // Only recent device measurements can make a live row playable.

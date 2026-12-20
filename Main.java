@@ -66,7 +66,7 @@ public class Main extends LydiaScreen {
    else{String key=favoriteKey(id);prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();refresh();}
    return;
   }
-  Feeds.Match game=fixtures.get(id);Map<String,String> opts=direct(game);
+  Feeds.Match game=fixtures.get(id);Map<String,String> opts=watchOptions(game);
   if(opts.isEmpty()){
    if(tv)Toast.makeText(this,looking(game)?"Yayın aranıyor…":"Bu maç için TV’de yayın doğrulanamadı.",Toast.LENGTH_SHORT).show();
    return;
@@ -85,12 +85,13 @@ public class Main extends LydiaScreen {
    String[] goals=game.score.trim().split("\\s*[:–-]\\s*",2);
    homeGoals.setText(goals.length==2?goals[0]:game.score);
    awayGoals.setText(goals.length==2?goals[1]:"");
-   Map<String,String> links=direct(game);
+   Map<String,String> links=watchOptions(game);
    boolean found=!links.isEmpty();
    status.setTextColor(found?paper:gray);
    status.setClickable(found&&!tv);
    if(found){
-    String quality=heights.get(links.values().iterator().next())+"p";
+    int size=Scout.height(links.keySet().iterator().next());
+    String quality=size>0?size+"p":"İzle";
     status.setText("▶ "+quality);
     status.setContentDescription(quality+" · "+links.size()+" yayın · Kaynaklar");
    }else{
@@ -886,7 +887,7 @@ public class Main extends LydiaScreen {
    for(String[] row:games){
     if(!q.isEmpty()&&!row[4].contains(q))continue;
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
-    if(!require||hasStream(m))shown.add(row);
+    if(!require||hasStream(m)||!sharedOptions(m).isEmpty())shown.add(row);
    }
    // A TV verifies sources independently. Keep live fixtures accessible
    // while waiting for its first playable stream, respecting explicit filters.
@@ -1255,6 +1256,29 @@ public class Main extends LydiaScreen {
    if(texture!=null)texture.release();
   }
  }
+ LiveGate.Shared shared=new LiveGate.Shared(0);
+ Map<String,String> sharedOptions(Feeds.Match m){
+  Map<String,String> options=shared.options(m,System.currentTimeMillis());
+  if(options.isEmpty())return options;
+  Map<String,String> safe=new LinkedHashMap<>(options);
+  safe.values().removeIf(u->gate.conflicts.contains(u)||gate.conflicts.contains(resolved.get(u)));
+  return safe;
+ }
+ LinkedHashMap<String,String> watchOptions(Feeds.Match m){
+  LinkedHashMap<String,String> local=direct(m);
+  Map<String,String> extra=sharedOptions(m);
+  if(extra.isEmpty())return local;
+  Set<String> seen=new HashSet<>();
+  for(String url:local.values())seen.add(playbackLink(m,url));
+  for(Map.Entry<String,String> e:extra.entrySet()){
+   String url=e.getValue();
+   if(!seen.add(url))continue;
+   String key=e.getKey();
+   while(local.containsKey(key))key+=" +";
+   local.put(key,url);
+  }
+  return Scout.order(local,domestic,false);
+ }
  LinkedHashMap<String,String> direct(Feeds.Match m){
   if(!hasStream(m))return new LinkedHashMap<>();
   Map<String,String> visible=gate.playable(m,candidates(m),heights,System.currentTimeMillis());
@@ -1439,7 +1463,7 @@ public class Main extends LydiaScreen {
   }
   if(selectedGame!=null&&automatic){
    // Include better sources discovered after play began, without retry loops.
-   LinkedHashMap<String,String> options=direct(selectedGame);
+   LinkedHashMap<String,String> options=watchOptions(selectedGame);
    ArrayDeque<String[]> next=new ArrayDeque<>();
    Set<String> seen=new HashSet<>(failedSources);
    failedSources.add(playing);seen.add(playing);
@@ -1922,6 +1946,9 @@ public class Main extends LydiaScreen {
    Set<Feeds.Match> reversed=new HashSet<>();
    ScoreBoard.Index index=new ScoreBoard.Index();
    for(Feeds.Match m:copy)index.register(m);
+   LiveGate.Shared sharedResult=null;
+   if(!catalog.isEmpty())try{sharedResult=LiveGate.Shared.read(catalog,now,index);}catch(Exception ignored){}
+   final LiveGate.Shared snapshot=sharedResult;
    for(Feeds.Match g:guides){
     if(ticket!=seq||version!=joinVersion)return;
     Feeds.correct(g,rules);
@@ -1935,6 +1962,14 @@ public class Main extends LydiaScreen {
    }
    timer.post(()->{
     if(ticket!=seq||version!=joinVersion||isDestroyed())return;
+    if(snapshot!=null&&snapshot.stamp>=shared.stamp){
+     LiveGate.Shared bound=new LiveGate.Shared(snapshot.stamp);
+     for(int i=0;i<copy.size();i++){
+      Map<String,String> options=snapshot.rows.get(copy.get(i));
+      if(options!=null)bound.rows.put(targets.get(i),options);
+     }
+     shared=bound;
+    }
     for(Map.Entry<Feeds.Match,Feeds.Match> hit:hits.entrySet()){
      Feeds.Match guide=hit.getKey(),game=hit.getValue(),original=originals.get(guide);
      if(!game.eventId.isEmpty()&&!guide.eventId.isEmpty()&&!game.eventId.equals(guide.eventId))continue;
@@ -2027,7 +2062,7 @@ public class Main extends LydiaScreen {
   }
  }
  void sources(Feeds.Match game){
-  LinkedHashMap<String,String> options=direct(game);
+  LinkedHashMap<String,String> options=watchOptions(game);
   if(options.isEmpty())return;
   String[] names=options.keySet().toArray(new String[0]);
   dialog().setTitle(game.name()).setItems(names,(d,i)->{

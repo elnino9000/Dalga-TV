@@ -41,10 +41,11 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.checkedSizes.putAll(checkedSizes);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   final Map<String,Long> airIds=new LinkedHashMap<>();
   Map<String,String> alternatePages=new HashMap<>();
+  final Map<String,Integer> checkedSizes=new HashMap<>();
   Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
@@ -116,6 +117,8 @@ class Feeds {
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
     String u=entry.optString("url"),label=entry.optString("name");
+    int size=entry.optInt("height");
+    if(size>=120&&size<=4320)m.checkedSizes.put(u,size);
     if(!label.isEmpty()&&u.matches("https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(:[0-9]{1,5})?/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
      m.checked.put("▶ "+(entry.optInt("height")>0?entry.optInt("height")+"p · ":"")+label+" · "+(m.checked.size()+1),u);
    }
