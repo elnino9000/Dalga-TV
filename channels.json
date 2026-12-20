@@ -9,12 +9,12 @@
       "https://tv-trt1.medya.trt.com.tr/master_1440.m3u8",
       "https://trt.daioncdn.net/trt-1/master.m3u8?app=tv"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1440,
       1440,
       1440,
-      1440
+      0
     ],
     "order": 4
   },
@@ -95,15 +95,15 @@
     "category": "Genel",
     "page": "https://www.tv8.com.tr/canli-yayin",
     "urls": [
+      "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8/tv8.m3u8",
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3",
-      "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788",
-      "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8/tv8.m3u8"
+      "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788"
     ],
-    "reachable": 3,
+    "reachable": 1,
     "heights": [
       1080,
-      1080,
-      1080
+      0,
+      0
     ],
     "order": 7
   },
@@ -117,11 +117,11 @@
       "https://kanal7-live.daioncdn.net/kanal7/kanal7_720p.m3u8",
       "https://kanal7-live.daioncdn.net/kanal7/kanal7_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 0,
     "heights": [
-      1080,
-      1080,
-      720,
+      0,
+      0,
+      0,
       0
     ],
     "order": 8
@@ -174,12 +174,12 @@
       "https://trt.daioncdn.net/trtspor/master.m3u8?app=web&platform=trtspor",
       "https://trt.daioncdn.net/trtspor/master.m3u8?app=web"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1440,
-      1440
+      0,
+      0,
+      0,
+      0
     ],
     "order": 9
   },
@@ -193,12 +193,12 @@
       "https://tv-trtspor2.medya.trt.com.tr/master_1440.m3u8",
       "https://tv-trtspor2.medya.trt.com.tr/master_1080.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1440,
-      1080
+      0,
+      0,
+      0,
+      0
     ],
     "order": 14
   },
@@ -301,12 +301,12 @@
       "https://tv-trtbelgesel.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtbelgesel.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 28
   },
@@ -372,16 +372,16 @@
     "category": "Genel",
     "page": "https://www.nowtv.com.tr",
     "urls": [
-      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://now-tv-m3u8.onrender.com/stream/nowtv.m3u8",
+      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
       720,
       720,
-      720,
+      0,
       0
     ],
     "order": 5
@@ -585,8 +585,8 @@
     "category": "Haber",
     "page": "https://www.turkhabertv.com/",
     "urls": [
-      "https://edge1.socialsmart.tv/turkhaber/bant1/playlist.m3u8",
-      "https://edge.taksimbilisim.com/turkhaber/bant1/playlist.m3u8"
+      "https://edge.taksimbilisim.com/turkhaber/bant1/playlist.m3u8",
+      "https://edge1.socialsmart.tv/turkhaber/bant1/playlist.m3u8"
     ],
     "reachable": 1,
     "heights": [
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 0,
     "heights": [
-      720,
-      720,
-      720
+      0,
+      0,
+      0
     ],
     "order": 101
   },
@@ -631,16 +631,16 @@
     "page": "https://www.trtworld.com/",
     "urls": [
       "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
-      "https://mumbai-edge.smartplaytv.in/TRTWorld/index.m3u8",
       "https://cdn.pishow.tv/ott/live/266/master.m3u8",
-      "https://dash2.antik.sk/live/test_trt_world_atktv/playlist.m3u8"
+      "https://dash2.antik.sk/live/test_trt_world_atktv/playlist.m3u8",
+      "https://mumbai-edge.smartplaytv.in/TRTWorld/index.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1440,
-      1440,
       1080,
-      1080
+      1080,
+      0
     ],
     "order": 36
   },
@@ -958,9 +958,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_on4tv/on4tv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 105
   },
@@ -984,9 +984,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_lifetv/lifetv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 108
   },
@@ -997,9 +997,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/ftvturk/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 108
   },
@@ -1239,10 +1239,10 @@
       "https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8",
       "https://livetv.powerapp.com.tr/powerturkTV/powerturkhd.smil/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       1080,
-      0
+      1080
     ],
     "order": 107
   },
@@ -1254,10 +1254,10 @@
       "https://livetv.powerapp.com.tr/powerTV/powerhd.smil/playlist.m3u8",
       "https://live.artidijitalmedya.com/artidijital_powertv/powertv/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       1080,
-      0
+      1080
     ],
     "order": 107
   },
@@ -1268,9 +1268,9 @@
     "urls": [
       "https://livetv.powerapp.com.tr/dance/dance.smil/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 107
   },
@@ -1281,9 +1281,9 @@
     "urls": [
       "https://livetv.powerapp.com.tr/plove/love.smil/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 107
   },
@@ -1295,10 +1295,10 @@
       "https://listen.powerapp.com.tr/pturkakustik/akustik.smil/playlist.m3u8",
       "https://livetv.powerapp.com.tr/pturkakustik/akustik.smil/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       1080,
-      0
+      1080
     ],
     "order": 107
   },
@@ -1309,9 +1309,9 @@
     "urls": [
       "https://livetv.powerapp.com.tr/pturkslow/slow.smil/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 107
   },
@@ -1323,10 +1323,10 @@
       "https://listen.powerapp.com.tr/pturktaptaze/taptaze.smil/playlist.m3u8",
       "https://livetv.powerapp.com.tr/pturktaptaze/taptaze.smil/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       1080,
-      0
+      1080
     ],
     "order": 107
   },
@@ -1350,9 +1350,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/muglaturk/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 107
   },
@@ -1423,9 +1423,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_brtv/brtv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1449,9 +1449,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_denizpostasi/denizpostasi/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1462,9 +1462,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_diyartv/diyartv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1503,9 +1503,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_estv/estv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1516,9 +1516,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/manisaetv/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1529,9 +1529,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/gtv/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1557,9 +1557,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_hunattv/hunattv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1570,9 +1570,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/iceltv/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1583,9 +1583,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal12/kanal12/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1596,9 +1596,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal15/kanal15/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1612,12 +1612,12 @@
       "https://cdn-kanal23.yayin.com.tr/kanal23/tracks-v2a1/mono.m3u8",
       "https://live.artidijitalmedya.com/artidijital_kanal23/kanal23/playlist.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 4,
     "heights": [
       1080,
       1080,
       720,
-      0
+      720
     ],
     "order": 112
   },
@@ -1628,9 +1628,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal26/kanal26/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1654,9 +1654,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanal58/kanal58/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1667,9 +1667,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanalfirat/kanalfirat/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1680,9 +1680,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kanalv/kanalv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1693,9 +1693,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kaytv/kaytv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1706,9 +1706,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_kentturktv/kentturktv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1719,9 +1719,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/kocaelitv/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1732,9 +1732,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_konyaolaytv/konyaolaytv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1745,9 +1745,9 @@
     "urls": [
       "https://edge.taksimbilisim.com/linetv/bant1/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1758,9 +1758,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_mavikaradeniz/mavikaradeniz/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1803,9 +1803,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_tempotv/tempotv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1816,9 +1816,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_tontv/tontv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1848,9 +1848,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_tv41/tv41/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -1874,9 +1874,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_urfanatiktv/urfanatiktv/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 112
   },
@@ -1887,9 +1887,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_van65/van65/playlist.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 112
   },
@@ -2056,7 +2056,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 1
+    "reachable": 0
   },
   {
     "name": "Al Iraqia Sport",
@@ -2178,14 +2178,14 @@
     "category": "Spor",
     "page": "",
     "urls": [
-      "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3",
-      "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8bucuk/tv8bucuk.m3u8"
+      "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8bucuk/tv8bucuk.m3u8",
+      "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3"
     ],
     "heights": [
       1080,
-      1080
+      0
     ],
-    "reachable": 2,
+    "reachable": 1,
     "order": 13
   },
   {
@@ -2196,9 +2196,9 @@
       "https://kL9mR2vXw7nQ5pY1sH4tJ3gB6.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 15
   },
   {
@@ -2209,9 +2209,9 @@
       "https://Pz4qT7nW1mR9sH2vL5xK8jG3y.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2222,9 +2222,9 @@
       "https://mR8bV4kL1nQ7sH9tW2xP5zJ6g.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2235,9 +2235,9 @@
       "https://mR4vL7nQ2sH9tW5xP1zK3gJ8b.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2248,9 +2248,9 @@
       "https://sH7tQ2nW5mR1vL9xP4zK3gJ8k.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2261,9 +2261,9 @@
       "https://vL2nQ8sH4tW1mR7xP5zK9gJ3y.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2274,9 +2274,9 @@
       "https://nW5mR1vL9xP4zK2sH7tQ3gJ6b.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1440
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2287,9 +2287,9 @@
       "https://Pz2rT7nW1mR9sH4vL6xK3gJ5b.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2300,9 +2300,9 @@
       "https://vL9nQ2sH5tW1mR7xP4zK8gJ3k.medya.trt.com.tr/master.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2447,9 +2447,9 @@
       "https://saran-live.ercdn.net/fx/index.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 44
   },
   {
@@ -2499,9 +2499,9 @@
       "https://saran-live.ercdn.net/disneyjunior/index.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 45
   },
   {
@@ -2540,7 +2540,7 @@
       "https://tele1-live.ercdn.net/tele1/tele1.m3u8"
     ],
     "heights": [
-      1080
+      720
     ],
     "reachable": 1,
     "order": 101
@@ -2607,9 +2607,9 @@
       "https://tv.ensonhaber.com/tv24/tv24.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 101
   },
   {
@@ -2669,12 +2669,14 @@
     "category": "Yaşam",
     "page": "",
     "urls": [
-      "https://dogus.daioncdn.net/dmax/dmax.m3u8?ce=3&app=5a02c599-d17e-4982-9b04-090934d51af7"
+      "https://dogus.daioncdn.net/dmax/dmax.m3u8?ce=3&app=5a02c599-d17e-4982-9b04-090934d51af7",
+      "https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/dmaxhd.m3u8"
     ],
     "heights": [
-      720
+      0,
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 30
   },
   {
@@ -2845,9 +2847,9 @@
       "https://mumbai-edge.smartplaytv.in/Tennis2/index.m3u8"
     ],
     "heights": [
-      1080
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 109
   },
   {
