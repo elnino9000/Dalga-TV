@@ -32,8 +32,9 @@ final class LiveGate {
      String url=e.getKey();
      Feeds.Match owner=owners.putIfAbsent(url,fixture);
      if(owner!=null&&owner!=fixture)ambiguous.add(url);
-     int h=e.getValue();
-     if(!links.containsValue(url))links.put("▶ "+(h>0?h+"p · ":"")+"Katalog · "+(links.size()+1),url);
+     int h=e.getValue(),fps=guide.checkedFps.getOrDefault(url,0);
+     if(!links.containsValue(url))links.put("▶ "+(h>0?h+"p · ":"")+
+       (fps>0?fps+"fps · ":"")+"Katalog · "+(links.size()+1),url);
     }
    }
    for(Map<String,String> row:result.rows.values())row.values().removeAll(ambiguous);

@@ -40,6 +40,18 @@ class FootballHD(unittest.TestCase):
             item['meta']['title'] = prefix+': Nord gegen Süd'
             self.assertFalse(events())
 
+    def test_missing_or_incorrect_size(self):
+        url = 'https://media.example/live.m3u8'
+        for declared, actual in [(0,1080), (2160,720), (720,1440)]:
+            rows = [dict(candidates={url:'Channel'})]
+            def mock_probe(url,stats):
+                stats['height'] = declared
+                return True, []
+            with patch.object(streams,'profile',return_value=(actual,50)), patch.object(streams,'probe',side_effect=mock_probe):
+                streams.verify(rows)
+            self.assertEqual(rows[0]['checked'][0]['height'], actual)
+            self.assertEqual(rows[0]['checked'][0]['fps'], 50)
+
     def test_measure_not_label(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [0,720,1080,1440,2160]]
         candidates = dict.fromkeys(urls, '4K')

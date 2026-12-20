@@ -57,11 +57,12 @@ public class Quality {
   }catch(Exception failure){return 0;}
  }
  // The indexer already has ffprobe. No Android runtime or Maven download
- // is needed to read the video size. Restrict input to a bounded TS sample.
+ // is needed to read the video size. Restrict input to a bounded TS or fragmented MP4 sample.
  static int sampledHeight(byte[] data) throws Exception {
-  if(!Feeds.videoPackets(data,data.length))return 0;
+  boolean mp4=data.length>=12&&data[4]=='f'&&data[5]=='t'&&data[6]=='y'&&data[7]=='p';
+  if(!mp4&&!Feeds.videoPackets(data,data.length))return 0;
   Process probe=new ProcessBuilder("timeout","6s","ffprobe","-v","error",
-    "-protocol_whitelist","pipe","-f","mpegts","-select_streams","v:0",
+    "-protocol_whitelist","pipe","-f",mp4?"mov":"mpegts","-select_streams","v:0",
     "-show_entries","stream=width,height","-of","csv=p=0","-i","pipe:0")
     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
   try{
@@ -88,11 +89,26 @@ public class Quality {
    }
    if(parts.size()<2)return 0;
    java.net.URI root=java.net.URI.create(media);
+   byte[] init=null;
+   if(manifest.contains("#EXT-X-MAP:")){
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("#EXT-X-MAP:.*?URI=\"([^\"]+)\"").matcher(manifest);
+    if(!m.find()||manifest.contains("BYTERANGE="))return 0;
+    java.net.URI uri=root.resolve(m.group(1));
+    if(!"https".equals(root.getScheme())||!Feeds.sameOrigin(root.toURL(),uri.toURL()))return 0;
+    init=fetch(uri.toASCIIString(),262144);
+    if(init.length<12||init.length==262144)return 0;
+   }
    for(int lag:new int[]{2,1}){
     java.net.URI part=root.resolve(parts.get(parts.size()-lag));
     if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
       part.getUserInfo()!=null||(part.getPort()!=-1&&part.getPort()!=443))continue;
     byte[] bytes=fetch(part.toASCIIString(),188*1024);
+    if(init!=null){
+     if(bytes.length<1024||!new String(bytes,0,Math.min(4096,bytes.length),java.nio.charset.StandardCharsets.ISO_8859_1).contains("moof"))continue;
+     byte[] sample=Arrays.copyOf(init,init.length+bytes.length);
+     System.arraycopy(bytes,0,sample,init.length,bytes.length);
+     bytes=sample;
+    }
     int height=sampledHeight(bytes);
     if(height>0)return height;
    }

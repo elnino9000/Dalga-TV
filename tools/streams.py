@@ -29,7 +29,14 @@ def verify(rows):
             measured=inspect_http(url)
             return {'height':measured['height']} if measured else None
         stats = {}
-        return stats if probe(url,stats=stats)[0] else None
+        if not probe(url,stats=stats)[0]:
+            return None
+        # A master may omit RESOLUTION, or advertise a different size than
+        # the encoded frames. Preserve playback if ffprobe can't identify it.
+        height, fps = profile(url)
+        if 120 <= height <= 4320:
+            return {'height':height, 'fps':fps}
+        return {}
     with futures.ThreadPoolExecutor(10) as pool:
         good = {url: result for url, result in zip(urls, pool.map(inspect, urls)) if result is not None}
     print('HD links matched:', len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))

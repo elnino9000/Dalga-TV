@@ -23,9 +23,14 @@ REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'US_SPORTS1':'USA', 'AT1':'Austria', 'CH1':'Switzerland', 'IE1':'Ireland',
            'DK1':'Denmark', 'NO1':'Norway', 'SE1':'Sweden', 'PL1':'Poland',
            'RO1':'Romania', 'GR1':'Greece', 'CA2':'Canada', 'CR1':'Costa Rica',
-           'EC1':'Ecuador', 'AU1':'Australia'}
+           'EC1':'Ecuador', 'AU1':'Australia',
+           'AL1':'Albania', 'BA1':'Bosnia and Herzegovina', 'BG1':'Bulgaria',
+           'CY1':'Cyprus', 'CZ1':'Czechia', 'DO1':'Dominican Republic', 'FI1':'Finland',
+           'HR1':'Croatia', 'HU1':'Hungary', 'LT1':'Lithuania', 'LU1':'Luxembourg',
+           'LV1':'Latvia', 'MT1':'Malta', 'RO2':'Romania', 'RS1':'Serbia',
+           'SK1':'Slovakia', 'UA1':'Ukraine'}
 FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra)\s+', re.I)
-REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|VT|a venir|reprise|repetición)\b', re.I)
+REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|repriza|repríza|ismétlés|повтор|VT|a venir|reprise|repetición)\b', re.I)
 
 
 def parse(data, region, now, with_id=False):
@@ -48,7 +53,9 @@ def parse(data, region, now, with_id=False):
             if node.find('previously-shown') is not None or any(REPEAT.search(t) for t in titles):
                 node.clear()
                 continue
-            title = next((t for t in titles if FIXTURE.search(t)), '')
+            # Prefer the match subtitle to a competition with a hyphen.
+            title = next((t for t in reversed(titles) if FIXTURE.search(t)), '')
+            title = re.sub(r'(?i),? +(?:[0-9]+[.] +(?:kolo|forduló)|[(]uživo[)]|uživo|na żywo)$', '', title)
             title = re.sub(r'(?i)\s+[-–]\s+(?:ao vivo|live|en direct)$', '', title)
             start, stop = node.get('start',''), node.get('stop','')
             node.clear()

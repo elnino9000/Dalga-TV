@@ -41,11 +41,11 @@ class Feeds {
   }
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.start=start;
-   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.checkedSizes.putAll(checkedSizes);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.checkedSizes.putAll(checkedSizes);m.checkedFps.putAll(checkedFps);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
   final Map<String,Long> airIds=new LinkedHashMap<>();
   Map<String,String> alternatePages=new HashMap<>();
-  final Map<String,Integer> checkedSizes=new HashMap<>();
+  final Map<String,Integer> checkedSizes=new HashMap<>(),checkedFps=new HashMap<>();
   Map<String,Integer> videoHeights=new HashMap<>();
   Map<String,String> routes=new LinkedHashMap<>();
   String event=""; Map<String,String> web=new LinkedHashMap<>();
@@ -117,6 +117,8 @@ class Feeds {
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
     String u=entry.optString("url"),label=entry.optString("name");
+    int fps=(int)Math.round(entry.optDouble("fps",0));
+    if(fps>=10&&fps<=120)m.checkedFps.put(u,fps);
     int size=entry.optInt("height");
     if(size>=120&&size<=4320)m.checkedSizes.put(u,size);
     if(!label.isEmpty()&&u.matches("https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(:[0-9]{1,5})?/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
@@ -548,12 +550,18 @@ class Feeds {
  static List<String> hdLayers(String base,String manifest)throws Exception{
   URL root=new URL(base);
   Set<String> choices=new LinkedHashSet<>();
+  Set<String> unknown=new LinkedHashSet<>(),lower=new LinkedHashSet<>();
   if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>0&&layer.h<=4320&&sameOrigin(root,child)&&!layer.url.equals(base))choices.add(layer.url);
+    if(layer.h>4320||!sameOrigin(root,child)||layer.url.equals(base))continue;
+    // A high bitrate is only a sampling hint. Publish the measured size.
+    if(layer.h>=1080)choices.add(layer.url);
+    else if(layer.h==0&&layer.rate>=1500000)unknown.add(layer.url);
+    else if(layer.h>0)lower.add(layer.url);
    }
   }
+  choices.addAll(unknown);choices.addAll(lower);
   return new ArrayList<>(choices);
  }
  static String bestLayer(String base,String manifest)throws Exception{

@@ -1,4 +1,4 @@
-# Lydia Live 7.4
+# Lydia Live 7.5
 
 Telefon ve TV’de görünür yayın oynarken veya yüklenirken ekran açık kalır. Duraklatınca normal uyku ayarları geçerlidir. TV’de Ana Ekran tuşu yayını kapatır. Telefonda küçük pencere ve arka plan sesi kullanılabilir.
 
@@ -83,7 +83,7 @@ Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçü
 
 ## Maç kalitesi
 
-32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. Yalnızca 1080p ve üzeri maç kaynakları listelenir. Oynatma sırasında daha düşük görüntü gelirse sıradaki kaynak denenir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android yayınlar için HTTP kullanımına izin verir. Kaynak çalışmazsa sıradaki seçenek denenir.
+32 kanal kataloğu, 7 maç listesi ve bölgesel rehberler taranır. events.json ek yayınları maç kimliği veya kanal ve ülke üzerinden eşleştirir. Kartta video örneğinden veya Media3 ile alınan kareden ölçülen çözünürlük gösterilir. 7.5 sürümünde En yüksek modu varsayılandır. Media3 desteklenen en yüksek bit hızını seçer ve 1080p üzerindeki seçeneklere öncelik verir. Otomatik açılan maçlarda ilk görüntüden 10 saniye sonra ve ardından 75 saniyede bir uygulama ön plandayken ortak katalog yeniden kontrol edilir. Daha yüksek çözünürlüklü bir seçenek bulunursa en az 1080p olması koşuluyla denenir. Elle seçilen kaynak otomatik olarak değiştirilmez. Oynatıcıdaki çözünürlük düğmesinden Dengeli seçilirse kalite bağlantıya uyarlanır. Sadece düşük kaliteli yayın bulunan maçlar da izlenebilir. TV kanallarındaki kalite ayarı maçları etkilemez. Yüksek kalite ve arka plandaki video kontrolleri veri kullanımını artırabilir. Bazı spor yayınları yalnızca HTTP üzerinden sunulur. Bu trafik şifrelenmez ve değiştirilebilir. Android yayınlar için HTTP kullanımına izin verir. Kaynak çalışmazsa sıradaki seçenek denenir.
 
 ## Kanal listesi
 
@@ -106,7 +106,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v7.4 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v7.5 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.
@@ -127,7 +127,7 @@ Yenile düğmesi skor ve yayın taramasını tekrar başlatır. Yayın dizinleri
 
 ## Lig sayfaları ve TV programları
 
-Uygulama genel takvimde görünmeyen canlı karşılaşmalar için ülke ve lig bağlantılarını da izler. Sunucu her taramada EPGShare01 üzerindeki 25 XMLTV listesinin o anda devam eden programlarını karşılaştırır. Programdan yayın eklenmesi için canlı karşılaşmanın iki takımı ve başlama saati eşleşmelidir. TV programları tek başına maç başlatmaz. Abonelik sayfası veya yayıncı logosu video olarak kabul edilmez.
+Uygulama genel takvimde görünmeyen canlı karşılaşmalar için ülke ve lig bağlantılarını da izler. Sunucu her taramada EPGShare01 üzerindeki 56 XMLTV listesinin o anda devam eden programlarını karşılaştırır. Programdan yayın eklenmesi için canlı karşılaşmanın iki takımı ve başlama saati eşleşmelidir. TV programları tek başına maç başlatmaz. Abonelik sayfası veya yayıncı logosu video olarak kabul edilmez.
 
 ## Canlı maç listesi
 

@@ -40,7 +40,7 @@ class TestMatchStreams(unittest.TestCase):
         from tools import streams
         a,b,c=['https://sample.example/'+k+'.m3u8' for k in 'abc']
         rows=[{'candidates':{a:'Channel',b:'Shared',c:'Offline'}},{'candidates':{b:'Shared'}}]
-        with patch.object(streams,'probe',side_effect=lambda url,**kw:(url==a,[])):
+        with patch.object(streams,'profile',return_value=(0,0)), patch.object(streams,'probe',side_effect=lambda url,**kw:(url==a,[])):
             streams.verify(rows)
         self.assertEqual(rows,[{'checked':[{'name':'Channel','url':a}]},{'checked':[]}])
 

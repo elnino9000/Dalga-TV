@@ -7,6 +7,6 @@ cp mobile/build/outputs/apk/release/*-release-unsigned.apk out/unsigned.apk
 python3 tests/check_apk.py out/unsigned.apk
 if [[ -n "${KEYSTORE:-}" ]]; then
  signer="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
- "$signer" sign --ks "$KEYSTORE" --ks-pass env:PASS --out out/Lydia-Live-7.4.apk out/unsigned.apk
- "$signer" verify --verbose --print-certs out/Lydia-Live-7.4.apk
+ "$signer" sign --ks "$KEYSTORE" --ks-pass env:PASS --out out/Lydia-Live-7.5.apk out/unsigned.apk
+ "$signer" verify --verbose --print-certs out/Lydia-Live-7.5.apk
 fi

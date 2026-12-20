@@ -676,6 +676,9 @@ class Checks {
   check(Feeds.bestLayer(testHttp,master.replace("high.m3u8","http://media.example:8008/high.m3u8")).endsWith("/low.m3u8"));
   check(Feeds.bestLayer(root,master.replace("high.m3u8","http://video.example/high.m3u8")).endsWith("/low.m3u8"));
   check(Feeds.bestLayer(root,master).equals("https://video.example/high.m3u8"));
+  String hidden="#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6800000\nmain.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=88000\naudio.m3u8";
+  check(Feeds.hdLayers(root,hidden).equals(List.of("https://video.example/main.m3u8")));
+  check(Feeds.hdLayers(root,hidden.replace("main.m3u8","https://other.example/main.m3u8")).isEmpty());
   String adaptive=master+"\n#EXT-X-STREAM-INF:BANDWIDTH=10000000,RESOLUTION=3840x2160\nutra.m3u8";
   check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8","https://video.example/low.m3u8")));
   check(Feeds.hdLayers(root.replace(".example/",".example:443/"),adaptive).size()==3);
