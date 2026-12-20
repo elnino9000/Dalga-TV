@@ -91,7 +91,7 @@ final class Scout {
   if(found==null||ambiguous){
    fresh.evidence.add(source);games.add(fresh);return;
   }
-  if(!Competitions.includes(found)&&Competitions.includes(fresh)){
+  if(!Competitions.preferred(found)&&Competitions.preferred(fresh)){
    found.league=fresh.league;found.country=fresh.country;
   }
   found.evidence.add(source);
@@ -198,7 +198,13 @@ final class Scout {
    if(options.size()<=3)paths.addAll(options);
    else for(String path:options)if(active.contains(path))paths.add(path);
   }
-  return paths;
+  Set<String> ordered=new LinkedHashSet<>(),other=new LinkedHashSet<>();
+  for(String path:paths)if(NetworkPolicy.validPath(path)){
+   if(Competitions.path(path))ordered.add(path);
+   else other.add(path);
+  }
+  ordered.addAll(other);
+  return ordered;
  }
  static int air(List<Feeds.Match> games,JSONArray listings,long now)throws Exception{
   int count=0;

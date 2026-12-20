@@ -53,7 +53,6 @@ public class World {
    Scout.guide(matches,scout.guides.get(url),fetch(url).get());
   System.out.println("Score and event rows "+matches.size());
   Set<String> paths=Scout.competitionPaths(matches,leagues,schedule.get(),day.get(),yesterday.get());
-  paths.removeIf(path->!Competitions.path(path));
   for(String path:paths)fetch(Feeds.TV+path);
   for(String path:paths)Feeds.detect(matches,fetch(Feeds.TV+path).get(),path);
   Feeds.allSports(matches,sports.get());Feeds.allSports(matches,nowPage.get());

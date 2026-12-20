@@ -2003,7 +2003,7 @@ public class Main extends LydiaScreen {
    Map<String,java.util.concurrent.Future<String>> pages=new LinkedHashMap<>();
    for(String path:Scout.competitionPaths(rows,leagues,current,today,yesterday)){
     if(ticket!=seq)return;
-    if(Competitions.path(path))pages.put(path,read(Feeds.TV+path));
+    pages.put(path,read(Feeds.TV+path));
    }
    for(String path:pages.keySet()){
     if(ticket!=seq)return;

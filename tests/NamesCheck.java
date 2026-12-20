@@ -14,6 +14,18 @@ final class NamesCheck {
  }
  static void run()throws Exception{
   Feeds.Match m=game("Şimşek Vadisi Spor Kulübü","Aurora Heights");
+  Feeds.Match extra=game("Northern Lights","Harbour Side");
+  extra.country="Iceland";extra.league="Island Cup";extra.path="/competitions/iceland/island-cup/";
+  Feeds.Match major=game("West End","Eastern Town");major.country="England";major.league="Premier League";
+  Feeds.Match europe=game("Sky Blue","River");europe.country="Europe";europe.league="UEFA Champions League";
+  Feeds.Match other=extra.copy();other.sport="Basketbol";
+  List<Feeds.Match> rows=new ArrayList<>(List.of(extra,other,major,europe,m));
+  Competitions.filter(rows);
+  rows.sort(Comparator.comparingInt(Competitions::priority));
+  expect(rows.equals(List.of(m,europe,major,extra)),"global football after priority leagues");
+  expect(!Competitions.preferred(extra)&&Competitions.includes(extra),"unlisted country");
+  expect(Scout.competitionPaths(rows,List.of("/competitions/england/premier-league/","/competitions/iceland/../")).equals(
+   new LinkedHashSet<>(List.of("/competitions/england/premier-league/",extra.path))),"worldwide guides");
   String[] left={"SIM","Ş.V.","SIV","S. Vadisi","Simsek V.","Şimsek-Vadisi","Simsek","Şımşek Vadisi","Simesk Vadisi","Şimşek Vadsi","Vadisi"};
   String[] right={"Aurora Heights","Aurora H.","Aur. Heights","AH","AUH","AHE","AUR","Aurora","Aurroa Heights"};
   ScoreBoard.Index index=new ScoreBoard.Index();index.register(m);

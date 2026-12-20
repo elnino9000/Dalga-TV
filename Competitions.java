@@ -46,11 +46,16 @@ final class Competitions {
   return parts.length==4&&accepts(parts[2],parts[3]);
  }
  static boolean includes(Feeds.Match game){
-  if(!"Futbol".equals(game.sport)||game.away==null||game.away.isEmpty())return false;
+  return "Futbol".equals(game.sport)&&game.home!=null&&!game.home.trim().isEmpty()
+    &&game.away!=null&&!game.away.trim().isEmpty();
+ }
+ // Preference affects display order, never eligibility for source discovery.
+ static boolean preferred(Feeds.Match game){
   return accepts(game.country,game.league)||accepts(game.country,game.competition)||path(game.path);
  }
  static int priority(Feeds.Match game){
-  if(game.turkish())return 0;
+  if(game.turkish()||"turkey".equals(Scout.countryKey(game.country)))return 0;
+  if(!preferred(game))return 3;
   String key=Feeds.norm(game.league+" "+game.competition+" "+game.path);
   if(key.contains("championsleague")||key.contains("sampiyonlarligi")||key.contains("лигачемпионов")||key.contains("ucl"))return 1;
   return 2;
@@ -62,7 +67,7 @@ final class Competitions {
       rule.full.matcher(Feeds.norm(m.league==null?"":m.league)).matches()||
       rule.full.matcher(Feeds.norm(m.competition)).matches())return rule.countries.pattern().split("[|]")[0];
   }
-  return "";
+  return Scout.countryKey(m.country);
  }
  static void append(Map<String,String> into,Map<String,String> extra){
   extra.forEach((name,url)->{
