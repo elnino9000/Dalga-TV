@@ -58,7 +58,7 @@ class TestHD(unittest.TestCase):
     def test_rank(self):
         from tools.tv import rank
         links=['https://test.example/%d.m3u8'%h for h in (720,576,1080,2160,1440)]
-        values=dict(zip(links,[720,576,1080,2160,1440]))
+        values=dict(zip(links,[(720,60),(576,50),(1080,25),(2160,25),(1440,50)]))
         self.assertEqual(rank({},links,values.get)['heights'],[2160,1440,1080,720])
         self.assertEqual(rank({},links[:2],values.get)['heights'],[720,0])
 
@@ -66,5 +66,11 @@ class TestHD(unittest.TestCase):
         from tools import tv
         data={'master':b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=3840x2160\nhigh\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\nlow',
               'low':b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\nsample.ts','sample.ts':b'video'}
-        with patch.object(tv,'read',side_effect=lambda u,*a:(u,data[u.split('/')[-1]])),patch.object(tv,'frame',return_value=720):
+        with patch.object(tv,'read',side_effect=lambda u,*a:(u,data[u.split('/')[-1]])),patch.object(tv,'frame',return_value=(720,50)):
             self.assertEqual(tv.measure('https://test.example/master'),720)
+
+    def test_same_height_high_fps(self):
+        from tools.tv import rank
+        links=['https://test.example/%d.m3u8'%i for i in range(4)]
+        data=dict(zip(links,[(1080,25),(720,60),(1080,50),(1440,25)]))
+        self.assertEqual(rank({},links,data.get)['urls'],[links[3],links[2],links[0],links[1]])

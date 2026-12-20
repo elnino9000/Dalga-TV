@@ -22,6 +22,14 @@ import java.text.SimpleDateFormat;
 import org.json.*;
 
 public class Main extends LydiaScreen {
+ TvFrameSync frameSync;
+ boolean matchFps(){return prefs.getBoolean("matchFps",true);}
+ void toggleFps(){
+  boolean next=!matchFps();
+  prefs.edit().putBoolean("matchFps",next).apply();
+  frameSync.enable(next);
+  Toast.makeText(this,"Otomatik FPS uyumu "+(next?"açıldı":"kapatıldı"),Toast.LENGTH_SHORT).show();
+ }
  MiniPlayer mini;
  CastOutput cast;
  LinearLayout outputs;
@@ -591,6 +599,7 @@ public class Main extends LydiaScreen {
   player.setOnClickListener(v->{if(ready&&strip.isShown())hideTools();else reveal();});
   video.setOnClickListener(v->player.performClick());
   engine=PlaybackService.acquire(this);
+  if(tv&&Build.VERSION.SDK_INT>=30)frameSync=new TvFrameSync(video,engine,matchFps());
   engine.setVideoSurfaceView(video);
   playbackListener=new Player.Listener(){
    public void onEvents(Player p,Player.Events events){
@@ -1387,7 +1396,9 @@ public class Main extends LydiaScreen {
   String[] entries={"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"};
   int notificationIndex=mini.supported?4:3;
   int filterIndex=notificationIndex+1;
-  entries=Arrays.copyOf(entries,filterIndex+1);
+  int fpsIndex=filterIndex+1;
+  entries=Arrays.copyOf(entries,fpsIndex+(frameSync==null?0:1));
+  if(frameSync!=null)entries[fpsIndex]="Otomatik FPS uyumu · "+(matchFps()?"Açık":"Kapalı");
   entries[filterIndex]="Sadece yayını olan maçları göster · "+(onlyStreams()?"Açık":"Kapalı");
   entries[notificationIndex]="Arka plan ve bildirim ayarları";
   if(mini.supported){
@@ -1395,6 +1406,7 @@ public class Main extends LydiaScreen {
   }
   dialog().setTitle("Listeler · "+personal.size()+" yayın")
    .setItems(entries,(d,i)->{
+    if(i==fpsIndex){toggleFps();return;}
     if(i==filterIndex){prefs.edit().putBoolean("onlyStreams",!onlyStreams()).apply();refresh();return;}
     if(i==notificationIndex){
      if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED&&!prefs.getBoolean("askedNotify",false)){
@@ -1448,7 +1460,7 @@ public class Main extends LydiaScreen {
   super.onActivityResult(code,status,data);
   if((code==73||code==74)&&status==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))loadPersonal(data.getData(),code==73);
  }
- protected void onDestroy(){if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(frameSync!=null)frameSync.close();if(cast!=null)cast.close();cancelTR();seq++;resetProbe();stopScores();scorePool.shutdownNow();linksPool.shutdownNow();candidatePool.shutdownNow();samplePool.shutdownNow();discovery.shutdownNow();catalogPool.shutdownNow();feedReaders.shutdownNow();indexes.shutdownNow();lookup.shutdownNow();eventPool.shutdownNow();playId++;timer.removeCallbacksAndMessages(null);stopped=true;engine.removeListener(playbackListener);engine.clearVideoSurfaceView(video);PlaybackService.detach();pool.shutdownNow();resolver.shutdownNow();super.onDestroy();}
  volatile long configAt;
  void supplement(List<Feeds.Match> rows,List<Feeds.Match> copies,int ticket,Scout registry){
   if(registry==null||rows.isEmpty())return;
@@ -1864,11 +1876,12 @@ public class Main extends LydiaScreen {
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground){if(stopped)schedule();else quiet();}}};
  protected void onResume(){
-  super.onResume();updateHeadline();foreground=true;if(sports)startScores();loadFixed();if(!sports&&stopped){rebuildFixed();refresh();}
+  super.onResume();if(frameSync!=null)frameSync.visible(true);updateHeadline();foreground=true;if(sports)startScores();loadFixed();if(!sports&&stopped){rebuildFixed();refresh();}
   if(!stopped&&PlaybackService.active){paused=!engine.getPlayWhenReady();pause.invalidate();syncSoon();return;}
   if(sports)schedule();else timer.postDelayed(tick,LiveScan.INTERVAL_MS);
  }
  protected void onPause(){
+  if(frameSync!=null)frameSync.visible(false);
   foreground=false;stopScores();timer.removeCallbacks(periodicTR);quiet();
   if(stopped)resetProbe();else if(!PlaybackService.active)halt();
   super.onPause();
