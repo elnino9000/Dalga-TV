@@ -16,22 +16,42 @@ final class MatchLinks {
  private AlertDialog active;
  private Future<?> job;
  private int generation;
- private Feeds.Match lastGame;
- private Map<String,String> lastOptions=Collections.emptyMap();
- private long lastSelection;
+ // Separate, short-lived evidence for manual transfer. Never feed a retry
+ // back into the automatic player queue or renew it just because it was listed.
+ static final class Evidence {
+  final int height;
+  final long at;
+  final String media;
+  Evidence(int h,long elapsed,String url){height=h;at=elapsed;media=url;}
+ }
+ final Map<Feeds.Match,Map<String,Evidence>> archive=new IdentityHashMap<>();
  MatchLinks(Main host){this.host=host;}
 
+ void retain(Set<Feeds.Match> live){archive.keySet().retainAll(live);}
+ void clear(){cancel();archive.clear();}
+ void measured(Feeds.Match game,String route,String media,int height,long at){
+  if(!LiveGate.fullHd(height)||!current(game)||blocked(route,media))return;
+  if(!Feeds.supported(route)&&!transferable(route,System.currentTimeMillis()))return;
+  Map<String,Evidence> row=archive.computeIfAbsent(game,k->new LinkedHashMap<>());
+  Evidence prior=row.get(route);
+  if(prior==null||at>prior.at||at==prior.at&&height>prior.height)
+   row.put(route,new Evidence(height,at,media));
+ }
+ boolean blocked(String route,String media){
+  return host.gate.conflicts.contains(route)||host.gate.conflicts.contains(media)
+      ||host.gate.unavailable.contains(route)||host.gate.unavailable.contains(media)
+      ||"ambiguous".equals(host.shared.audit.get(route))||"ambiguous".equals(host.shared.audit.get(media));
+ }
  void remember(Feeds.Match game,Map<String,String> options){
-  lastGame=game;lastSelection=SystemClock.elapsedRealtime();
-  lastOptions=new LinkedHashMap<>(options);
+  for(Map.Entry<String,String> entry:options.entrySet()){
+   String route=host.playbackLink(game,entry.getValue());
+   String media=host.resolved.getOrDefault(route,entry.getValue());
+   Long at=host.verifiedAt.get(media);
+   if(at!=null&&LiveGate.fullHd(host.heights.getOrDefault(media,0)))
+    measured(game,route,media,host.heights.get(media),at);
+  }
  }
- void playbackFailed(Feeds.Match game,String label,String link){
-  if(game!=lastGame||link==null||label==null||!LiveGate.fullHd(Scout.height(label)))return;
-  lastSelection=SystemClock.elapsedRealtime();
-  lastOptions.put(label,link);
- }
- void clear(){lastGame=null;lastOptions=Collections.emptyMap();}
- void release(){cancel();clear();worker.shutdownNow();}
+ void release(){clear();worker.shutdownNow();}
  private void cancel(){
   generation++;
   if(job!=null)job.cancel(true);
@@ -43,28 +63,42 @@ final class MatchLinks {
   return host.sports&&host.fixtures.contains(game)&&game.live(System.currentTimeMillis());
  }
  Map<String,String> options(Feeds.Match game){
+  return options(game,host.watchOptions(game));
+ }
+ Map<String,String> options(Feeds.Match game,Map<String,String> internal){
   Map<String,String> result=new LinkedHashMap<>();
   if(!current(game))return result;
-  add(game,result,host.watchOptions(game));
-  // A decoder error may have removed the source from the automatic queue.
-  // It is only a candidate until a new probe succeeds.
-  if(game==lastGame&&SystemClock.elapsedRealtime()-lastSelection<90000)
-   add(game,result,lastOptions);
+  long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime();
+  add(game,result,internal,now);
+  // A low decoded rendition does not disprove the master playlist's HD layer.
+  // Server measurements can be retried even if Media3 rejected the source.
+  add(game,result,host.shared.options(game,now),now);
+  Map<String,Evidence> row=archive.get(game);
+  if(row!=null){
+   row.entrySet().removeIf(e->{
+    Evidence v=e.getValue();
+    return elapsed<v.at||elapsed-v.at>=LiveGate.EXPIRE_MS||blocked(e.getKey(),v.media)
+      ||NetworkPolicy.expired(e.getKey(),now);
+   });
+   row.forEach((route,v)->result.putIfAbsent(route,v.height+"p · Cihaz"));
+  }
   return result;
  }
- private void add(Feeds.Match game,Map<String,String> result,Map<String,String> entries){
+ private void add(Feeds.Match game,Map<String,String> result,Map<String,String> entries,long now){
   for(Map.Entry<String,String> entry:entries.entrySet()){
    String media=entry.getValue(),url=host.playbackLink(game,media);
-   if(!LiveGate.fullHd(Scout.height(entry.getKey()))||host.gate.conflicts.contains(url)||
-      host.gate.conflicts.contains(media)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
-   result.putIfAbsent(url,entry.getKey().replaceFirst("^▶ *",""));
+   if(!LiveGate.fullHd(Scout.height(entry.getKey()))||blocked(url,media)
+       ||blocked(url,host.resolved.getOrDefault(url,url))||NetworkPolicy.expired(url,now))continue;
+   if(Feeds.supported(url)||transferable(url,now))
+    result.putIfAbsent(url,entry.getKey().replaceFirst("^▶ *",""));
   }
  }
  static final class Result {
   final String url;
   final int height;
-  final long at=SystemClock.elapsedRealtime();
-  Result(String media,int size){url=media;height=size;}
+  final long at;
+  Result(String media,int size){this(media,size,SystemClock.elapsedRealtime());}
+  Result(String media,int size,long stamp){url=media;height=size;at=stamp;}
   boolean valid(){
    return LiveGate.fullHd(height)&&SystemClock.elapsedRealtime()-at<60000&&
     transferable(url,System.currentTimeMillis());
@@ -107,13 +141,28 @@ final class MatchLinks {
  void check(Feeds.Match game,String link,boolean external){
   cancel();
   if(!options(game).containsKey(link)){message("Yayın değişti, yeniden seçin");return;}
+  Evidence saved=archive.getOrDefault(game,Collections.emptyMap()).get(link);
+  if(saved!=null){
+   Result recent=new Result(saved.media,saved.height,saved.at);
+   if(recent.valid()){deliver(game,link,recent,external);return;}
+  }
   int ticket=generation;
   String route=game.routes.getOrDefault(link,""),alternate=game.alternatePages.getOrDefault(link,"");
   active=host.dialog().setTitle(game.name()).setMessage("Bu cihazda canlı video ve çözünürlük kontrol ediliyor…")
    .setNegativeButton("İptal",(d,i)->cancel()).setOnCancelListener(d->cancel()).show();
+  String cached=host.resolved.getOrDefault(link,"");
+  String prior=saved==null?"":saved.media;
   job=worker.submit(()->{
    Result result=null;
-   try{result=verifier.run(link,alternate,route);}catch(Exception ignored){}
+   for(String candidate:new LinkedHashSet<>(Arrays.asList(cached,prior,link))){
+    if(Thread.currentThread().isInterrupted())return;
+    if(!candidate.equals(link)&&!transferable(candidate,System.currentTimeMillis()))continue;
+    try{
+     Result sampled=verifier.run(candidate,alternate,route);
+     if(sampled!=null&&(result==null||sampled.height>result.height))result=sampled;
+     if(result!=null&&result.valid())break;
+    }catch(Exception ignored){}
+   }
    Result verified=result;
    host.timer.post(()->finish(ticket,game,link,external,verified));
   });
@@ -123,7 +172,7 @@ final class MatchLinks {
   if(ticket!=generation)return;
   cancel();
   if(host.isDestroyed()||host.isFinishing()||!host.foreground||!current(game))return;
-  if(result==null||!result.valid()||host.gate.conflicts.contains(result.url)||host.gate.conflicts.contains(link)){
+  if(result==null||!result.valid()||blocked(link,result.url)){
    String reason=result!=null&&result.height>0&&!LiveGate.fullHd(result.height)?
     "Ölçülen görüntü "+result.height+"p. En az 1080p gerekiyor.":
     "Bu cihazda doğrudan açılabilen bir 1080p HLS bağlantısı doğrulanamadı. Kaynak özel erişim bilgisi gerektirebilir.";
@@ -132,10 +181,11 @@ final class MatchLinks {
      .setNeutralButton("Kaynaklar",(d,i)->host.sources(game)).setNegativeButton("Kapat",null).show();
    return;
   }
+  measured(game,link,result.url,result.height,result.at);
   deliver(game,link,result,external);
  }
  void deliver(Feeds.Match game,String link,Result result,boolean external){
-  if(!current(game)||host.gate.conflicts.contains(link)||host.gate.conflicts.contains(result.url)){
+  if(!current(game)||blocked(link,result.url)){
    message("Maç veya kaynak değişti");return;
   }
   if(!result.valid()){message("Bağlantı yeniden kontrol ediliyor");check(game,link,external);return;}

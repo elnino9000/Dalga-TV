@@ -714,13 +714,18 @@ class Feeds {
     }
    }finally{c.disconnect();}
   }
+  Sample fallback=null;
   for(int lag:new int[]{2,1}){
    try{
     Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==2?previous:seconds,init);
-    if(sample!=null)return sample;
+    if(sample!=null){
+     if(measure.applyAsInt(sample.data)>0)return sample;
+     // The first transport packets may contain no parameter set.
+     fallback=sample;
+    }
    }catch(Denied denied){throw denied;}catch(IOException unavailable){}
   }
-  return null;
+  return fallback;
  }
  // Inspect only complete init boxes. A partial mdat is sufficient for a sample,
  // but the init segment alone cannot establish that live video is arriving.

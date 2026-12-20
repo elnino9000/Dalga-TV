@@ -27,6 +27,47 @@ public class MatchLinksTest {
    assertFalse(MatchLinks.transferable(url,now));
   }finally{StreamOptions.install(Collections.emptyList());}
  }
+ @Test public void independentRowsSurvivePlayerFailures(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.setup().get();a.stopScores();a.quiet();a.applyScores(ScoreTest.sample(0,2,30));
+   a.prefs.edit().putBoolean("onlyStreams",true).apply();
+   for(Feeds.Match m:a.fixtures){
+    for(int i=0;i<3;i++){
+     String u="https://media.example/"+a.fixtures.indexOf(m)+"-"+i+".m3u8";
+     a.candidates(m).put("source"+i,u);
+     a.recordMedia(u,i==0?720:1080);
+     a.gate.finish(u,u,false,false);
+    }
+   }
+   a.resetProbe();a.refreshList();assertEquals(3,a.shown.size());
+   for(Feeds.Match m:a.fixtures){
+    assertTrue(a.watchOptions(m).isEmpty());
+    assertEquals(2,a.matchLinks.options(m).size());
+   }
+   Feeds.Match m=a.fixtures.get(1);
+   a.gate.conflicts.add("https://media.example/1-1.m3u8");
+   assertEquals(1,a.matchLinks.options(m).size());
+   org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(LiveGate.EXPIRE_MS+1));
+   a.refreshList();assertTrue(a.shown.isEmpty());
+  }
+ }
+ @Test public void newVerifiedLinkAppearsInOpenList(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.setup().get();a.stopScores();a.quiet();a.applyScores(ScoreTest.sample(0,0,30));
+   Feeds.Match m=a.fixtures.get(0);
+   a.matchLinks.measured(m,url,url,1080,SystemClock.elapsedRealtime());
+   a.sources(m);
+   ListView list=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
+   assertEquals(1,list.getCount());
+   String more="https://media.example/extra.m3u8";
+   a.matchLinks.measured(m,more,more,2160,SystemClock.elapsedRealtime());
+   a.refreshList();a.refreshList();
+   assertEquals(2,list.getCount());
+   list.getAdapter().getView(1,null,list).findViewWithTag("vlc").performClick();
+   Intent view=Shadows.shadowOf(a).getNextStartedActivity();
+   assertEquals("org.videolan.vlc",view.getPackage());assertEquals(more,view.getDataString());
+  }
+ }
  @Test public void phone()throws Exception{exercise();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv()throws Exception{exercise();}
  static void click(Main a,Feeds.Match game,String action){
@@ -42,7 +83,11 @@ public class MatchLinksTest {
    a.shared=new LiveGate.Shared(System.currentTimeMillis());
    a.shared.rows.put(game,Collections.singletonMap("▶ 1080p",url));
    a.shared.rows.put(a.fixtures.get(1),Collections.singletonMap("▶ 720p","https://media.example/low.m3u8"));
-   a.matchLinks.remember(game,a.watchOptions(game));a.shared.rows.remove(game);
+   a.heights.put(url,720);a.verifiedAt.put(url,SystemClock.elapsedRealtime());
+   assertTrue(a.watchOptions(game).isEmpty());
+   a.prefs.edit().putBoolean("onlyStreams",true).apply();
+   a.refreshList();assertEquals(1,a.shown.size());
+   a.launchRow(0,false);assertNotNull(a.sourceDialog);a.sourceDialog.dismiss();
    assertTrue(a.matchLinks.options(game).containsKey(url));
    a.matchLinks.verifier=(link,alt,route)->new MatchLinks.Result(link,1080);
    click(a,game,"copy");
@@ -54,6 +99,8 @@ public class MatchLinksTest {
    ClipData clip=a.getSystemService(ClipboardManager.class).getPrimaryClip();
    assertEquals(url,clip.getItemAt(0).getText().toString());
    assertTrue(clip.getDescription().getExtras().getBoolean("android.content.extra.IS_SENSITIVE"));
+   a.shared.rows.remove(game);
+   a.matchLinks.verifier=(link,alt,route)->{throw new AssertionError("Redundant network check");};
    click(a,game,"vlc");
    Intent view=null;
    for(int n=0;n<100&&view==null;n++){
