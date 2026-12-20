@@ -7,6 +7,8 @@ import java.util.*;
 final class BeinHealth {
  static final long PERIOD=900000L, RETRY=60000L, MAX_AGE=21600000L;
  final JSONObject history;
+ final Map<String,Integer> reportFps=new HashMap<>(),reportHeight=new HashMap<>();
+ final Map<String,String> transports=new HashMap<>();
  final Map<String,Integer> hints=new HashMap<>();
  BeinHealth(String saved){
   JSONObject parsed;
@@ -52,7 +54,7 @@ final class BeinHealth {
   return r==null?hints.getOrDefault(url,0):r.optInt("score");
  }
  JSONObject merge(JSONObject rules,JSONObject reports,long now)throws JSONException{
-  hints.clear();
+  hints.clear();reportFps.clear();reportHeight.clear();transports.clear();
   JSONArray entries=new JSONArray();
   JSONArray base=rules.optJSONArray("sports");
   Map<String,JSONObject> fixed=new HashMap<>();
@@ -82,6 +84,16 @@ final class BeinHealth {
       .put("matchOnly",r.optBoolean("matchOnly"));
     entries.put(item);
    }
+   long since=now/1000-r.optLong("lastOK");
+   if(r.optInt("failures")==0&&since>=0&&since<=7200){
+    int fps=r.optInt("fps");
+    if(fps>0&&fps<=240){
+     reportFps.put(url,fps);
+     reportHeight.put(url,r.optInt("height"));
+    }
+    String protocol=r.optString("transport");
+    if(protocol.equals("HTTP")||protocol.equals("HTTPS"))transports.put(url,protocol);
+   }
    String group=r.optString("group");
    if(group.matches("tr-[a-f0-9]{24}")&&r.optInt("failures")==0){
     item.put("tvSource",group).put("matchOnly",r.optBoolean("matchOnly")).put("height",r.optInt("height"));
@@ -93,6 +105,10 @@ final class BeinHealth {
  void measured(String url,int height,int fps,int rate){
   JSONObject row=history.optJSONObject(url);
   if(row==null||height<1080)return;
+  if(row.optInt("height")==height){
+   if(fps<=0)fps=row.optInt("fps");
+   if(rate<=0)rate=row.optInt("rate");
+  }
   try{row.put("height",height).put("fps",Math.max(0,fps)).put("rate",Math.max(0,rate));}
   catch(JSONException invalid){throw new IllegalArgumentException(invalid);}
  }
@@ -100,8 +116,18 @@ final class BeinHealth {
   JSONObject row=history.optJSONObject(url);
   return row==null?0:row.optInt(field);
  }
- int qualityOrder(String x,String y){
-  int order=Integer.compare(metric(y,"fps"),metric(x,"fps"));
+ int fps(String url,int height){
+  int device=metric(url,"fps");
+  if(device>0&&device<=240&&metric(url,"height")==height)return device;
+  return reportHeight.getOrDefault(url,0)==height?reportFps.getOrDefault(url,0):0;
+ }
+ String caption(Catalog.Source src,String url){
+  int value=fps(url,src.height);
+  String protocol=transports.getOrDefault(url,url.startsWith("https:")?"HTTPS":"HTTP");
+  return src.quality()+(value>0?" · "+value+" FPS":"")+" · "+protocol;
+ }
+ int qualityOrder(String x,String y,int height){
+  int order=Integer.compare(fps(y,height),fps(x,height));
   if(order==0)order=Integer.compare(metric(y,"rate"),metric(x,"rate"));
   if(order==0)order=Integer.compare(score(y),score(x));
   return order;
@@ -118,10 +144,10 @@ final class BeinHealth {
    group.urls.add(url);
   }
   List<Catalog.Source> rows=new ArrayList<>(groups.values());
-  for(Catalog.Source row:rows)row.urls.sort(this::qualityOrder);
+  for(Catalog.Source row:rows)row.urls.sort((x,y)->qualityOrder(x,y,row.height));
   rows.sort((a,b)->{
    if(a.height!=b.height)return Integer.compare(b.height,a.height);
-   int rank=qualityOrder(a.urls.get(0),b.urls.get(0));
+   int rank=qualityOrder(a.urls.get(0),b.urls.get(0),a.height);
    return rank!=0?rank:Boolean.compare(a.event,b.event);
   });
   return rows;

@@ -25,6 +25,52 @@ public class ChannelSelectionTest {
    assertEquals("color at "+i,marked,number.getCurrentTextColor()==a.mint);
   }
  }
+ @Test public void phoneReportOrder()throws Exception{reportOrder();}
+ @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi")
+ public void tvReportOrder()throws Exception{reportOrder();}
+ void reportOrder()throws Exception{
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.tab(false);a.quiet();a.all.clear();a.personal.clear();
+   a.health=new BeinHealth("{}");
+   long now=System.currentTimeMillis();
+   org.json.JSONArray base=new org.json.JSONArray(),report=new org.json.JSONArray();
+   for(int i=0;i<5;i++){
+    String u="https://item"+i+".example/live.m3u8";
+    base.put(new org.json.JSONObject().put("name","beIN Sports 1").put("url",u).put("fixedTV",true)
+     .put("height",1080).put("matchOnly",i==1||i==4).put("transport",i==4?"HTTPS · 50 / 25 FPS":"HTTP"));
+    report.put(new org.json.JSONObject().put("url",u).put("height",1080).put("fps",i==1?50:25)
+     .put("checked",now/1000).put("lastOK",now/1000).put("failures",0));
+    a.health.observe(u,true,95-i,now);
+    a.health.measured(u,1080,i==0?30:0,0);
+   }
+   a.tvRules=new org.json.JSONObject().put("sports",base);
+   a.reports=new org.json.JSONObject().put("sources",report);
+   a.rebuildFixed();a.refreshList();
+   assertEquals(5,a.shown.size());
+   int[] expected={50,30,25,25,25};
+   for(int i=0;i<5;i++){
+    String caption=a.shown.get(i)[5];
+    assertTrue(caption,caption.contains(expected[i]+" FPS"));
+    assertFalse(caption,caption.contains("/"));
+   }
+   String first=a.shown.get(0)[2];
+   assertTrue(first.contains("item1."));
+   a.health.measured(first,1080,25,0);
+   a.rebuildFixed();a.refreshList();
+   assertTrue(a.shown.get(0)[5].contains("30 FPS"));
+   a.health.merge(a.tvRules,a.reports,now+7300000);
+   assertEquals(0,a.health.fps("https://item4.example/live.m3u8",1080));
+  }
+ }
+ @Test public void frameTimestamps(){
+  for(int fps:new int[]{25,30,50,60}){
+   TRProbe probe=new TRProbe(null,"",1080);
+   for(int n=0;n<45;n++)probe.frame(n*1000000L/fps);
+   assertEquals(fps,probe.cadence());
+   probe.frame(0);
+   assertEquals(0,probe.cadence());
+  }
+ }
  @Test public void phoneQuality()throws Exception{quality();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi")
  public void tvQuality()throws Exception{quality();}

@@ -13,6 +13,21 @@ final class TRProbe implements Player.Listener {
   Surface output;
   volatile long first=-1,last=-1;
   boolean rendered;
+  private final long[] intervals=new long[48];
+  private int count;
+  synchronized void frame(long time){
+   if(first<0||time<=last||time-last>250000){first=time;count=0;}
+   else if(count<intervals.length)intervals[count++]=time-last;
+   last=time;
+  }
+  synchronized int cadence(){
+   if(count<12)return 0;
+   long[] copy=java.util.Arrays.copyOf(intervals,count);
+   java.util.Arrays.sort(copy);
+   long step=copy[count/2];
+   if(step<4100||step>85000||copy[3*count/4]-copy[count/4]>step/5)return 0;
+   return Math.round(1000000f/step);
+  }
   final Runnable poll=this::inspect;
   final Main host;
   TRProbe(Main activity,String u,int h){host=activity;url=u;minimum=h;}
@@ -31,8 +46,7 @@ final class TRProbe implements Player.Listener {
      .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(1920,minimum)
      .setForceHighestSupportedBitrate(true).build());
     test.setVideoFrameMetadataListener((time,release,format,metadata)->{
-     if(first<0)first=time;
-     last=time;
+     frame(time);
     });
     test.addListener(this);
     test.setMediaItem(MediaItem.fromUri(url));test.prepare();test.play();
@@ -45,7 +59,7 @@ final class TRProbe implements Player.Listener {
    if(top==null)return;
    TrackSelectionParameters params=test.getTrackSelectionParameters();
    if(top.equals(params.overrides.get(top.mediaTrackGroup)))return;
-   rendered=false;first=last=-1;
+   rendered=false;synchronized(this){first=last=-1;count=0;}
    test.setTrackSelectionParameters(params.buildUpon().setOverrideForType(top).build());
   }
   public void onRenderedFirstFrame(){rendered=true;}
@@ -67,6 +81,10 @@ final class TRProbe implements Player.Listener {
    int score=100-(int)Math.min(42,(SystemClock.elapsedRealtime()-started)/300);
    int height=ok?test.getVideoSize().height:0;
    Format format=ok?test.getVideoFormat():null;
+   if(ok&&(format==null||!(format.frameRate>0))){
+    int fps=cadence();
+    if(fps>0)format=(format==null?new Format.Builder():format.buildUpon()).setFrameRate(fps).build();
+   }
    close();
    host.rememberTR(url,ok,score,low,height,format);
    host.rebuildFixed();host.refresh();host.queueTR(ok||low||host.verifiedNetwork()?400:30000);

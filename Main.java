@@ -396,7 +396,9 @@ public class Main extends LydiaScreen {
   String best=null;int rank=-1;
   for(Catalog.Source source:candidatesTR)for(String url:source.urls){
    if(!health.due(url,now))continue;
-   int score=Math.max(source.height,health.metric(url,"height"))*101+health.score(url);
+   int h=health.metric(url,"height");
+   if(h<1080)h=source.height;
+   int score=(Math.min(h,4320)*241+health.fps(url,h))*101+health.score(url);
    if(score>rank){best=url;rank=score;}
   }
   if(best==null){queueTR(15000);return;}
@@ -413,8 +415,7 @@ public class Main extends LydiaScreen {
   updatePool();
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
-   int fps=health.metric(src.urls.get(0),"fps");
-   all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",src.quality()+(fps>0?" · "+fps+" FPS":"")+" · "+src.format,src.key});
+   all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",health.caption(src,src.urls.get(0)),src.key});
   }
  }
  int minHeight(){
@@ -2740,7 +2741,7 @@ public class Main extends LydiaScreen {
   List<String> urls=new ArrayList<>(),labels=new ArrayList<>();
   for(Catalog.Source src:sorted)for(String url:src.urls){
    if(src.height<1080||urls.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
-   urls.add(url);labels.add(src.quality()+" · "+(src.event?"Maç yayını":"7/24")+(url.equals(playing)?" · Oynatılıyor":""));
+   urls.add(url);labels.add(health.caption(src,url)+" · "+(src.event?"Maç yayını":"7/24")+(url.equals(playing)?" · Oynatılıyor":""));
   }
   if(urls.isEmpty()){Toast.makeText(this,"Güncel kaynak bulunamadı",0).show();return;}
   sourceSheet(Catalog.TR1,labels,i->{
