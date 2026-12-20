@@ -17,7 +17,7 @@ class Redirect(HTTPRedirectHandler):
         return super().redirect_request(req,fp,code,msg,headers,safe(newurl))
 
 def read(url,limit=512000):
-    req=Request(safe(url),headers={'User-Agent':'LydiaLive/6.6 (catalog)'})
+    req=Request(safe(url),headers={'User-Agent':'LydiaLive/6.7 (catalog)'})
     with build_opener(Redirect()).open(req,timeout=12) as r:
         return r.geturl(),r.read(limit)
 
@@ -98,14 +98,27 @@ def update(row):
     print(row['name'],len(tested),row['reachable'],flush=True)
     return row
 
+def update_hd(row):
+    if row['category']=='International':return update(row)
+    if __package__:
+        from .tv import rank
+    else:
+        from tv import rank
+    name=normalize(row['name'])
+    links=row['urls']+alternatives.get(name,[])+discover(row)
+    if name=='trtspor':
+        links=[u for u in links if not re.search(r'trtspor(?:-?yildiz|2)',u.lower())]
+    return rank(row,links)
+
 if __name__=='__main__':
     catalogs()
     file=Path('channels.json')
     rows=json.loads(file.read_text())
-    with futures.ThreadPoolExecutor(10) as ex:rows=list(ex.map(update,rows))
-    count=sum(r['reachable']>0 for r in rows)
-    if count<len(rows)//3:raise SystemExit('Too many failures, keeping previous catalog')
+    with futures.ThreadPoolExecutor(10) as ex:rows=list(ex.map(update_hd,rows))
+    rows_tv=[r for r in rows if r['category']!='International']
+    count=sum(r['reachable']>0 for r in rows_tv)
+    if count<max(len(rows_tv)//3, sum(bool(r.get("heights") and r["reachable"]) for r in json.loads(file.read_text()))*0.75):raise SystemExit('Too many failures, keeping previous catalog')
     file.with_suffix('.tmp').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
     file.with_suffix('.tmp').replace(file)
     if os.getenv('GITHUB_STEP_SUMMARY'):
-        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(f"{count}/{len(rows)} kanal erişilebilir. {sum(r['reachable']>=3 for r in rows)} kanalda iki veya daha fazla yedek var.",file=f)
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(f"{count}/{len(rows_tv)} TV kanalında 720p veya üstü görüntü ölçüldü. {sum(r['reachable']>=3 for r in rows_tv)} kanalda iki veya daha fazla yedek var.",file=f)

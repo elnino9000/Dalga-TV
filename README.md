@@ -1,4 +1,4 @@
-# Lydia Live 6.6
+# Lydia Live 6.7
 
 6.6 sürümünde Android uygulama simgesi ve Google TV görseli ortalanmış LYDIA LIVE logosunu kullanır.
 
@@ -26,7 +26,7 @@ Android 8 ve üzeri için canlı spor ve TV oynatıcısı. Maç kartına dokunun
 
 ## Sabit spor yayınları
 
-TV Kanalları başında beIN Sports 1 TR seçenekleri harflerle gösterilir. (7/24) sürekli kanal olarak listelenen akışları, (Maç yayını) etkinlik sırasında kullanılabilecek adresleri belirtir. Kesintisiz erişim garantisi yoktur. GitHub events.json dosyasında aynı tvSource, çözünürlük ve yayın türünü taşıyan adresler birleştirilir. Full HD 1080p ve 4K UHD 2160p farklı satırlarda gösterilir. Önce aynı satırdaki yedekler denenir. Ayrı yayın sunucuları aynı sağlayıcıyı paylaşabilir. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler alan adına göre gruplanır.
+TV Kanalları başında beIN Sports 1 TR seçenekleri 1’den başlayarak numaralandırılır. Diğer kanallar genel izleyici ilgisine göre sıralanır. (7/24) sürekli kanal olarak listelenen akışları, (Maç yayını) etkinlik sırasında kullanılabilecek adresleri belirtir. Kesintisiz erişim garantisi yoktur. GitHub events.json dosyasında aynı tvSource, çözünürlük ve yayın türünü taşıyan adresler birleştirilir. Full HD 1080p ve 4K UHD 2160p farklı satırlarda gösterilir. Önce aynı satırdaki yedekler denenir. Ayrı yayın sunucuları aynı sağlayıcıyı paylaşabilir. Kişisel HTTPS listelerinde “beIN Sports 1 TR” adıyla eklenen adresler alan adına göre gruplanır.
 
 ### Otomatik beIN Sports 1 TR kontrolü
 
@@ -86,7 +86,7 @@ Altı bağlantı paralel denenebilir. Önceki taramada 1080p veya üzeri ölçü
 
 Uygulama her açılışta ana daldaki [channels.json](channels.json) dosyasını alır ve geçerli son kopyayı cihazda tutar. İlk bağlantı başarısız olursa iptv-org Türkiye listesini dener. Listeler menüsünden JSON veya kendi HTTPS M3U listenizi yükleyebilirsiniz. GitHub güncellemesi bir sonraki başarılı açılışta yerel kanal listesini yeniler. Kişisel M3U ayrı tutulur.
 
-Her satırda name, category, page ve öncelik sırasıyla en çok dört HTTPS adresi içeren urls bulunur. International kategorisi sadece maç eşleştirmesinde kullanılır. reachable son taramada geçerli medya parçası alınabilen ilk adreslerin sayısıdır. Aynı CDN'in farklı kalite adresleri bağımsız yedek sağlamaz. ExoPlayer otomatik modda bağlantıya göre kalite seçer. Sabit kaliteli akışlarda yalnızca kaynağın çözünürlüğü bulunur.
+Her satırda name, category, page ve öncelik sırasıyla en çok dört HTTPS adresi içeren urls bulunur. order alanı menü sırasını belirler. heights her adres için ölçülen video çözünürlüğünü tutar. 0 değeri doğrulanamayan kaynakları gösterir. TV ekranında yalnızca 720p ve üzerindeki ölçülmüş kaynaklar yüksekten düşüğe denenir. International kategorisi sadece maç eşleştirmesinde kullanılır. reachable son taramada geçerli medya parçası alınabilen ilk adreslerin sayısıdır. Aynı CDN'in farklı kalite adresleri bağımsız yedek sağlamaz. ExoPlayer otomatik modda bağlantıya göre kalite seçer. Sabit kaliteli akışlarda yalnızca kaynağın çözünürlüğü bulunur.
 
 ## Yayın keşfi
 
@@ -97,7 +97,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v6.6 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v6.7 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.

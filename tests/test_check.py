@@ -53,3 +53,18 @@ class TestArchive(unittest.TestCase):
         self.assertEqual(data.count(url),1)
         self.assertEqual(merge(data,[],101),data)
         self.assertNotIn(url,merge(data,[],100+TTL))
+
+class TestHD(unittest.TestCase):
+    def test_rank(self):
+        from tools.tv import rank
+        links=['https://test.example/%d.m3u8'%h for h in (720,576,1080,2160,1440)]
+        values=dict(zip(links,[720,576,1080,2160,1440]))
+        self.assertEqual(rank({},links,values.get)['heights'],[2160,1440,1080,720])
+        self.assertEqual(rank({},links[:2],values.get)['heights'],[720,0])
+
+    def test_actual_height(self):
+        from tools import tv
+        data={'master':b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=3840x2160\nhigh\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\nlow',
+              'low':b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\nsample.ts','sample.ts':b'video'}
+        with patch.object(tv,'read',side_effect=lambda u,*a:(u,data[u.split('/')[-1]])),patch.object(tv,'frame',return_value=720):
+            self.assertEqual(tv.measure('https://test.example/master'),720)

@@ -92,7 +92,13 @@ class Checks {
   List<String[]> merged=Feeds.mergeLists(Feeds.playlist("#EXTINF:-1,A\nhttps://test.org/a.m3u8"),Feeds.playlist("#EXTINF:-1,B\nhttps://test.org/a.m3u8\n#EXTINF:-1,C\nhttps://test.org/c.mpd"));
   check(merged.size()==2&&merged.get(0)[0].equals("B"));
   Catalog c=new Catalog(new String(Files.readAllBytes(Paths.get("channels.json")),"UTF-8"));
-  check(c.rows.size()>=120);
+  check(c.legacyIndex.size()>=180&&c.rows.size()>=90);
+  for(int i=0;i<c.rows.size();i++){String[] row=c.rows.get(i);check(row[3].equals(""+i)&&c.bestHeight.get(row[2])>=720);}
+  Catalog ordered=new Catalog("[{name:'Yerel',order:110,category:'Yerel',urls:['https://tv.example/a.m3u8']},{name:'Ulusal',order:1,category:'Genel',urls:['https://tv.example/b.m3u8']}]");
+  check(ordered.rows.get(0)[0].equals("Ulusal")&&ordered.legacyIndex.get("Ulusal")==1);
+  Catalog rankedTv=new Catalog("[{name:'TV',category:'Test',urls:['https://tv.example/l.m3u8','https://tv.example/h.m3u8','https://tv.example/m.m3u8','https://tv.example/s.m3u8'],heights:[720,2160,1080,576]},{name:'Low',category:'Test',urls:['https://tv.example/s.m3u8'],heights:[480]}]");
+  check(rankedTv.rows.size()==1&&rankedTv.bestHeight.get(rankedTv.rows.get(0)[2])==2160);
+  check(rankedTv.backups.values().iterator().next().equals(Arrays.asList("https://tv.example/h.m3u8","https://tv.example/m.m3u8","https://tv.example/l.m3u8")));
   for(String[] row:c.rows){
    List<String> links=c.backups.get(row[2]);check(links.size()<=4&&links.get(0).equals(row[2]));
   }
@@ -143,9 +149,9 @@ class Checks {
   List<Catalog.Source> fixedTr=Catalog.sources(sports,Collections.emptyList());
   check(!fixedTr.isEmpty()&&fixedTr.size()<=12);
   check(fixedTr.size()>=5);
-  check(fixedTr.get(0).title(0).endsWith("(7/24)"));
+  check(fixedTr.get(0).title().equals("beIN Sports 1 TR (7/24)"));
   check(fixedTr.get(1).urls.size()==1&&fixedTr.get(2).urls.size()==2);
-  check(fixedTr.get(3).urls.size()==3&&fixedTr.get(4).event&&fixedTr.get(3).title(3).endsWith("(Maç yayını)"));
+  check(fixedTr.get(3).urls.size()==3&&fixedTr.get(4).event&&fixedTr.get(3).title().equals("beIN Sports 1 TR (Maç yayını)"));
   org.json.JSONArray modes=new org.json.JSONArray();
   for(int h:new int[]{1080,1080,2160})modes.put(new org.json.JSONObject().put("height",h).put("name","beIN Sports 1").put("fixedTV",true).put("url","https://sample.org/"+modes.length()+".m3u8"));
   List<Catalog.Source> qualityRows=Catalog.sources(new org.json.JSONObject().put("sports",modes),Collections.emptyList());

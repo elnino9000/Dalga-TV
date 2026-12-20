@@ -5,26 +5,46 @@ import java.net.URI;
 final class Catalog {
  static final String URL="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/channels.json";
  final ArrayList<String[]> rows=new ArrayList<>();
+ final Map<String,Integer> bestHeight=new HashMap<>();
+ final Map<String,Integer> legacyIndex=new HashMap<>();
  final List<String> international=new ArrayList<>();
  final Map<String,List<String>> backups=new HashMap<>();
  Catalog(String raw)throws Exception{
   JSONArray data=new JSONArray(raw);
+  Map<String,Integer> order=new HashMap<>();
+  int original=0;
   for(int i=0;i<data.length();i++){
    JSONObject item=data.getJSONObject(i);
    String name=item.getString("name"),cat=item.getString("category");
    JSONArray urls=item.getJSONArray("urls");List<String> links=new ArrayList<>();
+   JSONArray measured=item.optJSONArray("heights");
+   boolean tv=!cat.equals("International");
+   if(tv)legacyIndex.put(name,original++);
+   order.put(name,item.optInt("order",Integer.MAX_VALUE));
+   Map<String,Integer> sizes=new HashMap<>();
    for(int j=0;j<urls.length();j++){
     String u;
     try{u=NetworkPolicy.media(urls.getString(j));}catch(IllegalArgumentException invalid){continue;}
     if(u.isEmpty())continue;
+    if(tv&&measured!=null){
+     int h=measured.optInt(j,0);
+     if(h<720||h>4320){international.add(name+"\t"+u);continue;}
+     sizes.put(u,Math.max(h,sizes.getOrDefault(u,0)));
+    }
     if(!links.contains(u))links.add(u);
    }
    if(links.isEmpty())continue;
    if(cat.equals("International")){for(String u:links)international.add(name+"\t"+u);continue;}
+   if(measured!=null){
+    links.sort((a,b)->Integer.compare(sizes.get(b),sizes.get(a)));
+    bestHeight.put(links.get(0),sizes.get(links.get(0)));
+   }
    rows.add(new String[]{name,cat,links.get(0),""+rows.size()});
    backups.put(links.get(0),links);
   }
   if(rows.isEmpty())throw new IllegalArgumentException();
+  rows.sort(Comparator.comparingInt(row->order.get(row[0])));
+  for(int i=0;i<rows.size();i++)rows.get(i)[3]=String.valueOf(i);
  }
  static final String TR1="beIN Sports 1 TR";
  static final class Source {
@@ -38,7 +58,7 @@ final class Catalog {
    return height+"p";
   }
   Source(String key,boolean event,String format,int height){this.height=height;this.key=key;this.event=event;this.format=format;}
-  String title(int i){return TR1+" · "+(char)('A'+i)+(event?" (Maç yayını)":" (7/24)");}
+  String title(){return TR1+(event?" (Maç yayını)":" (7/24)");}
  }
  static boolean personalTR(String label){
    StationId id=StationId.parse(label);

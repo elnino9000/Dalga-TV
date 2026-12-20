@@ -122,7 +122,7 @@ public class Main extends LydiaScreen {
     card.setPadding(dp(tv?12:2),dp(tv?9:10),dp(tv?12:2),dp(tv?9:10));
     boolean pin=!sports&&row.length>4;
     boolean playingHere=!sports&&id==active&&!stopped;
-    String number=pin?row[4]:String.format(Locale.US,"%02d",i+1);
+    String number=String.format(Locale.US,"%02d",i+1);
     card.addView(serial(number,playingHere),dp(tv?78:56),dp(tv?66:58));
     LinearLayout body=line(true);
     body.setPadding(dp(4),0,dp(5),0);
@@ -149,6 +149,8 @@ public class Main extends LydiaScreen {
      wrap.setTag(holder);holder.bind(game);
     }else{
      String category=pin?row[5]:row[1];
+     Integer measured=channelHeights.get(row[2]);
+     if(!pin&&measured!=null)category+=" · "+measured+"p";
      TextView meta=detail((playingHere?"▶  ":"")+category.toUpperCase(tr),red);
      meta.setPadding(0,0,0,dp(4));body.addView(meta,-1,-2);
      TextView n=print(row[0].toUpperCase(pin?Locale.ROOT:tr),tv?26:23,paper);
@@ -267,12 +269,13 @@ public class Main extends LydiaScreen {
   installList();
   tab(true);resize();loadPersonal(null,false);loadCatalog();loadFixed();if(tv)football.requestFocus();
  }
+ Map<String,Integer> channelHeights=Collections.emptyMap();
  Map<String,List<String>> backups=new HashMap<>();
  String catalogStatus="Liste indiriliyor…";
  JSONObject tvRules=new JSONObject();
  List<Catalog.Source> fixedGroups=new ArrayList<>();
- boolean fixedPlaying;
- String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[6]:"fav"+id;}
+ boolean fixedPlaying,tvPlaying;
+ String favoriteKey(int id){return all.get(id).length>4?"fixedTR1"+all.get(id)[6]:"favoriteTV:"+all.get(id)[0];}
  BeinHealth health;
  JSONObject reports=new JSONObject();
  List<Catalog.Source> candidatesTR=new ArrayList<>();
@@ -369,23 +372,31 @@ public class Main extends LydiaScreen {
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
    if(fixedPlaying&&src.urls.contains(playing))active=all.size();
-   all.add(new String[]{src.title(i),"Spor",src.urls.get(0),""+all.size(),String.valueOf((char)('A'+i)),src.quality()+" · "+src.format,src.key});
+   all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",src.quality()+" · "+src.format,src.key});
   }
  }
  int minHeight(){
   if(fixedPlaying)for(Catalog.Source src:fixedGroups)if(src.urls.contains(playing))return src.height;
-  return fixedPlaying?LiveGate.MIN_HEIGHT:0;
+  return fixedPlaying?LiveGate.MIN_HEIGHT:tvPlaying?720:0;
  }
  boolean managedLive(){return fixedPlaying||selectedGame!=null;}
  void applyCatalog(Catalog cat,String status){
   runOnUiThread(()->{if(isDestroyed())return;
+   if(!prefs.getBoolean("tvNamedFavorites",false)&&!cat.bestHeight.isEmpty()){
+    SharedPreferences.Editor edit=prefs.edit();
+    cat.legacyIndex.forEach((name,id)->{
+     if(id<120&&prefs.getBoolean("fav"+id,false))edit.putBoolean("favoriteTV:"+name,true);
+    });
+    edit.putBoolean("tvNamedFavorites",true).apply();
+   }
+   channelHeights=cat.bestHeight;
    all=cat.rows;intl=cat.international;backups=cat.backups;catalogStatus=status;
    byChannel.clear();domestic.clear();
    for(String[] row:all)for(String link:backups.get(row[2])){index(row[0],link);domestic.add(link);}
    for(String row:intl){String[] fields=row.split("\t",2);index(fields[0],fields[1]);}
    invalidateAll();
    rebuildFixed();
-   if(active>=0){active=-1;for(String[] row:all)if(row[0].equals(label))active=Integer.parseInt(row[3]);}
+   if(!fixedPlaying&&active>=0){active=-1;for(String[] row:all)if(row[0].equals(label))active=Integer.parseInt(row[3]);}
    refresh();
   });
  }
@@ -600,10 +611,10 @@ public class Main extends LydiaScreen {
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
-    if(managedLive()&&!stopped&&(vh<minHeight()||fixedPlaying&&vw<1920)){
+    if(minHeight()>0&&!stopped&&(vh<minHeight()||fixedPlaying&&vw<1920)){
      int token=playId;
      timer.post(()->{
-      if(token==playId&&!stopped&&managedLive()&&(vh<minHeight()||fixedPlaying&&vw<1920)){lastIssue="Görüntü "+minHeight()+"p altında";if(fixedPlaying)rememberTR(playing,false,0,true);playbackFrame();nextMatchSource();}
+      if(token==playId&&!stopped&&minHeight()>0&&(vh<minHeight()||fixedPlaying&&vw<1920)){lastIssue="Görüntü "+minHeight()+"p altında";if(fixedPlaying)rememberTR(playing,false,0,true);playbackFrame();nextMatchSource();}
      });
      return;
     }
@@ -647,7 +658,7 @@ public class Main extends LydiaScreen {
   engine.addListener(playbackListener);
   if(PlaybackService.active&&engine.getCurrentMediaItem()!=null){
    stopped=false;paused=!engine.getPlayWhenReady();ready=engine.getPlaybackState()==Player.STATE_READY;
-   label=PlaybackService.title;fixedPlaying=label.startsWith(Catalog.TR1+" · ");info.setText(label);again.setVisibility(View.GONE);
+   label=PlaybackService.title;fixedPlaying=label.startsWith(Catalog.TR1+" (");tvPlaying=PlaybackService.tvChannel;info.setText(label);again.setVisibility(View.GONE);
    if(engine.getCurrentMediaItem().localConfiguration!=null)
     playing=preparedStream=engine.getCurrentMediaItem().localConfiguration.uri.toString();
   }
@@ -673,13 +684,17 @@ public class Main extends LydiaScreen {
     .setNegativeButton("Kapat",null).show();
    return;
   }
-  String[] choices={"Otomatik · Uyarlanabilir","En yüksek · Daha fazla veri","En fazla 1080p","En fazla 720p","En fazla 480p"};
-  dialog().setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,prefs.getInt("resolution",0),(d,i)->{
+  String[] choices={"Otomatik · 720p ve üzeri","En yüksek · Daha fazla veri","En fazla 1080p","720p"};
+  dialog().setTitle("Görüntü kalitesi").setSingleChoiceItems(choices,tvQuality(),(d,i)->{
    prefs.edit().putInt("resolution",i).apply();configure(i);d.dismiss();
   }).show();
  }
+ int tvQuality(){
+  int saved=prefs.getInt("resolution",1);
+  return saved>=0&&saved<=3?saved:1;
+ }
  void configure(int i){
-  int h=i==2?1080:i==3?720:i==4?480:Integer.MAX_VALUE;
+  int h=i==2?1080:i==3?720:Integer.MAX_VALUE;
   engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,minHeight()).setForceHighestSupportedBitrate(i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
@@ -691,7 +706,8 @@ public class Main extends LydiaScreen {
   quiet();stopped=true;engine.stop();ready=false;paused=false;again.setText("Bağlanıyor…");again.setVisibility(0);
   quality.setText("Oto");info.setText(label);reveal();
   int token=++playId;stopped=false;preparedStream="";reused=false;
-  mini.refresh();configure(managedLive()?0:prefs.getInt("resolution",0));
+  PlaybackService.tvChannel=tvPlaying;
+  mini.refresh();configure(managedLive()?0:tvQuality());
   if(foreground)PlaybackService.begin(this,selectedGame==null?label:selectedGame.name(),managedLive()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   else if(PlaybackService.ahead!=null)PlaybackService.ahead.reset(managedLive()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   if(Feeds.supported(playing)){
@@ -734,14 +750,14 @@ public class Main extends LydiaScreen {
  void play(int i){
   if(i<0||i>=all.size()){Toast.makeText(this,catalogStatus,0).show();return;}
   matchQueue.clear();selectedGame=null;active=i;label=all.get(i)[0];playing=all.get(i)[2];
-  fixedPlaying=all.get(i).length>4;
+  fixedPlaying=all.get(i).length>4;tvPlaying=!fixedPlaying;
   if(fixedPlaying){
    automatic=true;
    int chosen=i-(all.size()-fixedGroups.size());
    for(int offset=0;offset<fixedGroups.size();offset++){
     int j=offset==0?chosen:offset<=chosen?offset-1:offset;
     Catalog.Source src=fixedGroups.get(j);
-    for(String url:src.urls)if(!playing.equals(url))matchQueue.add(new String[]{src.title(j),url});
+    for(String url:src.urls)if(!playing.equals(url))matchQueue.add(new String[]{src.title(),url});
    }
   }else for(String url:backups.getOrDefault(playing,Collections.emptyList()))if(!playing.equals(url))matchQueue.add(new String[]{label,url});
   start();
@@ -1262,7 +1278,7 @@ public class Main extends LydiaScreen {
   }
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
-  fixedPlaying=false;selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
+  tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
   Set<String> seen=new HashSet<>();seen.add(options.get(name));
   for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
   playSource(name,playbackLink(game,options.get(name)));
@@ -1323,7 +1339,7 @@ public class Main extends LydiaScreen {
   if(fixedPlaying){
    active=-1;
    for(int i=0;i<fixedGroups.size();i++)if(fixedGroups.get(i).urls.contains(url)){
-    active=all.size()-fixedGroups.size()+i;name=fixedGroups.get(i).title(i);
+    active=all.size()-fixedGroups.size()+i;name=fixedGroups.get(i).title();
    }
   }
   if(selectedGame!=null)active=-1;label=name;playing=url;start();

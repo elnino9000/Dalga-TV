@@ -17,7 +17,7 @@ public final class PlaybackService extends Service implements Player.Listener {
  static ExoPlayer player;
  static Ahead ahead;
  static String title="Lydia Live";
- static boolean active,attached;
+ static boolean active,attached,tvChannel;
  static PlaybackService running;
  MediaSession session;
  static ExoPlayer acquire(Context context){
