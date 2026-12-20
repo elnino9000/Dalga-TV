@@ -169,7 +169,6 @@ class Feeds {
   }
   return accepted;
  }
- static String getWorld(){return NetworkPolicy.world();}
  static String get(String url)throws Exception{return withMirror(url,6500,9000);}
  static String quick(String url)throws Exception{return withMirror(url,4000,5500);}
  static String withMirror(String url,int connect,int read)throws Exception{

@@ -7,7 +7,7 @@ final class LiveScan {
  static final int SLOTS=6;
  static final long PULSE_MS=10000;
  static final long INTERVAL_MS=90000;
- static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN,Feeds.WORLD};
+ static final String[] INDEXES={Feeds.SPORTS,Feeds.NOW,Feeds.INDEX,Feeds.TURKISH,Feeds.RUSSIAN};
  // A feed snapshot may enrich a currently live fixture, never create one.
  static void attachCurrent(List<Feeds.Match> rows,String catalog,long now){
   rows.removeIf(m->!LiveGate.eligible(m,now));
@@ -26,7 +26,7 @@ final class LiveScan {
     else Feeds.events(rows,page);
    }catch(RuntimeException ignored){}
   }
-  attachCurrent(rows,pages[5],now);
+  attachCurrent(rows,pages.length>5?pages[5]:null,now);
   rows.sort(Comparator.<Feeds.Match>comparingInt(Competitions::priority).thenComparingInt(m->-m.evidence.size()));
  }
 

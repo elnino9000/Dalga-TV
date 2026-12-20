@@ -14,6 +14,28 @@ final class NamesCheck {
  }
  static void run()throws Exception{
   {
+   long now=java.time.Instant.parse("2026-01-02T01:00:00Z").toEpochMilli();
+   String active="{sportId:1,statusGroup:3,statusText:'2nd Half',startTime:'2026-01-02T02:45:00+03:00',"
+     +"homeCompetitor:{name:'Harbour',score:1},awayCompetitor:{name:'Lake Valley',score:0}}";
+   String raw="{games:["+active+","+active.replace("Group:3","Group:4")+","+active.replace("01-02","01-01")+","+active.replace("sportId:1","sportId:2")+"]}";
+   List<Feeds.Match> accepted=new LiveResults(0,now).parse(raw);
+   expect(accepted.size()==1&&accepted.get(0).start==now-4500000,"tz, stale and finished");
+   expect(!Arrays.asList(LiveScan.INDEXES).contains(Feeds.WORLD),"no remote fixture file");
+   ScoreBoard.Index index=new ScoreBoard.Index();
+   index.add(accepted.get(0));
+   Feeds.Match second=game("Harbour","Valley");second.start=0;second.country="";
+   index.add(second);
+   expect(index.rows.size()==1,"unique opponent with shortened club");
+   String ticker="<div data-live-value='playing1' class=matchFull><span class=matchTeam__name>Harbour</span><span class=matchTeam__name>Lake Valley</span></div>";
+   List<Feeds.Match> observations=new LiveResults(9,now).parse(ticker+ticker.replace("playing","fixture"));
+   expect(observations.size()==1,"fixture versus live");
+   index.confirm(observations);
+   expect(index.rows.get(0).evidence.contains("Foot Mercato"),"ticker confirmation");
+   index.confirm(List.of(game("Other Vale","Other Lake")));
+   expect(index.rows.size()==1,"confirmation cannot create a fixture");
+   expect(new LiveResults(6,now).parse("<a class='score-item past'></a>").isEmpty(),"past scores");
+  }
+  {
    Feeds.Match live=game("Willow Harbour","Amber Ridge");
    JSONObject row=new JSONObject().put("home","Colline Ambre").put("away","Port Saule")
     .put("homeNames",new JSONArray().put("Amber Ridge")).put("awayNames",new JSONArray().put("Willow Harbour"))

@@ -50,22 +50,6 @@ final class NetworkPolicy {
   if(!path.matches("(assets/)?[a-zA-Z0-9_-]+[.](json|txt|m3u)"))return "";
   return "https://cdn.jsdelivr.net/gh/elnino9000/Dalga-TV@main/"+path;
  }
- static String world(){
-  long now=System.currentTimeMillis();
-  String raw="";
-  try{raw=Feeds.quick(Feeds.WORLD);}catch(Exception ignored){}
-  remember(raw,now);
-  String cache=cached(now);
-  if(!cache.isEmpty())return cache;
-  long newest=stamp(raw,now);
-  try{
-   String alt=Feeds.readPage(mirror(Feeds.WORLD),3500,4500);
-   if(stamp(alt,now)>newest)raw=alt;
-   remember(alt,now);
-  }catch(Exception ignored){}
-  // Feeds.world uses older reports only for matches corroborated by a live index.
-  return stamp(raw,now)>0?raw:cached(now);
- }
  static boolean validPath(String line){return line.matches("/competitions/[a-z0-9-]{1,80}/[a-z0-9-]{1,140}/");}
  static List<String> leagues(List<String> bundled,String text){
   Set<String> paths=new LinkedHashSet<>(bundled);

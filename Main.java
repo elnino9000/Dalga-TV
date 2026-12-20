@@ -1192,7 +1192,7 @@ public class Main extends LydiaScreen {
    cachedStreams.clear();fixtureLists.clear();gate.reset();verifiedAt.clear();
    resolved.clear();heights.clear();frameRates.clear();bitrates.clear();
   }
-  currentCatalog=renew?NetworkPolicy.cached(System.currentTimeMillis()):"";polling.clear();pulseRound=0;
+  currentCatalog="";polling.clear();pulseRound=0;
   if(probe!=null)probe.close();
   guideTargets.clear();reverseGuides.clear();streamRows.clear();timer.removeCallbacks(pulse);timer.removeCallbacks(joinGuides);joinScheduled=false;scan.reset();requestedEvents.clear();eventResults.clear();resolving.clear();lateHints.clear();
  }
@@ -1661,15 +1661,6 @@ public class Main extends LydiaScreen {
     }
     invalidateMatch(selectedGame);pump();
    }
-   int owner=playId;
-   linksPool.execute(()->{
-    String catalog=Feeds.getWorld();
-    long stamp=NetworkPolicy.stamp(catalog,System.currentTimeMillis());
-    timer.post(()->{
-     if(owner!=playId||!followingMatch()||stamp<=shared.stamp)return;
-     currentCatalog=catalog;connectStreams();
-    });
-   });
   }
  };
  String[] betterSource(Feeds.Match current,int height){
@@ -2076,18 +2067,9 @@ public class Main extends LydiaScreen {
     jobs.submit(()->{
      if(ticket==seq)try{
       String url=LiveScan.INDEXES[slot];
-      responses[slot]=Feeds.WORLD.equals(url)?Feeds.getWorld():Feeds.get(url);
-      if(Feeds.WORLD.equals(url)){
-       String catalog=responses[slot];
-       long stamp=NetworkPolicy.stamp(catalog,System.currentTimeMillis());
-       timer.post(()->{
-        if(ticket!=seq||!foreground||!sports||isDestroyed()||stamp==0||stamp<shared.stamp)return;
-        currentCatalog=catalog;connectStreams();
-       });
-      }else if(slot<5){
-       List<Feeds.Match> live=LiveScan.incoming(url,responses[slot],leagues,now);
-       timer.post(()->acceptLive(live,ticket));
-      }
+      responses[slot]=Feeds.get(url);
+      List<Feeds.Match> live=LiveScan.incoming(url,responses[slot],leagues,now);
+      timer.post(()->acceptLive(live,ticket));
      }catch(Exception ignored){}
      return slot;
     });
@@ -2227,7 +2209,7 @@ public class Main extends LydiaScreen {
   browsing=true;indexBusy=true;started=SystemClock.elapsedRealtime();
   int ticket=++seq;
   resetProbe(true);
-  if(!currentCatalog.isEmpty()&&!fixtures.isEmpty())connectStreams();
+  if(!fixtures.isEmpty())connectStreams();
   fetchFixtureLists(ticket);
   invalidateAll();
   refresh();
@@ -2426,16 +2408,56 @@ public class Main extends LydiaScreen {
   });
  }
  final java.util.concurrent.ExecutorService scorePool=java.util.concurrent.Executors.newFixedThreadPool(2);
- final java.util.concurrent.ExecutorService scoreSources=java.util.concurrent.Executors.newFixedThreadPool(4);
+ final java.util.concurrent.ExecutorService scoreSources=java.util.concurrent.Executors.newFixedThreadPool(6);
  java.util.concurrent.Future<ScoreBoard> scoreTask;
  ScoreBoard board;
- int scoreGeneration;
+ volatile int scoreGeneration;
  ScoreBoard.Reader scoreReader=url->Scout.SCORES.equals(url)?Feeds.readPage(url,2200,2900):Feeds.quick(url);
  final Runnable scoreTick=()->startScores();
  void stopScores(){
   scoreGeneration++;
   timer.removeCallbacks(scoreTick);
   if(scoreTask!=null&&!scoreTask.isDone())scoreTask.cancel(true);
+ }
+ int tickerRound;
+ void confirmScores(int generation,List<Feeds.Match> matches){
+  if(matches.isEmpty())return;
+  int first=tickerRound;
+  tickerRound=(tickerRound+2)%LiveResults.EXTRA.length;
+  List<Feeds.Match> originals=new ArrayList<>(matches),copies=new ArrayList<>();
+  for(Feeds.Match fixture:originals)copies.add(fixture.copy());
+  ScoreBoard.Reader reader=scoreReader;
+  scoreSources.execute(()->{
+   List<Feeds.Match> observations=new ArrayList<>();
+   for(int i=0;i<2;i++){
+    if(Thread.currentThread().isInterrupted()||scoreGeneration!=generation)return;
+    int slot=(first+i)%LiveResults.EXTRA.length;
+    try{
+     String body=reader.get(LiveResults.EXTRA[slot]);
+     observations.addAll(new LiveResults(LiveResults.NAMES.length+slot,System.currentTimeMillis()).parse(body));
+    }catch(Exception ignored){}
+   }
+   if(observations.isEmpty())return;
+   ScoreBoard.Index idx=new ScoreBoard.Index();
+   for(Feeds.Match m:copies)idx.register(m);
+   idx.confirm(observations);
+   timer.post(()->{
+    if(scoreGeneration!=generation||!foreground||!sports||isDestroyed())return;
+    boolean changed=false;
+    for(int i=0;i<originals.size();i++){
+     Feeds.Match m=originals.get(i),copy=copies.get(i);
+     int position=fixtures.indexOf(m);if(position<0)continue;
+     m.evidence.addAll(copy.evidence);
+     if(m.left.addAll(copy.left)|m.right.addAll(copy.right)){
+      String[] row=games.get(position);
+      row[2]=m.search()+" "+m.country+" "+m.sport;
+      row[4]=norm(m.name()+m.league+row[2]).replace("saudi","suudi");
+      invalidateMatch(m);changed=true;
+     }
+    }
+    if(changed){connectStreams();debounce();}
+   });
+  });
  }
  void startScores(){
   stopScores();
@@ -2450,6 +2472,7 @@ public class Main extends LydiaScreen {
    timer.post(()->{
     if(generation!=scoreGeneration||!foreground||!sports||isDestroyed())return;
     applyScores(update);
+    if(update.success)confirmScores(generation,fixtures);
     if(!update.success){
      timer.removeCallbacks(scoreTick);timer.postDelayed(scoreTick,15000);
     }

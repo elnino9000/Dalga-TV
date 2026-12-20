@@ -370,7 +370,7 @@ class Checks {
    if(u.equals(Scout.FLASH))return flash;
    throw new java.io.IOException();
   },Collections.emptyList());
-  check(fallback.success&&fallback.rows.size()==1&&fallback.errors.equals(Arrays.asList("LiveScore","Footlive","SoccerStats247")));
+  check(fallback.success&&fallback.rows.size()==1&&fallback.errors.size()==ScoreBoard.URLS.length-1&&!fallback.errors.contains("Flashscore"));
   check(fallback.rows.get(0).score.equals("0 : 0")&&fallback.rows.get(0).time.equals("31'"));
   ScoreBoard offline=ScoreBoard.load(u->"bad response",Collections.emptyList());
   // No source can return until all four requests have actually started.
@@ -381,7 +381,15 @@ class Checks {
    +"<span class='live'>31'</span>Igdir U19 - Vanspor FK U19 <a class='live' href='/match/43/'>1-0</a><br></div>";
   String footData="<div class='feedGame' data-status='1T' data-date='"+(System.currentTimeMillis()/1000-600)+"' data-team1='East Athletic' data-team2='West Club'></div>";
   String statsData="<div class='match-row match-row--live'><span class='status-badge--live'>36</span><div class='match-teams'><b class='team-name'>North FC</b><b class='team-name'>South FK</b><i class='match-score'>1</i><i class='match-score'>1</i></div></div>";
-  ScoreBoard.Reader pages=url->url.equals(Scout.SCORES)?liveJson:url.equals(Scout.FLASH)?flashData:url.equals(Scout.FOOT)?footData:statsData;
+  String[] emptyPages={"{games:[]}","{events:[]}","__INITIAL_DATA__="+org.json.JSONObject.quote("{data:{'sport-data-scores-fixtures?':{data:{eventGroups:[]}}}}"),
+   "<gu-island name=FootballMatchesPageWrapper props='{initialDays:[]}'></gu-island>",
+   "<script id=__NEXT_DATA__>{props:{pageProps:{content:{liveScores:[]}}}}</script>",
+   "<div data-match-state=ended></div>","<a class=score-item></a>","<div data-navigation-url-value='/en/results-live/end'></div>"};
+  ScoreBoard.Reader pages=url->{
+   int extra=Arrays.asList(LiveResults.URLS).indexOf(url);
+   if(extra>=0)return emptyPages[extra];
+   return url.equals(Scout.SCORES)?liveJson:url.equals(Scout.FLASH)?flashData:url.equals(Scout.FOOT)?footData:statsData;
+  };
   ScoreBoard parallelScores=ScoreBoard.load(url->{
    launched.countDown();if(!launched.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException();
    return pages.get(url);
@@ -406,7 +414,7 @@ class Checks {
    ScoreBoard slow=ScoreBoard.load(url->{if(url.equals(Scout.SCORES))Thread.sleep(5000);return pages.get(url);},Collections.emptyList(),scoring,800);
    check(slow.rows.size()==4&&slow.warnings.equals(Collections.singletonList("LiveScore zaman aşımı")));
   }finally{scoring.shutdownNow();}
-  check(!offline.success&&offline.errors.size()==4&&offline.message(true).equals("İnternet bağlantısı yok"));
+  check(!offline.success&&offline.errors.size()==ScoreBoard.URLS.length&&offline.message(true).equals("İnternet bağlantısı yok"));
   check(offline.message(false).equals("Canlı maç verisi alınamadı"));
   ScoreBoard none=ScoreBoard.load(u->u.equals(Scout.SCORES)?unknown.replace("1H","FT"):"",Collections.emptyList());
   check(none.success&&none.message(false).equals("Şu an canlı maç yok"));

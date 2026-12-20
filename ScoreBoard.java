@@ -9,8 +9,13 @@ import org.jsoup.nodes.Document;
 // A valid empty response is distinct from an unreadable or failed request.
 final class ScoreBoard {
  static final long PERIOD=45000;
- static final String[] URLS={Scout.SCORES,Scout.FLASH,Scout.FOOT,Scout.STATS};
- static final String[] NAMES={"LiveScore","Flashscore","Footlive","SoccerStats247"};
+ static String[] plus(String[] base,String[] more){
+  String[] all=Arrays.copyOf(base,base.length+more.length);
+  System.arraycopy(more,0,all,base.length,more.length);
+  return all;
+ }
+ static final String[] URLS=plus(new String[]{Scout.SCORES,Scout.FLASH,Scout.FOOT,Scout.STATS},LiveResults.URLS);
+ static final String[] NAMES=plus(new String[]{"LiveScore","Flashscore","Footlive","SoccerStats247"},LiveResults.NAMES);
  interface Reader { String get(String url)throws Exception; }
  final List<String> errors=new ArrayList<>();
  List<Feeds.Match> rows=new ArrayList<>();
@@ -176,6 +181,17 @@ final class ScoreBoard {
   Feeds.Match guide(Feeds.Match m){
    return find(m,names(m),true);
   }
+  // An exact opponent anchors a shortened or slightly damaged name.
+  // Keep squad markers, numbers and collision checks in find().
+  static boolean fragment(MatchNames.Side a,MatchNames.Side b){
+   if(!a.digits.equals(b.digits))return false;
+   for(String x:a.parts)for(String y:b.parts){
+    if(x.length()<6||y.length()<6)continue;
+    if(x.equals(y))return true;
+    if(Math.min(x.length(),y.length())>=8&&MatchNames.typo(x,y))return true;
+   }
+   return false;
+  }
   boolean reverse;
   private Feeds.Match find(Feeds.Match m,Set<String> names,boolean guide){
    Set<Feeds.Match> possible=new LinkedHashSet<>();
@@ -243,6 +259,8 @@ final class ScoreBoard {
      boolean identified=!m.eventId.isEmpty()&&m.eventId.equals(old.eventId);
      int strength=old.names().score(m.names(),flip,timed||sameRegion);
      if(rank==0&&strength!=0&&(guide||Collections.disjoint(old.evidence,m.evidence)))rank=1;
+     if(rank==0&&(guide||Collections.disjoint(old.evidence,m.evidence))
+       &&(left&&fragment(old.names().away,awaySide)||right&&fragment(old.names().home,homeSide)))rank=1;
      if(rank==0&&!identified)continue;
      if(!region.isEmpty()&&!other.isEmpty()&&!sameRegion&&!identified&&rank<4)continue;
      rank=Math.max(rank*40,strength);
@@ -253,6 +271,27 @@ final class ScoreBoard {
     }
    }
    return found;
+  }
+  // Supplementary tickers may teach names only after resolving a unique
+  // existing pair. Never let an extra page manufacture a live fixture.
+  void confirm(List<Feeds.Match> observations){
+   for(int pass=0;pass<2;pass++){
+    boolean changed=false;
+    for(Feeds.Match m:observations){
+     Feeds.Match hit=guide(m);
+     if(hit==null||!Collections.disjoint(hit.evidence,m.evidence))continue;
+     MatchNames n=hit.names(),q=m.names();
+     if(!n.home.category.equals((reverse?q.away:q.home).category)||
+        !n.away.category.equals((reverse?q.home:q.away).category))continue;
+     int strength=n.score(q,reverse,true);
+     if(strength<172&&!(m.start>0&&hit.start>0&&strength>=144))continue;
+     hit.alias(reverse?m.away:m.home,reverse?m.home:m.away);
+     hit.left.addAll(reverse?m.right:m.left);hit.right.addAll(reverse?m.left:m.right);
+     hit.evidence.addAll(m.evidence);
+     register(hit);changed=true;
+    }
+    if(!changed)break;
+   }
   }
   void add(Feeds.Match m){
    Set<String> names=names(m);
@@ -278,6 +317,7 @@ final class ScoreBoard {
  static List<Feeds.Match> parse(int i,String data,List<String> leagues)throws Exception{
   long now=System.currentTimeMillis();
   List<Feeds.Match> rows=new ArrayList<>();
+  if(i>=4)return new LiveResults(i-4,now).parse(data);
   if(i==0)rows=Feeds.live(data,leagues);
   else{
    Document page=Jsoup.parse(data);
