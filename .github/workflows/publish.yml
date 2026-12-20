@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.5
+on:
+  push:
+    branches: ['distribution/v7.5']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "73d01ef22f49e456589d544753047223f4d624a64bc295ce85a898f56977bc66  Lydia-Live-7.5.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.5.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.5 Lydia-Live-7.5.apk SHA256SUMS --target def37239aed5f637e70cb20b11c56975b22bbd30 --title 'Lydia Live 7.5' --notes 'Android telefon ve Google TV için Lydia-Live-7.5.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı maçlarda En yüksek varsayılandır. Uygulama açıkken otomatik seçilen maç için daha yüksek çözünürlüklü bir yayın arar. Elle seçilen kaynak korunur. Veri tüketimini azaltmak için oynatıcıdaki çözünürlük düğmesinden Dengeli seçilebilir. Gerçek kalite kaynağa ve cihaza bağlıdır.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50646862712) mevcut uygulama anahtarıyla yerelde imzalandı.'
