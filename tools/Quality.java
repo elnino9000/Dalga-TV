@@ -56,6 +56,27 @@ public class Quality {
    return height;
   }catch(Exception failure){return 0;}
  }
+ // The indexer already has ffprobe. No Android runtime or Maven download
+ // is needed to read the video size. Restrict input to a bounded TS sample.
+ static int sampledHeight(byte[] data) throws Exception {
+  if(!Feeds.videoPackets(data,data.length))return 0;
+  Process probe=new ProcessBuilder("timeout","6s","ffprobe","-v","error",
+    "-protocol_whitelist","pipe","-f","mpegts","-select_streams","v:0",
+    "-show_entries","stream=width,height","-of","csv=p=0","-i","pipe:0")
+    .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+  try{
+   try(java.io.OutputStream stdin=probe.getOutputStream()){stdin.write(data);}
+   if(!probe.waitFor(7,TimeUnit.SECONDS)||probe.exitValue()!=0)return 0;
+   try(java.io.InputStream out=probe.getInputStream()){
+    String line=new String(out.readNBytes(512),java.nio.charset.StandardCharsets.US_ASCII).trim();
+    String[] fields=line.split("[,\\s]+");
+    if(fields.length<2)return 0;
+    int width=Integer.parseInt(fields[0]),height=Integer.parseInt(fields[1]);
+    return width>=height&&width<=8192&&height>=120&&height<=4320?height:0;
+   }
+  }catch(java.io.IOException|NumberFormatException malformed){return 0;}
+  finally{probe.destroyForcibly();}
+ }
  static int segmentHeight(String media,String manifest)throws Exception{
    if(manifest.contains("#EXT-X-KEY")||manifest.contains("#EXT-X-BYTERANGE"))return 0;
    if(!manifest.startsWith("#EXTM3U")||manifest.contains("#EXT-X-ENDLIST")||
@@ -72,7 +93,7 @@ public class Quality {
     if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
       part.getUserInfo()!=null||(part.getPort()!=-1&&part.getPort()!=443))continue;
     byte[] bytes=fetch(part.toASCIIString(),188*1024);
-    int height=Feeds.videoPackets(bytes,bytes.length)?VideoHeight.read(bytes):0;
+    int height=sampledHeight(bytes);
     if(height>0)return height;
    }
    return 0;
