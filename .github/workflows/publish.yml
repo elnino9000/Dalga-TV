@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 9.4
+on:
+  push:
+    branches: ['distribution/v9.4']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "f4631daf0a649bb9d77e0d308c20e096f302a565aa59423d84aff6c039d9f7ef  Lydia-Live-9.4.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-9.4.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v9.4 Lydia-Live-9.4.apk SHA256SUMS --target 58e29c72ab70fbd99467e723c0650524fa956544 --title 'Lydia Live 9.4' --notes 'Android telefon ve Google TV için Lydia-Live-9.4.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          İlk örnek 720p ise veya çözünürlük ölçülemezse Media3 asıl oynatma listesini kontrol eder. Maç listesi 1080p ve üzeriyle sınırlıdır. Geçici hatalar yeniden denenir. Birden çok maçla eşleşen adresler etkinlik bilgisiyle ayrılır.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50680542750) mevcut uygulama anahtarıyla yerelde imzalandı.'
