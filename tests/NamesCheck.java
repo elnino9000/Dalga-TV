@@ -13,6 +13,20 @@ final class NamesCheck {
   m.league="Super Lig";m.start=1800000000000L;m.evidence.add("LiveScore");return m;
  }
  static void run()throws Exception{
+  Feeds.Match tickerShort=game("Sporting","North Harbour NH");
+  List<FixtureFeeds.Item> extraRows=List.of(
+   new FixtureFeeds.Item("Spo. Ponte","North Harbour","https://media.example/a.m3u8",Kickoff.UNKNOWN),
+   new FixtureFeeds.Item("Sporting de Ponte","North Harbour","https://media.example/b.m3u8",Kickoff.UNKNOWN),
+   new FixtureFeeds.Item("RC Sporting","North Harbour","https://media.example/c.m3u8",Kickoff.UNKNOWN));
+  Map<String,String> enriched=new LinkedHashMap<>();
+  FixtureFeeds.append(tickerShort,List.of(FixtureFeeds.index(extraRows)),enriched,tickerShort.start);
+  expect(enriched.size()==3,"confirmed abbreviation across lists");
+  MatchNames shortForm=new MatchNames("Sporting","North Harbour NH");
+  expect(shortForm.broadcast(new MatchNames("Sporting de Ponte","North Harbour")),"truncated club and repeated initials");
+  expect(shortForm.broadcast(new MatchNames("North Harbour","Sporting de Ponte")),"reversed broadcast");
+  expect(!shortForm.broadcast(new MatchNames("Sporting de Ponte","South Harbour")),"different opponent");
+  expect(!shortForm.broadcast(new MatchNames("Sporting de Ponte U19","North Harbour")),"youth");
+  expect(!shortForm.broadcast(new MatchNames("Sporting de Ponte","North Harbour AB")),"different initials");
   {
    long now=java.time.Instant.parse("2026-01-02T01:00:00Z").toEpochMilli();
    String active="{sportId:1,statusGroup:3,statusText:'2nd Half',startTime:'2026-01-02T02:45:00+03:00',"

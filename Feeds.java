@@ -478,7 +478,7 @@ class Feeds {
    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:,|:)\\s*BANDWIDTH=(\\d+)").matcher(meta);
    java.util.regex.Matcher r=java.util.regex.Pattern.compile("RESOLUTION=(\\d+)[xX](\\d+)").matcher(meta);
    int j=i+1;
-   while(j<lines.length&&(lines[j].trim().isEmpty()||lines[j].trim().startsWith("# ")))j++;
+   while(j<lines.length&&(lines[j].trim().isEmpty()||lines[j].trim().startsWith("#")&&!lines[j].trim().startsWith("#EXT")))j++;
    if(j>=lines.length)break;
    String path=lines[j].trim();
    boolean size=r.find(),band=m.find();
@@ -671,10 +671,10 @@ class Feeds {
  }
  interface LayerReader{Sample read(String layer)throws Exception;}
  static Sample bestSample(List<String> layers,LayerReader read,java.util.function.ToIntFunction<byte[]> measure){
-  Sample best=null;int height=0,tries=0;
+  Sample best=null;int height=0;
   long start=System.nanoTime();
   for(String layer:layers){
-   if(++tries>8||System.nanoTime()-start>9000000000L||Thread.currentThread().isInterrupted())break;
+   if(System.nanoTime()-start>9000000000L||Thread.currentThread().isInterrupted())break;
    try{
     Sample sample=read.read(layer);
     if(sample==null)continue;
@@ -740,13 +740,13 @@ class Feeds {
   }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();
-  double seconds=0,previous=0,pending=0;
+  double seconds=0,previous=0,older=0,pending=0;
   for(String raw:body.split("\r?\n")){
    String line=raw.trim();
    if(line.startsWith("#EXTINF:")){
     try{pending=Double.parseDouble(line.substring(8).split(",",2)[0]);}catch(NumberFormatException invalid){pending=0;}
    }else if(!line.isEmpty()&&!line.startsWith("#")){
-    segments.add(line);previous=seconds;seconds=pending;pending=0;
+    segments.add(line);older=previous;previous=seconds;seconds=pending;pending=0;
    }
   }
   if(segments.size()<2)return null;
@@ -772,9 +772,10 @@ class Feeds {
    }finally{c.disconnect();}
   }
   Sample fallback=null;
-  for(int lag:new int[]{2,1}){
+  for(int lag:new int[]{2,1,3}){
+   if(lag>segments.size()||Thread.currentThread().isInterrupted())break;
    try{
-    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==2?previous:seconds,init);
+    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==3?older:lag==2?previous:seconds,init);
     if(sample!=null){
      if(measure.applyAsInt(sample.data)>0)return sample;
      // The first transport packets may contain no parameter set.

@@ -27,10 +27,10 @@ public class Quality {
  static final Map<String,String> stage=new ConcurrentHashMap<>();
  interface Reader{int height(String variant)throws Exception;}
  static int best(List<String> variants,Reader reader){
-  int tries=0,height=0;
+  int height=0;
   long start=System.nanoTime();
   for(String variant:variants){
-   if(++tries>10||System.nanoTime()-start>TimeUnit.SECONDS.toNanos(16)||Thread.currentThread().isInterrupted())break;
+   if(System.nanoTime()-start>TimeUnit.SECONDS.toNanos(16)||Thread.currentThread().isInterrupted())break;
    try{height=Math.max(height,reader.height(variant));}
    catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
    catch(Exception unavailable){continue;}
@@ -125,11 +125,13 @@ public class Quality {
     init=fetch(uri.toASCIIString(),262144);
     if(init.length<12||init.length==262144)return 0;
    }
-   for(int lag:new int[]{2,1}){
+   for(int lag:new int[]{2,1,3}){
+    if(lag>parts.size()||Thread.currentThread().isInterrupted())break;
     java.net.URI part=root.resolve(parts.get(parts.size()-lag));
     if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
       part.getUserInfo()!=null||(part.getPort()!=-1&&part.getPort()!=443))continue;
-    byte[] bytes=fetch(part.toASCIIString(),188*4096);
+    byte[] bytes;
+    try{bytes=fetch(part.toASCIIString(),188*4096);}catch(java.io.IOException missing){continue;}
     if(init!=null){
      if(bytes.length<1024||!new String(bytes,0,Math.min(4096,bytes.length),java.nio.charset.StandardCharsets.ISO_8859_1).contains("moof"))continue;
      byte[] sample=Arrays.copyOf(init,init.length+bytes.length);
@@ -188,7 +190,7 @@ public class Quality {
   queue.sort(Comparator.comparingInt(k->ranks.getOrDefault(k,0)));
   long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(100);
   for(String link:queue){
-   if(jobs.size()>=256)break;
+   if(System.nanoTime()>=until)break;
    String route=routes.get(link);
    jobs.put(link,pool.submit(()->{
     int height=inspect(link,route);

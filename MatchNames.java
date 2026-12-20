@@ -92,6 +92,16 @@ final class MatchNames {
   Side(String name,Set<String> aliases){
    original=name;category=squad(name);
    String text=compact(name);
+   // Some tickers repeat a club's own initials after its full name.
+   int lastSpace=name.trim().lastIndexOf(' ');
+   if(lastSpace>0){
+    String prefix=name.trim().substring(0,lastSpace),suffix=name.trim().substring(lastSpace+1);
+    if(suffix.matches("[A-Z]{2,5}")&&squad(prefix).equals(category)){
+     StringBuilder code=new StringBuilder();
+     for(String w:clean(prefix).split(" "))if(!w.isEmpty())code.append(w.charAt(0));
+     if(suffix.equalsIgnoreCase(code.toString()))text=compact(prefix);
+    }
+   }
    words=text.split(" ");full=text.replace(" ","");
    digits=full.replaceAll("[^0-9]","");
    phonetic=sound(full);foreign=!latin(name.toLowerCase(Locale.ROOT)).equals(name.toLowerCase(Locale.ROOT));
@@ -306,6 +316,30 @@ final class MatchNames {
   if(Math.min(h,v)<72&&(!corroborated||Math.max(h,v)<100))return 0;
   if(home.compare(b)+away.compare(a)>=h+v)return 0;
   return h+v;
+ }
+ // A shortened broadcast label can retain only a common club prefix.
+ // Require a full, distinctive opposing team and an unambiguous orientation.
+ static boolean truncated(Side shortSide,Side extended){
+  if(!shortSide.category.equals(extended.category)||!shortSide.digits.equals(extended.digits)
+     ||shortSide.words.length!=1||extended.words.length<2)return false;
+  if(extended.words.length==2&&extended.words[0].matches("[a-z]{2,3}")&&
+     extended.original.matches("[A-Z]{2,3} .+")&&extended.words[1].equals(shortSide.full)
+     &&shortSide.full.length()>=8)return true;
+  if(extended.parts.isEmpty())return false;
+  String prefix=extended.words[0];
+  return prefix.length()>=8&&GENERIC.matcher(prefix).matches()&&
+    (shortSide.full.equals(prefix)||shortSide.full.length()>=3&&prefix.startsWith(shortSide.full)
+       &&shortSide.original.trim().endsWith("."));
+ }
+ static boolean anchor(Side a,Side b){
+  return a.full.length()>=6&&!a.parts.isEmpty()&&a.full.equals(b.full)&&a.category.equals(b.category);
+ }
+ static boolean shortenedPair(Side a,Side b,Side x,Side y){
+  return anchor(a,x)&&(truncated(b,y)||truncated(y,b))||anchor(b,y)&&(truncated(a,x)||truncated(x,a));
+ }
+ boolean broadcast(MatchNames other){
+  if(direction(other,true)!=0)return true;
+  return shortenedPair(home,away,other.home,other.away)!=shortenedPair(home,away,other.away,other.home);
  }
  int direction(MatchNames other,boolean corroborated){
   int direct=score(other,false,corroborated),flipped=score(other,true,corroborated);

@@ -345,8 +345,8 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==21&&registry.catalogs.size()==32&&new HashSet<>(registry.catalogs).size()==32);
-  check(registry.fixtures.size()==7);
+  check(registry.guides.size()==21&&registry.catalogs.size()==37&&new HashSet<>(registry.catalogs).size()==37);
+  check(registry.fixtures.size()==9);
   long stamp=java.time.Instant.parse("2026-12-31T19:15:00Z").toEpochMilli();
   String item="#EXTINF:-1,[01/01 02:00 WIB] [Bundesliga] FC Augsburg vs Paderborn 07 (LIVE) (Server 1)\n"
     +"#EXTVLCOPT:http-user-agent=ignored\nhttps://cdn.example:443/match.m3u8?quality=high\n";
@@ -360,6 +360,10 @@ class Checks {
   Map<String,String> picks=new LinkedHashMap<>();
   FixtureFeeds.append(game52,Collections.singletonList(FixtureFeeds.index(offers)),picks,stamp);
   check(picks.size()==1);
+  List<FixtureFeeds.Item> batch=new ArrayList<>();
+  for(int i=0;i<38;i++)batch.add(new FixtureFeeds.Item(game52.home,game52.away,"https://cdn.example/"+i+".m3u8",Kickoff.UNKNOWN));
+  FixtureFeeds.append(game52,List.of(FixtureFeeds.index(batch),FixtureFeeds.index(batch)),picks,stamp);
+  check(picks.size()==39&&new HashSet<>(picks.values()).size()==39);
   game52.away="Bayern";check(!offers.get(0).matches(game52));
   game52.away="Paderborn";game52.start-=3600000;check(!offers.get(0).matches(game52));
   game52.start=stamp-900000;game52.scheduled=true;picks.clear();
@@ -838,6 +842,8 @@ class Checks {
   Feeds.Sample measuredBest=Feeds.bestSample(List.of("1","bad","2","3","4"),
     layer->new Feeds.Sample(new byte[]{Byte.parseByte(layer)},0,0),data->data[0]*540);
   check(measuredBest.fromMaster&&measuredBest.data[0]==4);
+  List<String> deep=new ArrayList<>(Collections.nCopies(12,"bad"));deep.add("4");
+  check(Feeds.bestSample(deep,x->new Feeds.Sample(new byte[]{Byte.parseByte(x)},0,0),b->540*b[0]).data[0]==4);
   LiveGate deniedGate=new LiveGate();
   deniedGate.samples(checks,Collections.emptyMap(),2);deniedGate.sampled(aUrl,-1);
   deniedGate.retryFailures("");check(deniedGate.attempted.contains(aUrl));

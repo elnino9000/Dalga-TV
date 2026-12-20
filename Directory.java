@@ -114,7 +114,7 @@ final class Directory {
   long now=System.currentTimeMillis();
   for(Map.Entry<String,Long> slot:game.airIds.entrySet())if(slot.getValue()>now)
    for(Entry e:channels.getOrDefault(slot.getKey(),Collections.emptyList()))result.put(e.url,e);
-  for(Entry entry:events)if(game.names().direction(entry.fixture,true)!=0)result.put(entry.url,entry);
+  for(Entry entry:events)if(game.names().broadcast(entry.fixture))result.put(entry.url,entry);
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);

@@ -1,6 +1,6 @@
 """Measure the video inside live HLS segments, without giving ffprobe a network URL."""
 from fractions import Fraction
-import re, subprocess, json
+import re, subprocess, json, time
 from urllib.parse import urljoin
 if __package__:
     from .check import read, stable
@@ -25,9 +25,8 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
     try:
         if match:
             if root is None:root=url
-            if budget is None:budget=[12]
-            if budget[0]<=0:return (0,0)
-            budget[0]-=1
+            if budget is None:budget=[time.monotonic()+18]
+            if time.monotonic()>=budget[0]:return (0,0)
         base,data=read(url)
         body=data.decode('utf-8-sig').strip()
         if not body.startswith('#EXTM3U') or '#EXT-X-ENDLIST' in body:return (0,0)
@@ -54,8 +53,7 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
             seen=set()
             for declared,_,_,child in layers:
                 if child in seen:continue
-                if len(seen)>=(10 if match else 5):break
-                if match and best[0]>=1080 and 0<declared<1080:continue
+                if match and time.monotonic()>=budget[0] or not match and len(seen)>=5:break
                 seen.add(child)
                 h=profile(child,depth+1,match=match,budget=budget,root=root)
                 if h[0]>=720:
@@ -67,7 +65,7 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
         chunks=[urljoin(base,l.strip()) for l in body.splitlines() if l.strip() and not l.startswith('#')]
         init=re.search(r'#EXT-X-MAP:.*?URI="([^"]+)"',body)
         header=read(urljoin(base,init[1]),500000)[1] if init else b''
-        for segment in chunks[-2:]:
+        for segment in chunks[-2:]+(chunks[-3:-2] if match else []):
             try:
                 data=header+read(segment,1350000 if match else 800000)[1]
                 h=frame(data)

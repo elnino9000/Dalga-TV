@@ -92,10 +92,10 @@ class FootballHD(unittest.TestCase):
 
     def test_late_variant(self):
         from tools import tv
-        master='#EXTM3U\n'+''.join(f'#EXT-X-STREAM-INF:BANDWIDTH={9000000-i},RESOLUTION=1920x1080\n# hint\n{i}.m3u8\n' for i in range(7))
+        master='#EXTM3U\n'+''.join(f'#EXT-X-STREAM-INF:BANDWIDTH={9000000-i},RESOLUTION=1920x1080\n# hint\n{i}.m3u8\n' for i in range(14))
         def read(url,*args):
             if url.endswith('master.m3u8'):return url,master.encode()
-            if url.endswith('.ts'):return url,b'2160' if '6.m3u8' in url else b'720'
+            if url.endswith('.ts'):return url,b'2160' if '13.m3u8' in url else b'720'
             return url,b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\n'+url.encode()+b'.ts\n'
         with patch.object(tv,'read',read),patch.object(tv,'frame',lambda data:(int(data),50)):
             self.assertEqual(streams.profile('https://tv.example/master.m3u8'),(2160,50))

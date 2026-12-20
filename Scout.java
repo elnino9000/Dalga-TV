@@ -36,7 +36,7 @@ final class Scout {
    JSONArray fields=g.getJSONArray(i);
    if(fields.getString(2).matches(RULE))guides.put(fields.getString(2),new String[]{fields.getString(0),fields.getString(1),fields.optString(3,"")});
   }
-  for(int i=0;i<Math.min(32,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
+  for(int i=0;i<Math.min(64,c.length());i++)if(c.getString(i).matches(RULE))catalogs.add(c.getString(i));
   if(catalogs.isEmpty())throw new IllegalArgumentException();
  }
  static String dated(long now,int offset){

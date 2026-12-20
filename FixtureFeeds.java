@@ -17,7 +17,7 @@ final class FixtureFeeds {
   Item(String a,String b,String link,long[] starts){home=a;away=b;url=link;times=starts;profile=new MatchNames(a,b);}
   boolean matches(Feeds.Match m){
    if(!Kickoff.matches(times,m.start))return false;
-   return m.names().direction(profile,true)!=0;
+   return m.names().broadcast(profile);
   }
  }
  static long[] kickoff(Matcher t,long now){
@@ -63,7 +63,6 @@ final class FixtureFeeds {
    String away=sides[1].replaceFirst(" +[1-9]$","").trim();
    if(Feeds.norm(sides[0]).length()<2||Feeds.norm(away).length()<2)continue;
    rows.add(new Item(sides[0],away,line,start));
-   if(rows.size()>=600)break;
   }
   return rows;
  }
@@ -86,13 +85,37 @@ final class FixtureFeeds {
   }
   game.names().index(keys);
   Set<Item> considered=new HashSet<>();
+  List<Item> missed=new ArrayList<>();
+  Map<String,MatchNames> confirmed=new LinkedHashMap<>();
   for(Map<String,List<Item>> catalog:catalogs){
    for(String key:keys){
     for(Item row:catalog.getOrDefault(key,Collections.emptyList())){
-     if(!considered.add(row)||found.contains(row.url)||!row.matches(game))continue;
-     found.add(row.url);out.put("▶ Maç yayını · "+(++n),row.url);
-     if(n>=18)return;
+     if(!considered.add(row)||!Kickoff.matches(row.times,game.start))continue;
+     if(!row.matches(game)){missed.add(row);continue;}
+     if(!row.profile.home.parts.isEmpty()&&!row.profile.away.parts.isEmpty()&&
+         row.profile.home.full.length()+row.profile.away.full.length()>
+         game.names().home.full.length()+game.names().away.full.length())
+      confirmed.putIfAbsent(row.profile.home.full+"|"+row.profile.away.full,row.profile);
+     if(!found.add(row.url))continue;
+     String label;
+     do{label="▶ Maç yayını · "+(++n);}while(out.containsKey(label));
+     out.put(label,row.url);
     }
+   }
+  }
+  // One extra pass only. A longer form confirmed against the fixture can
+  // support a dotted abbreviation. Never chain matches or persist aliases.
+  if(confirmed.size()==1){
+   MatchNames full=confirmed.values().iterator().next();
+   for(Item row:missed){
+    if(found.contains(row.url)||!full.broadcast(row.profile))continue;
+    boolean aligned=MatchNames.anchor(full.home,row.profile.home)||MatchNames.anchor(full.away,row.profile.away)
+      ||MatchNames.anchor(full.home,row.profile.away)||MatchNames.anchor(full.away,row.profile.home);
+    if(!aligned||!(row.home.contains(".")||row.away.contains(".")))continue;
+    found.add(row.url);
+    String label;
+    do{label="▶ Maç yayını · "+(++n);}while(out.containsKey(label));
+    out.put(label,row.url);
    }
   }
  }

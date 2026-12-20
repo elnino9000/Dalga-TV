@@ -24,13 +24,24 @@
   ["fixtures","UK","https://www.live-footballontv.com/"]
  ],
  "fixtures":{
+  "https://raw.githubusercontent.com/tvstreamindonesia/AutoUpdate/HEAD/live_only.m3u": [
+    "live200.kravonstreamdelivery.com",
+    "live2686.quazrixlivedelivery.com"
+  ],
+  "https://raw.githubusercontent.com/sangtocchien1310-coder/bongda-iptv/HEAD/bongda.m3u": [
+    "live2.zktsva.app"
+  ],
   "https://raw.githubusercontent.com/tvstreamindonesia/AutoUpdate/main/xoilac.m3u": [
     "live1.quickscoreboardz.com",
+    "live200.kravonstreamdelivery.com",
+    "live2686.quazrixlivedelivery.com",
     "live3909.quarnexedgedelivery.com",
     "live3979.zundrixmediapipeline.com"
   ],
   "https://raw.githubusercontent.com/bang-joe/autoupdate/main/xoilac.m3u": [
     "live1.quickscoreboardz.com",
+    "live200.kravonstreamdelivery.com",
+    "live2686.quazrixlivedelivery.com",
     "live3909.quarnexedgedelivery.com",
     "live3979.zundrixmediapipeline.com"
   ],
@@ -59,6 +70,7 @@
     "rbtv-resolver-5.xr3ed-cdn5.workers.dev",
     "rbtv-resolver-6.xr3ed-cdn6.workers.dev",
     "rbtv-resolver-7.xr3ed-cdn7.workers.dev",
+    "rbtv-resolver-8.xr3ed-cdn8.workers.dev",
     "rbtv-resolver-9.xr3ed-cdn9.workers.dev"
   ],
   "https://raw.githubusercontent.com/chapkazi25-web/internet-tv/main/output/categories/live-soccer.m3u": [
@@ -77,6 +89,8 @@
     "8.ftlly.com",
     "9.ftlly.com",
     "93.domhsd.com",
+    "pullal-ibo.njyg56.com",
+    "rrty-sound.hunbiad.cn",
     "99.envivos85x.beer",
     "am91cm5leq.fubo18.com",
     "bgvnzw5k.fubo18.com",
@@ -107,6 +121,8 @@
     "8.ftlly.com",
     "9.ftlly.com",
     "93.domhsd.com",
+    "pullal-ibo.njyg56.com",
+    "rrty-sound.hunbiad.cn",
     "99.envivos85x.beer",
     "candyshop.st",
     "edge2.candyshop.st",
@@ -121,6 +137,12 @@
   ]
 },
  "catalogs":[
+  "https://raw.githubusercontent.com/chapkazi25-web/internet-tv/HEAD/output/categories/sports.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/HEAD/streams/ir_wnslive.m3u",
+  "https://raw.githubusercontent.com/searadacunha/IPTV4FREE/HEAD/tools/official.m3u",
+  "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/HEAD/IPTV-Playlist.m3u",
+  "https://raw.githubusercontent.com/mammadow/az-tr-iptv/HEAD/dist/playlist.m3u",
+
   "https://raw.githubusercontent.com/iqbal8846/sports-iptv/HEAD/output/football.m3u",
   "https://raw.githubusercontent.com/jmb988/UKFreeviewIPTV/HEAD/config.m3u",
   "https://raw.githubusercontent.com/bstillitano/free-iptv/HEAD/playlists/au-uk-mt.m3u",
