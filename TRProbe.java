@@ -39,6 +39,15 @@ final class TRProbe implements Player.Listener {
     host.timer.postDelayed(poll,300);
    }catch(RuntimeException failure){finish(false,false);}
   }
+  public void onTracksChanged(Tracks tracks){
+   if(host.trProbe!=this||test==null)return;
+   TrackSelectionOverride top=MatchTracks.choose(tracks,true,minimum);
+   if(top==null)return;
+   TrackSelectionParameters params=test.getTrackSelectionParameters();
+   if(top.equals(params.overrides.get(top.mediaTrackGroup)))return;
+   rendered=false;first=last=-1;
+   test.setTrackSelectionParameters(params.buildUpon().setOverrideForType(top).build());
+  }
   public void onRenderedFirstFrame(){rendered=true;}
   public void onPlayerError(PlaybackException error){host.timer.post(()->finish(false,false));}
   void inspect(){
@@ -49,15 +58,17 @@ final class TRProbe implements Player.Listener {
    boolean live=test.isCurrentMediaItemLive()&&test.isCurrentMediaItemDynamic();
    boolean audio=test.getAudioFormat()!=null;
    if(BeinHealth.acceptable(size.width,size.height,minimum,audio,live,moving))finish(true,false);
-   else if(moving&&size.width>0&&(size.width<1920||size.height<minimum))finish(false,true);
+   else if(ms>=6000&&moving&&size.width>0&&(size.width<1920||size.height<minimum))finish(false,true);
    else if(ms>=14000)finish(false,false);
    else host.timer.postDelayed(poll,250);
   }
   void finish(boolean ok,boolean low){
    if(host.trProbe!=this)return;
    int score=100-(int)Math.min(42,(SystemClock.elapsedRealtime()-started)/300);
+   int height=ok?test.getVideoSize().height:0;
+   Format format=ok?test.getVideoFormat():null;
    close();
-   host.rememberTR(url,ok,score,low);
+   host.rememberTR(url,ok,score,low,height,format);
    host.rebuildFixed();host.refresh();host.queueTR(ok||low||host.verifiedNetwork()?400:30000);
   }
   void close(){

@@ -39,6 +39,31 @@ def read(url,limit):
         return response.geturl(),response.read(limit)
 
 
+def near(a,b):
+    if len(a)<len(b):
+        return near(b,a)
+    if len(a)-len(b)>1:
+        return False
+    for i,c in enumerate(b):
+        if c!=a[i]:
+            if len(a)>len(b):
+                return a[i+1:]==b[i:]
+            return a[i+1:]==b[i+1:] or (a[i:i+2]==b[i:i+2][::-1] and a[i+2:]==b[i+2:])
+    return True
+
+
+def tr_one(title,region=False):
+    import unicodedata
+    name=normalize(unicodedata.normalize('NFKC',title))
+    name=re.sub(r'ultrahd|fullhd|uhd|fhd|hd|sd|4k|(?:720|1080|1440|2160)[pi](?:25|30|50|60)?|(?:25|30|50|60)fps','',name)
+    name=re.sub(r'(?:macyayini|724)$','',name)
+    tr=r'(turkiye|turkey|turkce|turk|tur|tr)?'
+    m=re.fullmatch(tr+r'([a-z]{3,12})0?1'+tr,name)
+    if not m or not (region or '🇹🇷' in title or m[1] or m[3]):
+        return False
+    return m[2] in ('bein','beinspor') or near(m[2],'beinsport') or near(m[2],'beinsports')
+
+
 def discover(text):
     label = ''
     for line in map(str.strip,text.splitlines()):
@@ -47,17 +72,15 @@ def discover(text):
         elif line and not line.startswith('#'):
             meta,_,title = label.rpartition(',')
             label = ''
-            name = re.sub(r'(?:fullhd|fhd|uhd|hd|sd|(?:720|1080|1440|2160)p|[256]0fps|4k)+$', '', normalize(title))
-            name = re.sub(r'bein(?:sports?)?0?1(?=tr|tur|$)', 'beinsports1', name)
             group = re.search(r'(?i)\bgroup-title="([^"]+)"',meta)
             ident = re.search(r'(?i)\btvg-id="([^"]+)"',meta)
             country = re.search(r'(?i)\btvg-country="([^"]+)"',meta)
-            if country and country[1].lower() not in ('tr','tur','turkey','türkiye'):
+            if country and country[1].lower() not in ('tr','tur','turkey','türkiye','turkiye'):
                 continue
-            if ident and not re.fullmatch(r'(?i)bein(?:sports?)?0?1\.tr(?:@[-\w]+)?',ident[1]):
+            if ident and not tr_one(ident[1].split('@',1)[0]):
                 continue
             region = ident or country or '🇹🇷' in title or (group and re.search(r'(?i)\b(tr|turkey|türkiye|turkiye)\b',group[1]))
-            if not re.fullmatch(r'(?:(?:tr|turk|turkey|turkiye)beinsports1|beinsports1(?:tr|turk|turkey|turkiye))',name) and not (region and name=='beinsports1'):
+            if not tr_one(title,region):
                 continue
             if re.fullmatch(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[a-zA-Z0-9_./-]+\.m3u8',line) and not re.search(r'(?i)/live/[^/]+/[^/]+/|/(?:auth|token|private|password)/|/\.\./|/[^/]+/[^/]+/\d+\.m3u8$|[a-z0-9_-]{48,}',line):
                 yield line
@@ -78,7 +101,9 @@ def playlist(url):
             init = re.search(r'#EXT-X-MAP:URI="([^"]+)"',text)
             return parts,(urljoin(url,init[1]) if init else None),audio
         def rank(pair):
-            return int((re.findall(r'RESOLUTION=\d+x(\d+)',pair[0]) or [0])[0])
+            def number(pattern):
+                return float((re.findall(pattern,pair[0],re.I) or [0])[0])
+            return (number(r'RESOLUTION=\d+x(\d+)'),number(r'FRAME-RATE=([0-9.]+)'),number(r'(?<!-)BANDWIDTH=(\d+)'))
         meta,child = max(layers,key=rank)
         group = re.search(r'AUDIO="([^"]+)"',meta)
         if group:
@@ -208,7 +233,7 @@ def main():
     old = {v['url']:v for v in previous}
     now = int(time.time())
     base = {r['url'] for r in json.loads(Path('events.json').read_text())['sports']
-            if r.get('fixedTV') and r.get('region','tr')=='tr' and r['name']=='beIN Sports 1'}
+            if r.get('fixedTV') and r.get('region','tr')=='tr' and tr_one(r['name'],True)}
     fixed = {r['url']:r.get('matchOnly',False) for r in json.loads(Path('events.json').read_text())['sports'] if r['url'] in base}
     extra = config()['candidates']
     candidates = set(extra)

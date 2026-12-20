@@ -223,7 +223,22 @@ class Checks {
   check(qualityRows.size()==2&&qualityRows.get(0).urls.size()==2&&qualityRows.get(0).quality().contains("Full HD"));
   check(qualityRows.get(1).height==2160&&qualityRows.get(1).quality().contains("4K UHD"));
   BeinHealth trHealth=new BeinHealth("{}");
+  for(String name:Arrays.asList("TR B.e.İ.N Sporst 01 UHD","BİEN Sports 1 Türkiye","TR bein spor 1 50 fps","beIN Sport 1 TR (7/24)","TR bein sprts 1","🇹🇷 BeIN 1"))
+   check(Catalog.personalTR(name));
+  for(String name:Arrays.asList("TR bein 11","TR bein sports 2","beIN 1 France","beIN Sports 1 MAX TR","beIN Sports 1","TR beIN 1 FR"))
+   check(!Catalog.personalTR(name));
   long epoch=1800000000000L;
+  BeinHealth rankTest=new BeinHealth("{}");
+  List<Catalog.Source> mixed=new ArrayList<>();
+  for(int k=0;k<18;k++){
+   String rankUrl="item"+k;
+   Catalog.Source item=new Catalog.Source(k+":1080:"+(k==17?"event":"channel"),k==17,"HTTPS",1080);
+   item.urls.add(rankUrl);mixed.add(item);
+   rankTest.observe(rankUrl,true,100-k,epoch);
+   rankTest.measured(rankUrl,k==17?2160:1080,k>=15?50:25,k*1000);
+  }
+  List<Catalog.Source> ranked=new BeinHealth(rankTest.history.toString()).menu(mixed,epoch);
+  check(ranked.size()==18&&ranked.get(0).height==2160&&ranked.get(0).event&&ranked.get(1).urls.get(0).equals("item16"));
   String firstTrUrl=fixedTr.get(0).urls.get(0);
   check(trHealth.menu(fixedTr,epoch).isEmpty());
   check(!BeinHealth.acceptable(1280,720,1080,true,true,true));

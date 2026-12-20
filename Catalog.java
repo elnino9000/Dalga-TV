@@ -61,8 +61,7 @@ final class Catalog {
   String title(){return TR1+(event?" (Maç yayını)":" (7/24)");}
  }
  static boolean personalTR(String label){
-   StationId id=StationId.parse(label);
-   return id!=null&&id.key.equals("beinsports1")&&id.region.equals("tr");
+   return StationId.trOne(label,false);
  }
  static List<Source> sources(JSONObject rules,List<String[]> local){
   Map<String,Source> groups=new LinkedHashMap<>();
@@ -71,7 +70,7 @@ final class Catalog {
   if(items!=null)for(int i=0;i<items.length();i++){
    JSONObject r=items.optJSONObject(i);
    if(r==null||!r.optBoolean("fixedTV")||!r.optString("region","tr").equals("tr")||
-      !r.optString("name").equalsIgnoreCase("beIN Sports 1")||r.optInt("height")<1080)continue;
+      !StationId.trOne(r.optString("name"),true)||r.optInt("height")<1080)continue;
    String url=r.optString("url");
    if(!Feeds.validSport(url))continue;
    // For hosted playlists the catalog identifies the video origin, not the file host.
@@ -87,9 +86,8 @@ final class Catalog {
  static void add(Map<String,Source> groups,Set<String> paths,String key,String url,int height,boolean event,String format){
   if(key.isEmpty()||!paths.add(url.split("[?#]",2)[0]))return;
   key+=":"+height+(event?":event":":channel");
-  if(!groups.containsKey(key)&&groups.size()>=64)return;
   Source src=groups.computeIfAbsent(key,k->new Source(k,event,format,height));
-  if(src.urls.size()<5)src.urls.add(url);
+  src.urls.add(url);
  }
  static String domain(String url){
   String host=URI.create(url).getHost();

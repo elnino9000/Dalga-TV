@@ -36,6 +36,28 @@ final class StationId {
   }
   return new StationId("beinsports"+m.group(2),region);
  }
+ // Allow one spelling error only in the brand or sport, never in the edition or number.
+ static boolean near(String a,String b){
+  if(Math.abs(a.length()-b.length())>1)return false;
+  if(a.length()<b.length())return near(b,a);
+  int i=0;
+  while(i<b.length()&&a.charAt(i)==b.charAt(i))i++;
+  if(i==b.length())return true;
+  if(a.length()>b.length())return a.substring(i+1).equals(b.substring(i));
+  return a.substring(i+1).equals(b.substring(i+1))||
+   i+1<a.length()&&a.charAt(i)==b.charAt(i+1)&&a.charAt(i+1)==b.charAt(i)&&a.substring(i+2).equals(b.substring(i+2));
+ }
+ private static final String TR="(?:turkiye|turkey|turkce|turk|tur|tr)";
+ private static final Pattern TR_ONE=Pattern.compile("^("+TR+")?([a-z]{3,12})0?1("+TR+")?$");
+ static boolean trOne(String title,boolean turkey){
+  String n=Feeds.norm(java.text.Normalizer.normalize(title,java.text.Normalizer.Form.NFKC))
+    .replaceAll("ultrahd|fullhd|uhd|fhd|hd|sd|4k|(?:720|1080|1440|2160)[pi](?:25|30|50|60)?|(?:25|30|50|60)fps","")
+    .replaceFirst("(?:macyayini|724)$","");
+  Matcher m=TR_ONE.matcher(n);
+  if(!m.matches()||!(turkey||title.contains("🇹🇷")||m.group(1)!=null||m.group(3)!=null))return false;
+  String core=m.group(2);
+  return core.equals("bein")||near(core,"beinsport")||near(core,"beinsports")||core.equals("beinspor");
+ }
  static boolean compatible(String a,String b){
   StationId x=parse(a),y=parse(b);
   if(x==null||y==null)return x==null&&y==null;

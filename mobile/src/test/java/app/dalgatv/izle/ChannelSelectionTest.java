@@ -25,6 +25,29 @@ public class ChannelSelectionTest {
    assertEquals("color at "+i,marked,number.getCurrentTextColor()==a.mint);
   }
  }
+ @Test public void phoneQuality()throws Exception{quality();}
+ @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi")
+ public void tvQuality()throws Exception{quality();}
+ void quality()throws Exception{
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.tab(false);a.quiet();a.all.clear();a.personal.clear();
+   a.all.add(new String[]{"Other","General","https://test.example/main.m3u8","0"});
+   a.tvRules=new org.json.JSONObject();a.reports=new org.json.JSONObject();
+   a.health=new BeinHealth("{}");
+   for(int i=0;i<4;i++){
+    String u="https://source"+i+".example/live.m3u8";
+    a.personal.add(new String[]{"TR | beİN Sporst 01 HD",u});
+    if(i==0)continue;
+    a.health.observe(u,true,90-i,System.currentTimeMillis());
+    a.health.measured(u,i==3?2160:1080,i==2?50:25,6000000);
+   }
+   a.rebuildFixed();a.refreshList();
+   assertEquals(4,a.shown.size());
+   assertTrue(a.shown.get(0)[5].contains("2160p"));
+   assertTrue(a.shown.get(1)[5].contains("50 FPS"));
+   assertEquals("Other",a.shown.get(3)[0]);
+  }
+ }
  @Test public void pinnedToAtvAndBack(){
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
    Main a=activity.setup().get();a.tab(false);a.quiet();a.all.clear();a.fixedGroups.clear();

@@ -26,6 +26,7 @@ final class BeinHealth {
    row.put("checked",now).put("miss",ok?0:Math.min(3,misses+1));
    row.put("good",ok?now:prev==null?0:prev.optLong("good"));
    row.put("score",ok?Math.max(1,Math.min(100,points)):Math.max(0,(prev==null?0:prev.optInt("score"))-30));
+   if(prev!=null)for(String field:Arrays.asList("height","fps","rate"))row.put(field,prev.optInt(field));
    history.put(url,row);
   }catch(JSONException impossible){throw new IllegalArgumentException(impossible);}
  }
@@ -58,7 +59,7 @@ final class BeinHealth {
   if(base!=null)for(int i=0;i<base.length();i++){
    JSONObject item=base.optJSONObject(i);
    if(item!=null&&item.optBoolean("fixedTV")&&"tr".equals(item.optString("region","tr"))&&
-      "beIN Sports 1".equalsIgnoreCase(item.optString("name"))){
+      StationId.trOne(item.optString("name"),true)){
     item=new JSONObject(item.toString());
     fixed.put(item.optString("url"),item);
     entries.put(item);
@@ -89,20 +90,40 @@ final class BeinHealth {
   }
   return new JSONObject().put("sports",entries);
  }
+ void measured(String url,int height,int fps,int rate){
+  JSONObject row=history.optJSONObject(url);
+  if(row==null||height<1080)return;
+  try{row.put("height",height).put("fps",Math.max(0,fps)).put("rate",Math.max(0,rate));}
+  catch(JSONException invalid){throw new IllegalArgumentException(invalid);}
+ }
+ int metric(String url,String field){
+  JSONObject row=history.optJSONObject(url);
+  return row==null?0:row.optInt(field);
+ }
+ int qualityOrder(String x,String y){
+  int order=Integer.compare(metric(y,"fps"),metric(x,"fps"));
+  if(order==0)order=Integer.compare(metric(y,"rate"),metric(x,"rate"));
+  if(order==0)order=Integer.compare(score(y),score(x));
+  return order;
+ }
  List<Catalog.Source> menu(List<Catalog.Source> candidates,long now){
-  List<Catalog.Source> rows=new ArrayList<>();
-  for(Catalog.Source src:candidates){
-   Catalog.Source copy=new Catalog.Source(src.key,src.event,src.format,src.height);
-   for(String url:src.urls)if(visible(url,now))copy.urls.add(url);
-   if(copy.urls.isEmpty())continue;
-   copy.urls.sort((x,y)->Integer.compare(score(y),score(x)));
-   rows.add(copy);
+  Map<String,Catalog.Source> groups=new LinkedHashMap<>();
+  for(Catalog.Source src:candidates)for(String url:src.urls){
+   if(!visible(url,now))continue;
+   int actual=metric(url,"height");
+   int h=actual>=1080?actual:src.height;
+   if(h<1080)continue;
+   String key=src.key.replaceFirst(":[0-9]+:(channel|event)$",":"+h+":$1");
+   Catalog.Source group=groups.computeIfAbsent(key,k->new Catalog.Source(k,src.event,src.format,h));
+   group.urls.add(url);
   }
+  List<Catalog.Source> rows=new ArrayList<>(groups.values());
+  for(Catalog.Source row:rows)row.urls.sort(this::qualityOrder);
   rows.sort((a,b)->{
-   if(a.event!=b.event)return a.event?1:-1;
    if(a.height!=b.height)return Integer.compare(b.height,a.height);
-   return Integer.compare(score(b.urls.get(0)),score(a.urls.get(0)));
+   int rank=qualityOrder(a.urls.get(0),b.urls.get(0));
+   return rank!=0?rank:Boolean.compare(a.event,b.event);
   });
-  return new ArrayList<>(rows.subList(0,Math.min(rows.size(),15)));
+  return rows;
  }
 }

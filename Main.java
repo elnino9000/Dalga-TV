@@ -347,15 +347,16 @@ public class Main extends LydiaScreen {
    timer.post(()->{
     fetchingTR=false;
     if(isDestroyed())return;
+    boolean complete=fresh!=null&&fresh.optJSONArray("sports")!=null&&measured!=null&&measured.optJSONArray("sources")!=null;
     if(fresh!=null&&fresh.optJSONArray("sports")!=null){
-     tvRules=fresh;lastTR=SystemClock.elapsedRealtime();
+     tvRules=fresh;if(complete)lastTR=SystemClock.elapsedRealtime();
      prefs.edit().putString("tvRules",fresh.toString()).apply();
     }
     if(measured!=null&&measured.optJSONArray("sources")!=null){
      reports=measured;prefs.edit().putString("tr1Report",reports.toString()).apply();
     }
     if(stopped){rebuildFixed();refresh();}
-    if(fresh==null&&foreground){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,60000);}
+    if(!complete&&foreground){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,60000);}
    });
   });
  }
@@ -369,9 +370,13 @@ public class Main extends LydiaScreen {
   }catch(JSONException ignored){}
  }
  void rememberTR(String url,boolean success,int score,boolean low){
+  rememberTR(url,success,score,low,0,null);
+ }
+ void rememberTR(String url,boolean success,int score,boolean low,int height,androidx.media3.common.Format format){
   if(health==null||disconnected()||!success&&!low&&!verifiedNetwork())return;
   long now=System.currentTimeMillis();
   if(low)health.low(url,now);else health.observe(url,success,score,now);
+  if(success&&height>=1080)health.measured(url,height,format==null?0:Math.round(format.frameRate),format==null?0:format.bitrate);
   prefs.edit().putString("tr1History",health.history.toString()).apply();
  }
  final Runnable trNext=this::auditNext;
@@ -388,14 +393,14 @@ public class Main extends LydiaScreen {
   if(trProbe!=null||sports||!foreground||!stopped||isDestroyed()||health==null)return;
   if(disconnected()){queueTR(10000);return;}
   long now=System.currentTimeMillis();
-  String best=null;int rank=-1,minimum=1080;
+  String best=null;int rank=-1;
   for(Catalog.Source source:candidatesTR)for(String url:source.urls){
    if(!health.due(url,now))continue;
-   int score=health.score(url);
-   if(score>rank){best=url;rank=score;minimum=source.height;}
+   int score=Math.max(source.height,health.metric(url,"height"))*101+health.score(url);
+   if(score>rank){best=url;rank=score;}
   }
   if(best==null){queueTR(15000);return;}
-  trProbe=new TRProbe(this,best,minimum);
+  trProbe=new TRProbe(this,best,1080);
   trProbe.open();
  }
  void rebuildFixed(){
@@ -408,7 +413,8 @@ public class Main extends LydiaScreen {
   updatePool();
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
-   all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",src.quality()+" · "+src.format,src.key});
+   int fps=health.metric(src.urls.get(0),"fps");
+   all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",src.quality()+(fps>0?" · "+fps+" FPS":"")+" · "+src.format,src.key});
   }
  }
  int minHeight(){
@@ -692,7 +698,7 @@ public class Main extends LydiaScreen {
      timer.postDelayed(()->{
       if(owner==playId&&!stopped&&engine.isPlaying()&&BeinHealth.acceptable(vw,vh,minHeight(),
         engine.getAudioFormat()!=null,engine.isCurrentMediaItemLive()&&engine.isCurrentMediaItemDynamic(),true))
-       rememberTR(playing,true,98,false);
+       rememberTR(playing,true,98,false,vh,engine.getVideoFormat());
      },15000);
     }
     playbackFrame();again.setVisibility(8);reveal();

@@ -4,6 +4,24 @@ from tools import bein
 
 
 class TestBein(unittest.TestCase):
+    def test_name_variants(self):
+        for name in ["TR B.e.İ.N Sporst 01 UHD","BİEN Sports 1 Türkiye","TR bein spor 1 50 fps","beIN Sport 1 TR (7/24)","TR bein sprts 1","🇹🇷 BeIN 1"]:
+            self.assertTrue(bein.tr_one(name),name)
+        for name in ["TR bein 11","TR bein sports 2","beIN 1 France","beIN Sports 1 MAX TR","beIN Sports 1","TR beIN 1 FR"]:
+            self.assertFalse(bein.tr_one(name),name)
+
+    def test_highest_variant(self):
+        base='https://tv.example/'
+        layers=[(1080,60,8000000),(2160,25,7000000),(2160,50,5000000),(2160,50,6000000)]
+        master='#EXTM3U\n'+''.join(f'#EXT-X-STREAM-INF:RESOLUTION=3840x{h},FRAME-RATE={fps},BANDWIDTH={rate}\n{i}.m3u8\n' for i,(h,fps,rate) in enumerate(layers))
+        def read(url,limit):
+            if url.endswith('master.m3u8'):
+                return url,master.encode()
+            self.assertEqual(url,base+'3.m3u8')
+            return url,b'#EXTM3U\n#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts'
+        with patch.object(bein,'read',side_effect=read):
+            self.assertEqual(bein.playlist(base+'master.m3u8')[0][0],base+'a.ts')
+
     def test_region(self):
         text = '\n'.join('#EXTINF:-1 '+meta+'\nhttps://tv.example/'+str(i)+'.m3u8' for i,meta in enumerate([
             'tvg-id="beINSPORTS1.tr",beIN Sports 1 HD',
