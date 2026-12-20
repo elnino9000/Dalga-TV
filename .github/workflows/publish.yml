@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.7
+on:
+  push:
+    branches: ['distribution/v7.7']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "cc8df8aae323d2228f7dc02913f5262c236e004305516f17474e61d9f82f147a  Lydia-Live-7.7.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.7.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.7 Lydia-Live-7.7.apk SHA256SUMS --target aff9af9d03cb0a57495756ad5d2fe40e1f2f3754 --title 'Lydia Live 7.7' --notes 'Android telefon ve Google TV için Lydia-Live-7.7.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maçlarda daha fazla kalite seçeneği video örneğiyle ölçülür. Otomatik kalite yükseltmesi her adresi ayrı değerlendirir. Gerçek çözünürlük kaynağa, bağlantıya ve cihaza bağlıdır.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50649245048) mevcut uygulama anahtarıyla yerelde imzalandı.'
