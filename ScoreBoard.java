@@ -203,6 +203,17 @@ final class ScoreBoard {
         &&!old.homeCode.isEmpty()&&!old.awayCode.isEmpty()&&!old.homeCode.equals(old.awayCode)
         &&old.homeCode.equals(Feeds.norm(a))&&old.awayCode.equals(Feeds.norm(b))
         &&!Feeds.norm(m.league).isEmpty()&&Feeds.norm(old.league).equals(Feeds.norm(m.league));
+     // A compressed pair is usable only at the same kick-off in the same
+     // competition. Collisions tie below exact matches, never teach aliases.
+     MatchNames.Side qh=flip?m.names().away:m.names().home,qa=flip?m.names().home:m.names().away;
+     if(guide&&timed&&sameRegion&&old.start==m.start&&old.league!=null&&m.league!=null
+        &&!Feeds.norm(old.league).isEmpty()&&Feeds.norm(old.league).equals(Feeds.norm(m.league))
+        &&old.names().home.contextual(qh)&&old.names().away.contextual(qa)
+        &&(!old.names().home.full.equals(qh.full)||!old.names().away.full.equals(qa.full))){
+      int compactRank=145;
+      if(compactRank>best){found=old;reverse=flip;best=compactRank;}
+      else if(compactRank==best&&found!=old)found=null;
+     }
      if(coded){
       int codeRank=205;
       if(codeRank>best){found=old;reverse=flip;best=codeRank;}
@@ -234,7 +245,7 @@ final class ScoreBoard {
      if(identified)rank+=300;
      if(!flip&&identified)rank++;
      if(rank>best){best=rank;found=old;reverse=flip;}
-     else if(rank==best)found=null;
+     else if(rank==best&&(old!=found||flip!=reverse))found=null;
     }
    }
    return found;

@@ -34,7 +34,7 @@ public class Quality {
    try{height=Math.max(height,reader.height(variant));}
    catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
    catch(Exception unavailable){continue;}
-   if(height>=2160)break;
+   if(height>=4320)break;
   }
   return height;
  }
@@ -206,6 +206,14 @@ public class Quality {
    Future<Integer> f=entry.getValue();
    if(!f.isDone()||f.isCancelled())losses.merge("timeout",1,Integer::sum);
    else if(f.get()==0)losses.merge(stage.getOrDefault(entry.getKey(),"other"),1,Integer::sum);
+  }
+  for(String url:queue){
+   Future<Integer> job=jobs.get(url);
+   String status=job==null?"budget":!job.isDone()||job.isCancelled()?"timeout":
+     job.get()>0?job.get()+"p":stage.getOrDefault(url,"unverified");
+   String key=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+     .digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8))).substring(0,12);
+   System.out.println("Player source "+key+" "+status);
   }
   System.out.println("Unmeasured players by stage "+losses);
   int measured=0,hd=0;

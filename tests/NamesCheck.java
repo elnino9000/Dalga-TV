@@ -44,6 +44,16 @@ final class NamesCheck {
   messy.country="";messy.start=0;messy.league="";
   expect(errors.guide(messy)==typos,"double adjacent swaps without shared start");
   expect(variantsIndex.guide(game("Northern Harbour U21","Emerald Fields"))==null,"mixed squad");
+  ScoreBoard.Index years=new ScoreBoard.Index();
+  Feeds.Match dated=game("Northern 1923","Emerald B");
+  years.register(dated);
+  Feeds.Match compressed=game("Nor192","EmeB");
+  expect(years.guide(compressed)==dated,"both contextual signatures");
+  compressed.start+=60000;expect(years.guide(compressed)==null,"clock mismatch");
+  compressed.start=dated.start;
+  years.register(game("Northern 1924","Emerald B"));
+  expect(years.guide(compressed)==null,"shared decade ambiguous");
+  expect(years.guide(game("Northern 1925","Emerald B"))==null,"full year conflict");
   String[] left={"SIM","Ş.V.","SIV","S. Vadisi","Simsek V.","Şimsek-Vadisi","Simsek","Şımşek Vadisi","Simesk Vadisi","Şimşek Vadsi","Vadisi"};
   String[] right={"Aurora Heights","Aurora H.","Aur. Heights","AH","AUH","AHE","AUR","Aurora","Aurroa Heights"};
   ScoreBoard.Index index=new ScoreBoard.Index();index.register(m);

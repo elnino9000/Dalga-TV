@@ -1,6 +1,7 @@
 """Publish playable station matches only after checking a live media segment."""
 import concurrent.futures as futures
 import json
+import hashlib
 import re
 from pathlib import Path
 if __package__:
@@ -60,10 +61,14 @@ def verify(rows, hints=None):
     with futures.ThreadPoolExecutor(10) as pool:
         good = {url: result for url, result in zip(urls, pool.map(isolated, urls)) if result is not None}
         # Retry failed HD candidates once, only after each distinct URL had a turn.
-        retry = [u for u in urls if u not in good and hints.get(u,0)>=1080][:20]
+        retry = [u for u in urls if u not in good and (hints.get(u,0)>=1080 or u in hd)][:20]
         for url,result in zip(retry,pool.map(isolated,retry)):
             if result is not None:good[url]=result
-    print('HD links matched:', len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))
+    for u,ids in owners.items():
+        outcome = ('ambiguous' if len(ids)>1 else 'unverified' if u not in good else
+                   str(good[u].get('height',0))+'p')
+        print('HLS source', hashlib.sha256(u.encode()).hexdigest()[:12], outcome, 'retry' if u in retry else '')
+    print("HD links matched:", len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))
     for row in rows:
         candidates = row.pop('candidates', {})
         row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}

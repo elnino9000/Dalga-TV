@@ -61,7 +61,7 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
                 if h[0]>=720:
                     if not match:return h
                     best=max(best,h)
-                    if best[0]>=2160:break
+                    if best[0]>=4320:break
             return best
         if '#EXTINF:' not in body or '#EXT-X-MEDIA-SEQUENCE:' not in body:return (0,0)
         chunks=[urljoin(base,l.strip()) for l in body.splitlines() if l.strip() and not l.startswith('#')]

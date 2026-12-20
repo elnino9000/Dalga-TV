@@ -8,6 +8,7 @@ final class LiveGate {
  // promote an untested player page or a station name to a playback option.
  static final class Shared {
   final long stamp;
+  final Map<String,String> audit=new LinkedHashMap<>();
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
   final Map<String,String> picture=new HashMap<>();
   int evidence(String route,String media){
@@ -49,7 +50,10 @@ final class LiveGate {
    Set<String> ambiguous=new HashSet<>();
    for(Feeds.Match guide:guides){
     if(!"Futbol".equals(guide.sport))continue;
+    Set<String> observed=new HashSet<>(guide.web.values());
+    observed.addAll(guide.checked.values());
     Feeds.Match fixture=index.guide(guide);
+    for(String url:observed)result.audit.putIfAbsent(url,fixture==null?"unmatched":!eligible(fixture,now)?"inactive":"matched_unmeasured");
     if(fixture==null||!eligible(fixture,now))continue;
     Map<String,String> links=result.rows.computeIfAbsent(fixture,k->new LinkedHashMap<>());
     Map<String,Integer> verified=new LinkedHashMap<>();
@@ -74,6 +78,7 @@ final class LiveGate {
       if(prev>h||prev==h&&Scout.fps(prior)>=fps)continue;
       links.remove(prior);
      }
+     result.audit.put(url,h<=0?"unmeasured":fullHd(h)?"catalog_"+h+"p":"below_floor");
      String label="▶ "+(h>0?h+"p · ":"")+(fps>0?fps+"fps · ":"")+"Katalog · ";
      int number=links.size()+1;
      while(links.containsKey(label+number))number++;
@@ -81,6 +86,7 @@ final class LiveGate {
     }
    }
    for(Map<String,String> row:result.rows.values())row.values().removeAll(ambiguous);
+   for(String url:ambiguous)result.audit.put(url,"ambiguous");
    return result;
   }
   Map<String,String> options(Feeds.Match m,long now){

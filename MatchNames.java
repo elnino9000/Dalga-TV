@@ -138,6 +138,21 @@ final class MatchNames {
     }
    }
   }
+  // Compact broadcaster labels sometimes concatenate the first three
+  // characters of each word, including a squad marker or a shortened year.
+  // Only the fixture index can use these with full contextual safeguards.
+  boolean contextual(Side query){
+   if(full.equals(query.full)&&category.equals(query.category))return true;
+   if(words.length<2||words.length>6)return false;
+   StringBuilder joined=new StringBuilder(),reordered=new StringBuilder();
+   for(String word:words){
+    joined.append(word,0,Math.min(word.length(),3));
+    if(reordered.length()>0)reordered.insert(0,' ');
+    reordered.insert(0,word);
+   }
+   return joined.length()>=4&&joined.toString().equals(query.full)
+    ||reordered.toString().equals(String.join(" ",query.words));
+  }
   void index(Set<String> keys){
    keys.addAll(exact);keys.addAll(codes);keys.addAll(parts);
    if(phonetic.length()>=4)keys.add("~"+phonetic);

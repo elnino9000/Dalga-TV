@@ -635,7 +635,7 @@ class Feeds {
     if(sample==null)continue;
     int h=measure.applyAsInt(sample.data);
     if(best==null||h>height){sample.fromMaster=true;best=sample;height=h;}
-    if(height>=2160)break;
+    if(height>=4320)break;
    }catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
     catch(Exception unavailable){/* Keep any earlier successful sample. */}
   }

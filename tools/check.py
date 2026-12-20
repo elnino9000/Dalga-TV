@@ -17,7 +17,7 @@ class Redirect(HTTPRedirectHandler):
         return super().redirect_request(req,fp,code,msg,headers,safe(newurl))
 
 def read(url,limit=512000):
-    req=Request(safe(url),headers={'User-Agent':'LydiaLive/8.2 (catalog)'})
+    req=Request(safe(url),headers={'User-Agent':'LydiaLive/8.3 (catalog)'})
     with build_opener(Redirect()).open(req,timeout=12) as r:
         return r.geturl(),r.read(limit)
 
