@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 6.9
+on:
+  push:
+    branches: ['distribution/v6.9']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "f6bd1161e2c085c09a020939e86f7102c6167a11c0032dadc9309d30be810980  Lydia-Live-6.9.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-6.9.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v6.9 Lydia-Live-6.9.apk SHA256SUMS --target b6222bdc86c1f405153014fd789293223d343393 --title 'Lydia Live 6.9' --notes 'Android telefon ve Google TV için Lydia-Live-6.9.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          TV’de Ana Ekran tuşu yayını ve sesi durdurur. Telefon ve TV’de yayın oynarken veya yüklenirken ekran açık kalır. Telefonda küçük pencere ve arka plan oynatma korunur.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50626285969) mevcut uygulama anahtarıyla yerelde imzalandı.'
