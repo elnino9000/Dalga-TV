@@ -74,6 +74,10 @@ public class World {
   Directory high=new Directory();
   String hdList=Files.readString(Files.exists(hdFile)?hdFile:Paths.get("tools/football_hd.m3u"));
   high.parse(hdList);
+  Directory regionalHd=new Directory();
+  Path regionFile=Paths.get("out/regional.m3u");
+  if(Files.exists(regionFile))regionalHd.parse(Files.readString(regionFile));
+  regionalHd.events.clear(); // require a guide ID or a named station with its country
   playlists.add(hdList);
   Directory directory=Directory.build(playlists);
   JSONArray catalog=new JSONArray(Files.readString(Paths.get("channels.json")));
@@ -164,6 +168,16 @@ public class World {
     if(!high.urls.contains(entry.url)||!Feeds.validSport(entry.url))continue;
     if(entry.iso.isEmpty())candidates.put(entry.url,"Sportschau");
     hd.put(entry.url);
+   }
+   Feeds.Match scoped=m.copy();
+   scoped.stations.keySet().removeIf(name->{
+    String[] parts=name.split(" · ",2);
+    return parts.length!=2||!Directory.countries.containsKey(Feeds.norm(parts[1]));
+   });
+   for(Directory.Entry e:regionalHd.find(scoped).values()){
+    if(!Feeds.validSport(e.url)||candidates.containsKey(e.url))continue;
+    candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
+    hd.put(e.url);
    }
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));

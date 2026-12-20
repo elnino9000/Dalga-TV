@@ -73,11 +73,43 @@ def sportschau(page, now):
             continue
 
 
+def regional(channels, records):
+    """Country-qualified channel aliases. Directory metadata never proves quality."""
+    active = {c['id']: c for c in channels if isinstance(c, dict) and
+              re.fullmatch(r'[A-Za-z0-9_.+-]{1,90}[.][a-z]{2}', c.get('id') or '') and
+              not (c.get('is_nsfw') or c.get('closed') or c.get('replaced_by')) and
+              set(c.get('categories') or []) & {'general', 'sports', 'public'}}
+    seen = set()
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        c = active.get(row.get('channel'))
+        u = row.get('url')
+        if not c or not stable(u) or row.get('referrer') or row.get('user_agent'):
+            continue
+        if re.search(r'/live/[^/]+/[^/]+/[0-9]+[.]m3u8|[.]local/|/token/', u, re.I):
+            continue
+        code = c['id'][-2:]
+        if code != c['country'].lower() or (code == 'tr' and 'bein' in c['id'].lower()):
+            continue
+        for label in [c.get('name'), *(c.get('alt_names') or [])[:8]]:
+            if not re.fullmatch(r"[\w .'’&+()-]{3,80}", label or '') or (label, code, u) in seen:
+                continue
+            seen.add((label, code, u))
+            yield f'#EXTINF:-1 tvg-id="{c["id"]}",{label}\n{u}\n'
+
+
 def build():
+    target = Path("out/regional.m3u")
+    target.write_text("#EXTM3U\n")
     playlist = BASE.read_text()
     try:
         records = json.loads(read(API, 10_000_000)[1])
         playlist += ''.join(replacements(playlist, records))
+        channels = json.loads(read(API.replace('streams.json', 'channels.json'), 18_000_000)[1])
+        extra = ''.join(regional(channels, records))
+        target.write_text('#EXTM3U\n' + extra)
+        print('Regional HLS targets:', len(set(extra.splitlines()[1::2])))
     except Exception as error:
         print('IPTV directory unavailable:', type(error).__name__)
     try:

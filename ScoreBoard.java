@@ -139,7 +139,19 @@ final class ScoreBoard {
    keys(names,m.home,m.left);keys(names,m.away,m.right);
    return names;
   }
+  final Map<String,Set<Feeds.Match>> starts=new HashMap<>();
+  static boolean side(String a,Set<String> aa,String b,Set<String> bb,String region){
+   if(Scout.equivalent(a,b,region))return true;
+   String x=Feeds.norm(a),y=Feeds.norm(b);
+   if(x.length()>=3&&bb.contains(x)||y.length()>=3&&aa.contains(y))return true;
+   for(String alias:aa)if(alias.length()>=5&&bb.contains(alias))return true;
+   return false;
+  }
+  void registerTime(Feeds.Match m){
+   if(m.start>0)starts.computeIfAbsent(Scout.countryKey(m.country)+"/"+(m.start/600000),k->new LinkedHashSet<>()).add(m);
+  }
   void register(Feeds.Match m){
+   registerTime(m);
    for(String key:names(m))clubs.computeIfAbsent(key,k->new LinkedHashSet<>()).add(m);
   }
   Feeds.Match guide(Feeds.Match m){
@@ -152,6 +164,8 @@ final class ScoreBoard {
    Feeds.Match found=null;reverse=false;int best=0;
    String region=Scout.countryKey(m.country);
    if(guide&&region.isEmpty())region=Scout.countryKey(Competitions.region(m));
+   if(guide&&m.start>0&&!region.isEmpty())for(long bucket=m.start/600000-1;bucket<=m.start/600000+1;bucket++)
+    possible.addAll(starts.getOrDefault(region+"/"+bucket,Collections.emptySet()));
    for(Feeds.Match old:possible){
     if(guide&&!m.eventId.isEmpty()&&!old.eventId.isEmpty()&&!m.eventId.equals(old.eventId))continue;
     boolean timed=m.start>0&&old.start>0;
@@ -164,14 +178,18 @@ final class ScoreBoard {
      if(flip&&!timed&&!sameRegion)continue;
      String a=flip?m.away:m.home,b=flip?m.home:m.away;
      if(!squad(old.home).equals(squad(a))||!squad(old.away).equals(squad(b)))continue;
-     boolean left=old.left.contains(Feeds.norm(a))||Scout.equivalent(old.home,a,region);
-     boolean right=old.right.contains(Feeds.norm(b))||Scout.equivalent(old.away,b,region);
+     boolean left=side(old.home,old.left,a,flip?m.right:m.left,region);
+     boolean right=side(old.away,old.right,b,flip?m.left:m.right,region);
      int rank=left&&right?4:0;
      if(rank==0&&(timed||sameRegion)&&(guide||Collections.disjoint(old.evidence,m.evidence))){
       if((left||shortForm(old.home,a))&&(right||shortForm(old.away,b)))rank=2;
       else if(left&&Scout.typo(old.away,b)||right&&Scout.typo(old.home,a))rank=2;
      }
+     if(rank==0&&guide&&timed&&sameRegion&&Math.abs(m.start-old.start)<=120000
+       &&Feeds.norm(a).length()>=7&&Feeds.norm(b).length()>=7
+       &&Scout.typo(old.home,a)&&Scout.typo(old.away,b))rank=1;
      if(rank==0)continue;
+     if(guide&&!m.eventId.isEmpty()&&m.eventId.equals(old.eventId))rank+=8;
      if(!flip)rank++;
      if(rank>best){best=rank;found=old;reverse=flip;}
      else if(rank==best)found=null;
@@ -193,6 +211,7 @@ final class ScoreBoard {
     if(found.time==null||found.time.isEmpty()||found.time.matches("1H|2H|LIVE"))found.time=m.time;
     if(!reverse&&found.score.replace(":","").trim().isEmpty())found.score=m.score;
    }
+   registerTime(found);
    for(String key:names)clubs.computeIfAbsent(key,k->new LinkedHashSet<>()).add(found);
   }
  }

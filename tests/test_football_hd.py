@@ -6,6 +6,31 @@ from tools import football_hd as hd, streams
 
 
 class FootballHD(unittest.TestCase):
+    def test_regional(self):
+        c = dict(id='Example.es', name='Example', country='ES', categories=['sports'],
+                 alt_names=['Ejemplo', 'Bad\n#EXTINF:1'])
+        r = dict(channel=c['id'], url='https://tv.example/master.m3u8')
+        rows = list(hd.regional([c], [r, r, dict(r, url=r['url']+'?token=a'),
+                    dict(r, url='https://tv.example/live/user/pass/9.m3u8'),
+                    dict(r, url='https://tv.example/2.m3u8', user_agent='special')]))
+        self.assertEqual(len(rows), 2)
+        self.assertIn('Ejemplo', rows[1])
+        for item in [dict(c, closed='2024'), dict(c, country='DE'), dict(c, is_nsfw=True)]:
+            self.assertFalse(list(hd.regional([item], [r])))
+
+    def test_unlabelled_hd_after_720(self):
+        from tools import tv
+        master = (b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\nlow.m3u8\n'
+                  b'#EXT-X-STREAM-INF:BANDWIDTH=8000000\nhigh.m3u8\n')
+        def read(url, *args):
+            if url.endswith('master.m3u8'):
+                return url, master
+            if url.endswith('.ts'):
+                return url, b'1080' if 'high' in url else b'720'
+            return url, b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\n'+url.encode()+b'.ts\n'
+        with patch.object(tv, 'read', read), patch.object(tv, 'frame', lambda data:(int(data),50)):
+            self.assertEqual(streams.profile('https://tv.example/master.m3u8'), (1080,50))
+
     def test_reviewed_sources(self):
         urls = hd.BASE.read_text().splitlines()[2::2]
         self.assertEqual(len(urls), len(set(urls)))

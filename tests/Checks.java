@@ -5,6 +5,16 @@ class Checks {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
   check(TeamIndex.current.names.isEmpty());
+  {
+   ScoreBoard.Index index=new ScoreBoard.Index();
+   Feeds.Match game=new Feeds.Match();game.country="Turkey";game.start=1800000000000L;
+   game.home="Northernvale";game.away="Southernport";index.register(game);
+   Feeds.Match guide=game.copy();guide.country="Türkiye";guide.home="Northermvale";guide.away="Southermport";
+   check(index.guide(guide)==game);
+   guide.start+=900000;check(index.guide(guide)==null);
+   guide.start=game.start;guide.away+=" U19";check(index.guide(guide)==null);
+   guide.away="Southermport";index.register(game.copy());check(index.guide(guide)==null);
+  }
   Directory footballHd=Directory.build(List.of(Files.readString(Paths.get("tools/football_hd.m3u"))));
   check(footballHd.urls.size()>=40 && footballHd.urls.stream().allMatch(Feeds::validSport));
   Feeds.Match regionalHd=new Feeds.Match();

@@ -21,7 +21,7 @@ def frame(data):
         return 0
     return max(((min(s.get('height',0),s.get('width',0)),fps(s)) for s in streams),default=(0,0))
 
-def profile(url,depth=0):
+def profile(url,depth=0,*,match=False):
     try:
         base,data=read(url)
         body=data.decode('utf-8-sig').strip()
@@ -33,11 +33,22 @@ def profile(url,depth=0):
                 size=re.search(r'RESOLUTION=\d+x(\d+)',meta)
                 h=int(size[1]) if size else 0
                 fps=re.search(r'FRAME-RATE=([0-9.]+)',meta)
-                if not h or h>=720:layers.append((h,float(fps[1]) if fps else 0,urljoin(base,path.strip())))
-            for _,_,child in sorted(layers,reverse=True)[:5]:
-                h=profile(child,depth+1)
-                if h[0]>=720:return h
-            return (0,0)
+                rate=re.search(r'\bBANDWIDTH=([0-9]+)', meta) if match else None
+                if not h or h>=720:
+                    layers.append((h,float(fps[1]) if fps else 0,int(rate[1]) if rate else 0,urljoin(base,path.strip())))
+            best=(0,0)
+            seen=set()
+            for declared,_,_,child in sorted(layers,reverse=True):
+                if child in seen:continue
+                if len(seen)>=5:break
+                if match and 0<declared<best[0]:continue
+                seen.add(child)
+                h=profile(child,depth+1,match=match)
+                if h[0]>=720:
+                    if not match:return h
+                    best=max(best,h)
+                    if best[0]>=2160:break
+            return best
         if '#EXTINF:' not in body or '#EXT-X-MEDIA-SEQUENCE:' not in body:return (0,0)
         chunks=[urljoin(base,l.strip()) for l in body.splitlines() if l.strip() and not l.startswith('#')]
         init=re.search(r'#EXT-X-MAP:.*?URI="([^"]+)"',body)

@@ -4,13 +4,17 @@ import json
 import re
 from pathlib import Path
 if __package__:
-    from .tv import profile
+    from .tv import profile as measure_video
     from .check import probe
     from .bein import inspect as inspect_http
 else:
-    from tv import profile
+    from tv import profile as measure_video
     from check import probe
     from bein import inspect as inspect_http
+
+
+def profile(url):
+    return measure_video(url, match=True)
 
 
 def verify(rows):
