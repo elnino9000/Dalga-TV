@@ -28,12 +28,15 @@ REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'CY1':'Cyprus', 'CZ1':'Czechia', 'DO1':'Dominican Republic', 'FI1':'Finland',
            'HR1':'Croatia', 'HU1':'Hungary', 'LT1':'Lithuania', 'LU1':'Luxembourg',
            'LV1':'Latvia', 'MT1':'Malta', 'RO2':'Romania', 'RS1':'Serbia',
-           'SK1':'Slovakia', 'UA1':'Ukraine'}
-FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra)\s+', re.I)
+           'CA1':'Canada', 'EG1':'Egypt', 'SA1':'Saudi Arabia', 'ZA1':'South Africa',
+           'NG1':'Nigeria', 'NZ1':'New Zealand', 'PA1':'Panama', 'SV1':'El Salvador',
+           'KE1':'Kenya', 'JP1':'Japan', 'JP2':'Japan', 'KR1':'South Korea',
+           'SPORTKLUB1':'Serbia', 'SK1':'Slovakia', 'UA1':'Ukraine'}
+FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra|contre|gegen|versus|frente a|karşı|مقابل|ضد|против)\s+', re.I)
 REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|repriza|repríza|ismétlés|повтор|VT|a venir|reprise|repetición)\b', re.I)
 
 
-def parse(data, region, now, with_id=False):
+def parse(data, region, now, with_id=False, lookahead=0):
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
         xml = stream.read(80_000_001)
     if len(xml)>80_000_000 or b'<!ENTITY' in xml:
@@ -65,14 +68,14 @@ def parse(data, region, now, with_id=False):
                 a,b = [int(datetime.strptime(x,'%Y%m%d%H%M%S %z').timestamp()) for x in (start,stop)]
             except ValueError:
                 continue
-            if a <= now < b and 1800 <= b-a <= 18000:
+            if a <= now + lookahead and now < b and 1800 <= b-a <= 18000:
                 yield [a*1000,b*1000,name,region,title] + ([channel] if with_id else [])
 
 
 def feed(key):
     try:
         _, body = read('https://epgshare01.online/epgshare01/epg_ripper_'+key+'.xml.gz',10_000_000)
-        return list(parse(body,REGIONS[key],time.time(),with_id=True))
+        return list(parse(body,REGIONS[key],time.time(),with_id=True,lookahead=1800))
     except Exception as err:
         print(key,type(err).__name__)
         return []

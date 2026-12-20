@@ -644,7 +644,11 @@ class Feeds {
  private static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
   URL root=new URL(media);
   if(root.getUserInfo()!=null||!normalPort(root)||
-     !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
+     (master&&!root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8")))return null;
+  return manifestSample(root,master,measure,2);
+ }
+ private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects)throws Exception{
+  String media=root.toString();
   HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
   manifest.setInstanceFollowRedirects(false);manifest.setUseCaches(false);
@@ -653,6 +657,14 @@ class Feeds {
   try{
    int status=manifest.getResponseCode();
    if(status==401||status==403||status==410)throw new Denied();
+   if(redirects>0&&(status==301||status==302||status==303||status==307||status==308)){
+    String path=manifest.getHeaderField("Location");
+    if(path==null||path.trim().isEmpty())return null;
+    URL target=new URL(root,path);
+    if(!sameOrigin(root,target)||target.toString().equals(media))return null;
+    manifest.disconnect();
+    return manifestSample(target,master,measure,redirects-1);
+   }
    if(status!=200)return null;
    try(InputStream input=manifest.getInputStream()){
     byte[] bytes=new byte[131072];int used=0;
@@ -663,6 +675,7 @@ class Feeds {
     body=new String(bytes,0,used,"UTF-8");
    }
   }finally{manifest.disconnect();}
+  body=body.replaceFirst("^\uFEFF","").trim();
   if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(body.contains("#EXT-X-STREAM-INF")){
    if(!master)return null;

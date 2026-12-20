@@ -78,7 +78,7 @@ def regional(channels, records, feeds=()):
     active = {c['id']: c for c in channels if isinstance(c, dict) and
               re.fullmatch(r'[A-Za-z0-9_.+-]{1,90}[.][a-z]{2}', c.get('id') or '') and
               not (c.get('is_nsfw') or c.get('closed') or c.get('replaced_by')) and
-              set(c.get('categories') or []) & {'general', 'sports', 'public'}}
+              set(c.get('categories') or []) & {'general', 'sports', 'public', 'entertainment', 'outdoor', 'regional'}}
     seen = set()
     # Only exact channel + feed IDs can carry a regional format hint.
     formats = {(f.get('channel'),f.get('id')):f.get('format') for f in feeds
@@ -97,6 +97,8 @@ def regional(channels, records, feeds=()):
             continue
         heights = [int(v[:-1]) for v in (row.get("quality"),formats.get((c['id'],row.get('feed'))))
                    if isinstance(v,str) and re.fullmatch(r'(1080|1440|2160|4320)[pi]',v)]
+        if not heights and not set(c.get('categories') or []) & {'general','sports','public'}:
+            continue
         hint = f' scan-height="{max(heights)}"' if heights else ''
         for label in [c.get('name'), *(c.get('alt_names') or [])[:8]]:
             if not re.fullmatch(r"[\w .'’&+()-]{3,80}", label or '') or (label, code, u) in seen:

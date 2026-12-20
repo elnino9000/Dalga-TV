@@ -13,6 +13,9 @@ class AirTest(unittest.TestCase):
         self.assertEqual(rows(xml),[[1797613200000,1797620400000,'TRT Spor','Turkey','Bursaspor - Ümraniyespor']])
         self.assertFalse(rows(xml,1797620400))
         self.assertFalse(rows(xml,1797613199))
+        early=gzip.compress(xml.replace(' - ',' contre ').encode())
+        self.assertTrue(list(air.parse(early,'Turkey',1797611400,lookahead=1800)))
+        self.assertFalse(list(air.parse(early,'Turkey',1797611399,lookahead=1800)))
         self.assertFalse(rows(xml.replace('</title>', ' (Tekrar)</title>')))
         self.assertFalse(rows(xml.replace('</title>', ' Highlights</title>')))
 

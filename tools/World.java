@@ -60,7 +60,15 @@ public class World {
   matches.removeIf(m->!m.live(stamp));
   matches.sort(Comparator.comparingInt(Competitions::priority));
   Path air=Paths.get("out/air.json");
-  if(Files.exists(air))System.out.println("XMLTV channel matches "+Scout.air(matches,new JSONArray(Files.readString(air)),stamp));
+  JSONArray slots=Files.exists(air)?new JSONArray(Files.readString(air)):new JSONArray();
+  System.out.println("XMLTV channel matches "+Scout.air(matches,slots,stamp));
+  JSONArray window=new JSONArray();
+  for(int i=0;i<slots.length()&&window.length()<800;i++){
+   JSONArray slot=slots.getJSONArray(i);
+   long start=slot.getLong(0);
+   if(start>=stamp-2700000L&&start<=stamp+1800000L&&slot.getLong(1)>stamp&&slot.getString(4).length()<=180)
+    window.put(slot);
+  }
   // Localized indexes sometimes publish different links for the same event.
   // Never create a new fixture from an alternate player page.
   List<Feeds.Match> regional=new ArrayList<>();
@@ -218,7 +226,7 @@ public class World {
    leagues.addAll(discovered.stream().limit(3000-leagues.size()).collect(java.util.stream.Collectors.toList()));
    Files.write(Paths.get("assets/leagues.txt"),leagues);
   }
-  Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("matches",output).toString().getBytes("UTF-8"));
+  Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("air",window).put("matches",output).toString().getBytes("UTF-8"));
  }
  public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}
 }

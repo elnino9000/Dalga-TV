@@ -86,7 +86,7 @@ public class Main extends LydiaScreen {
    String[] goals=game.score.trim().split("\\s*[:–-]\\s*",2);
    homeGoals.setText(goals.length==2?goals[0]:game.score);
    awayGoals.setText(goals.length==2?goals[1]:"");
-   Map<String,String> links=watchOptions(game);
+   Map<String,String> links=menuOptions(game,watchOptions(game));
    boolean found=!links.isEmpty();
    status.setTextColor(found?paper:gray);
    status.setClickable(found&&!tv);
@@ -2227,6 +2227,8 @@ public class Main extends LydiaScreen {
      if(!browsing)considerUpgrade();
     }
    });
+   // A listing cannot create a score row or bypass the local video probe.
+   if(snapshot!=null&&snapshot.air!=null)try{Scout.air(copy,snapshot.air,now);}catch(Exception ignored){}
    for(Feeds.Match g:guides){
     if(ticket!=seq||version!=joinVersion)return;
     Feeds.correct(g,rules);
@@ -2240,6 +2242,16 @@ public class Main extends LydiaScreen {
    }
    timer.post(()->{
     if(ticket!=seq||version!=joinVersion||isDestroyed())return;
+    if(snapshot!=null&&snapshot.air!=null)for(int i=0;i<copy.size();i++){
+     Feeds.Match target=targets.get(i);
+     boolean changed=false;
+     for(Map.Entry<String,Long> slot:copy.get(i).airIds.entrySet()){
+      if(slot.getValue()>System.currentTimeMillis()&&slot.getValue()>target.airIds.getOrDefault(slot.getKey(),0L)){
+       target.airIds.put(slot.getKey(),slot.getValue());changed=true;
+      }
+     }
+     if(changed)invalidateMatch(target);
+    }
     for(Map.Entry<Feeds.Match,Feeds.Match> hit:hits.entrySet()){
      Feeds.Match guide=hit.getKey(),game=hit.getValue(),original=originals.get(guide);
      if(!game.eventId.isEmpty()&&!guide.eventId.isEmpty()&&!game.eventId.equals(guide.eventId))continue;
@@ -2358,10 +2370,20 @@ public class Main extends LydiaScreen {
    debounce();
   }
  }
+ LinkedHashMap<String,String> menuOptions(Feeds.Match game,LinkedHashMap<String,String> options){
+  if(shared.samples.isEmpty()||System.currentTimeMillis()-shared.stamp>=1500000L)return options;
+  Set<String> seen=new HashSet<>();
+  LinkedHashMap<String,String> menu=new LinkedHashMap<>();
+  for(Map.Entry<String,String> e:options.entrySet()){
+   String sample=shared.samples.get(playbackLink(game,e.getValue()));
+   if(sample==null||seen.add(Scout.height(e.getKey())+"-"+sample))menu.put(e.getKey(),e.getValue());
+  }
+  return menu;
+ }
  void sources(Feeds.Match game){
   LinkedHashMap<String,String> options=watchOptions(game);
   if(options.isEmpty())return;
-  String[] names=options.keySet().toArray(new String[0]);
+  String[] names=menuOptions(game,options).keySet().toArray(new String[0]);
   String[] display=names.clone();
   if(System.currentTimeMillis()-shared.stamp<1500000L)for(int i=0;i<names.length;i++){
    String media=options.get(names[i]);

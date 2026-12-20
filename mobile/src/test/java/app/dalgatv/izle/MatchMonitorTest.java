@@ -21,7 +21,12 @@ public class MatchMonitorTest {
    a.monitor.observe(u,-24);
    assertEquals(v,a.watchOptions(m).values().iterator().next());
    MatchMonitor other=new MatchMonitor();other.load(a.getSharedPreferences("matchHealth",0));
-   assertTrue(other.score(u)<0);
+   assertTrue(other.score(u)<other.score(v));
+   assertTrue(other.score(v)<0);
+   assertEquals(0,other.score("https://other.example/path"));
+   a.shared.samples.put(u,"same");a.shared.samples.put(v,"same");
+   assertEquals(1,a.menuOptions(m,a.watchOptions(m)).size());
+   assertEquals(2,a.watchOptions(m).size());
    assertFalse(a.getSharedPreferences("matchHealth",0).getAll().toString().contains("video.example"));
    row.put("▶ 4320p","https://video.example/8k.m3u8");
    assertEquals("▶ 4320p",a.betterSource(m,2160)[0]);

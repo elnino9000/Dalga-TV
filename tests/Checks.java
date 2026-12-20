@@ -747,6 +747,8 @@ class Checks {
   long clock=System.currentTimeMillis();broadcast.start=clock-2400000;
   org.json.JSONArray programme=new org.json.JSONArray().put(new org.json.JSONArray()
     .put(clock-3300000).put(clock+3000000).put("Different brand").put("Germany").put("Leeds Utd – FC Fulham, 16. Spieltag").put("Channel.1.DE"));
+  check(Scout.air(Collections.singletonList(broadcast),programme,clock-3300001)==0);
+  check(broadcast.airIds.isEmpty());
   check(Scout.air(Collections.singletonList(broadcast),programme,clock)==1);
   String epgList="#EXTINF:-1 tvg-id=\"Channel.1.de\",Stream 007\nhttps://video.example/match.m3u8";
   check(Feeds.listed(broadcast.copy(),Feeds.playlist(epgList).get(0),clock));

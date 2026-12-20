@@ -18,7 +18,7 @@ final class MatchMonitor {
   long now=System.currentTimeMillis();
   for(Map.Entry<String,?> e:prefs.getAll().entrySet())if(e.getValue() instanceof Long){
    long v=(Long)e.getValue();
-   if(fresh(v,now))history.put(e.getKey(),v);
+   if(fresh(e.getKey(),v,now))history.put(e.getKey(),v);
   }
  }
  private final Map<String,String> keys=new LinkedHashMap<String,String>(){
@@ -41,25 +41,41 @@ final class MatchMonitor {
   if(!stage.equals(stages.put(key,stage)))
    android.util.Log.d("LydiaTrace","source="+key+" stage="+stage);
  }
- private static boolean fresh(long packed,long now){
+ private static boolean fresh(String key,long packed,long now){
   long age=now-(packed>>>8);
-  return age>=0&&age<TTL;
+  return age>=0&&age<(key.startsWith("h.")?7*86400000L:TTL);
+ }
+ private final Map<String,String> origins=new LinkedHashMap<String,String>(){
+  protected boolean removeEldestEntry(Map.Entry<String,String> e){return size()>512;}
+ };
+ private String origin(String url){
+  return origins.computeIfAbsent(url,u->{
+   try{
+    String host=java.net.URI.create(u).getHost();
+    return host==null?"":"h."+id(host.toLowerCase(Locale.ROOT));
+   }catch(IllegalArgumentException e){return "";}
+  });
+ }
+ private int read(String key){
+  Long v=history.get(key);
+  return v==null||!fresh(key,v,System.currentTimeMillis())?0:(int)(v&255)-100;
  }
  int score(String url){
-  Long v=history.get(id(url));
-  return v==null||!fresh(v,System.currentTimeMillis())?0:(int)(v&255)-100;
+  return url==null?0:read(id(url))+read(origin(url))/5;
+ }
+ private void record(String key,int delta){
+  int value=Math.max(-50,Math.min(50,read(key)*3/4+delta));
+  history.put(key,(System.currentTimeMillis()<<8)|(value+100));
  }
  void observe(String url,int delta){
   if(url==null||url.isEmpty())return;
-  int value=Math.max(-50,Math.min(50,score(url)*3/4+delta));
-  String key=id(url);
-  history.put(key,(System.currentTimeMillis()<<8)|(value+100));
-  if(history.size()>192)history.remove(Collections.min(history.keySet(),Comparator.comparingLong(history::get)));
+  String host=origin(url);
+  record(id(url),delta);
+  if(!host.isEmpty())record(host,delta);
+  while(history.size()>192)history.remove(Collections.min(history.keySet(),Comparator.comparingLong(history::get)));
   if(store!=null){
-   SharedPreferences.Editor editor=store.edit();
-   if(store.getAll().size()>192){
-    editor.clear();history.forEach((k,v)->editor.putLong(k,v));
-   }else editor.putLong(key,history.get(key));
+   SharedPreferences.Editor editor=store.edit().clear();
+   history.forEach((k,v)->editor.putLong(k,v));
    editor.apply();
   }
  }

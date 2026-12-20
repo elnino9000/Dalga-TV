@@ -28,7 +28,7 @@ def quality_hint(label):
     return max((int(n) if n else names[tag.lower().replace(' ','').replace('-','')] for n,tag in tokens),default=0)
 
 
-def verify(rows, hints=None):
+def verify(rows, hints=None, diagnostics=False):
     hints = dict(hints or {})
     owners = {}
     hd = {url for row in rows for url in row.pop("hdCandidates", [])}
@@ -71,6 +71,11 @@ def verify(rows, hints=None):
     print("HD links matched:", len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))
     for row in rows:
         candidates = row.pop('candidates', {})
+        if diagnostics:
+            row["scan"] = dict(candidates=len(candidates),
+            ambiguous=sum(len(owners.get(u,()))>1 for u in candidates),
+            invalid=sum(u not in owners for u in candidates),
+            failed=sum(len(owners.get(u,()))==1 and u not in good for u in candidates))
         row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}
                           for u in sorted((u for u in candidates if u in good),
                                key=lambda u:(-good[u].get('height',0),-good[u].get('fps',0),len(u)))]
@@ -84,5 +89,5 @@ if __name__ == '__main__':
         hints = json.loads(Path("out/scan-hints.json").read_text())
     except (ValueError, OSError):
         hints = {}
-    verify(data['matches'], hints)
+    verify(data["matches"], hints, diagnostics=True)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))

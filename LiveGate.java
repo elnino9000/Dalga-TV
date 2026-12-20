@@ -10,6 +10,8 @@ final class LiveGate {
   final long stamp;
   final Map<String,String> audit=new LinkedHashMap<>();
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
+  org.json.JSONArray air;
+  final Map<String,String> samples=new HashMap<>();
   final Map<String,String> picture=new HashMap<>();
   int evidence(String route,String media){
    String value=picture.getOrDefault(route,picture.get(media));
@@ -27,6 +29,7 @@ final class LiveGate {
     else target.alternatePages.remove(link);
    }
    for(String link:options.values())if(picture.containsKey(link))bound.picture.put(link,picture.get(link));
+   for(String link:options.values())if(samples.containsKey(link))bound.samples.put(link,samples.get(link));
    bound.rows.put(target,options);
   }
   Shared(long stamp){this.stamp=stamp;}
@@ -39,8 +42,15 @@ final class LiveGate {
    List<Feeds.Match> guides=new ArrayList<>();
    Feeds.world(guides,raw,now);
    Shared result=new Shared(stamp);
-   org.json.JSONArray catalog=new org.json.JSONObject(raw).getJSONArray("matches");
+   org.json.JSONObject root=new org.json.JSONObject(raw);
+   result.air=root.optJSONArray("air");
+   org.json.JSONArray catalog=root.getJSONArray("matches");
    for(int i=0;i<catalog.length();i++){
+    org.json.JSONObject samples=catalog.getJSONObject(i).optJSONObject("samples");
+    if(samples!=null)for(java.util.Iterator<String> it=samples.keys();it.hasNext();){
+     String link=it.next(),value=samples.optString(link);
+     if(value.matches("[0-9a-f]{32}"))result.samples.put(link,value);
+    }
     org.json.JSONObject tags=catalog.getJSONObject(i).optJSONObject("picture");
     if(tags!=null)for(java.util.Iterator<String> it=tags.keys();it.hasNext();){
      String link=it.next();result.picture.put(link,tags.optString(link));
