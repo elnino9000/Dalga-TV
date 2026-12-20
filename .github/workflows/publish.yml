@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.2
+on:
+  push:
+    branches: ['distribution/v7.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "5262040a0144a5f4186072e6861b2f4af8e97795462ae71f603fdae8c6aa916c  Lydia-Live-7.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.2 Lydia-Live-7.2.apk SHA256SUMS --target 9a814c12b6e32e94bf12a6c113131e899a033adb --title 'Lydia Live 7.2' --notes 'Android telefon ve Google TV için Lydia-Live-7.2.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          TV Kanalları ekranında kanal değiştirince kırmızı numara ve oynatma işaretinin önceki kanalda kalması düzeltildi.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50634926278) mevcut uygulama anahtarıyla yerelde imzalandı.'
