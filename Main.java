@@ -1162,8 +1162,8 @@ public class Main extends LydiaScreen {
   if(!browsing){
    // One lightweight transport check, no second decoder during playback.
    Map<String,String> pending=new LinkedHashMap<>(candidates(selectedGame));
-   pending.entrySet().removeIf(e->e.getValue().equals(preparedStream)||e.getValue().equals(playing)
-     ||Scout.hint(e.getKey())>0&&Scout.hint(e.getKey())<=vh);
+   // A low label can describe the first rendition of an adaptive master.
+   pending.values().removeIf(url->url.equals(preparedStream)||url.equals(playing));
    for(String url:gate.samples(Collections.singletonList(pending),heights,1))sampleDirect(url,seq);
    return;
   }
@@ -1461,20 +1461,36 @@ public class Main extends LydiaScreen {
   firstPicture=SystemClock.elapsedRealtime();
   timer.postDelayed(hdTick,10000);
  }
+ void retryMatchChecks(Feeds.Match game){
+  long now=SystemClock.elapsedRealtime();
+  for(String media:candidates(game).values()){
+   if(media.equals(preparedStream)||media.equals(playing)||gate.sampling.contains(media)||gate.unavailable.contains(media))continue;
+   if(!gate.passed.containsKey(media)||heights.getOrDefault(media,0)<1080&&
+      now-verifiedAt.getOrDefault(media,0L)>=LiveGate.RECHECK_MS){
+    gate.sampled.remove(media);gate.attempted.remove(media);
+   }
+  }
+  for(String link:game.web.values()){
+   String media=resolved.get(link);
+   if(media==null||link.equals(playing)||media.equals(preparedStream)||resolving.contains(link))continue;
+   if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||
+     heights.getOrDefault(media,0)<1080&&now-verifiedAt.getOrDefault(media,0L)>=LiveGate.RECHECK_MS)
+    resolved.remove(link);
+  }
+ }
  final Runnable hdTick=new Runnable(){
   public void run(){
    if(!followingMatch())return;
    considerUpgrade();
    if(!followingMatch())return;
-   timer.postDelayed(this,75000);
+   timer.postDelayed(this,vh<1080?30000:75000);
    if(vh>=2160)return;
    if(watchScan()){
-    for(String media:candidates(selectedGame).values()){
-     if(!gate.sampling.contains(media)&&!gate.passed.containsKey(media)&&!gate.unavailable.contains(media)){
-      gate.sampled.remove(media);gate.attempted.remove(media);
-     }
+    retryMatchChecks(selectedGame);
+    if(!selectedGame.event.isEmpty()){
+     requestedEvents.remove(selectedGame.eventId);eventResults.remove(selectedGame.eventId);
+     requestEvents(Collections.singletonList(selectedGame),seq);
     }
-    for(String link:selectedGame.web.values())if("".equals(resolved.get(link)))resolved.remove(link);
     invalidateMatch(selectedGame);pump();
    }
    int owner=playId;
@@ -1723,7 +1739,7 @@ public class Main extends LydiaScreen {
   // Partial event responses must not evict a locally measured working stream.
   for(String link:item.web.values()){
    String media=resolved.get(link);
-   if(media!=null&&gate.passed.containsKey(media))item.videoHeights.put(link,heights.getOrDefault(media,0));
+   if(media!=null&&gate.passed.containsKey(media))item.videoHeights.merge(link,heights.getOrDefault(media,0),Math::max);
   }
   LiveScan.reconcile(item,result);
   for(String link:result.checked.values())if(!item.checked.containsValue(link))

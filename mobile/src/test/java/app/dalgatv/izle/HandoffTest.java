@@ -47,7 +47,16 @@ public class HandoffTest {
    a.applyScores(b);assertSame(original,a.fixtures.get(0));assertEquals("2 : 1",original.score);
    a.applyScores(new ScoreBoard());assertEquals(1,a.shown.size());
    a.played=null;a.launchRow(0,false);assertEquals(full,a.played);
-   a.watching=true;a.vh=720;
+   String player=Feeds.LIVE+"/webplayer.php?t=ifr&eid=123&lid=1&si=1";
+   original.web.put("HD",player);original.eventId="123";original.videoHeights.put(player,1080);
+   a.resolved.put(player,full);
+   Feeds.Match partial=new Feeds.Match();partial.eventId="123";
+   partial.web.put("Other",player.replace("lid=1","lid=2"));
+   a.mergeEvent(original,partial);
+   assertTrue(original.web.containsValue(player));
+   assertEquals(1080,(int)original.videoHeights.get(player));
+   original.web.clear();a.resolved.clear();
+   a.watching=true;a.vh=720;a.preparedStream=full;
    String ultra="https://test.example/ultra.m3u8";
    a.candidates(original).put("720p","https://test.example/another.m3u8");
    a.candidates(original).put("2160p",ultra);
@@ -56,6 +65,11 @@ public class HandoffTest {
    a.pump();assertTrue(a.gate.sampling.contains(ultra));
    a.gate.sampled(ultra,2160);a.heights.put(ultra,2160);
    a.refreshList();a.launchRow(0,false);assertEquals(ultra,a.played);
+   a.pump();assertEquals("https://test.example/another.m3u8",a.sampled);
+   a.gate.sampled(a.sampled,720);a.heights.put(a.sampled,720);
+   a.verifiedAt.put(a.sampled,android.os.SystemClock.elapsedRealtime()-LiveGate.RECHECK_MS);
+   a.retryMatchChecks(original);assertFalse(a.gate.attempted.contains(a.sampled));
+   assertTrue(a.gate.passed.containsKey(a.sampled));
    a.watching=false;b.rows.clear();a.applyScores(b);assertTrue(a.shown.isEmpty());
   }
  }

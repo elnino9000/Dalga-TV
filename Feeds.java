@@ -120,7 +120,7 @@ class Feeds {
     int fps=(int)Math.round(entry.optDouble("fps",0));
     if(fps>=10&&fps<=120)m.checkedFps.put(u,fps);
     int size=entry.optInt("height");
-    if(size>=120&&size<=4320)m.checkedSizes.put(u,size);
+    if(size>=120&&size<=4320)m.checkedSizes.merge(u,size,Math::max);
     if(!label.isEmpty()&&u.matches("https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(:[0-9]{1,5})?/[^?# ]+[.]m3u8")&&!m.checked.containsValue(u))
      m.checked.put("▶ "+(entry.optInt("height")>0?entry.optInt("height")+"p · ":"")+label+" · "+(m.checked.size()+1),u);
    }
@@ -132,7 +132,7 @@ class Feeds {
     if(hints!=null&&supported(link)&&id.matches("[0-9]+")&&link.matches(".*[?&]eid="+id+"(&.*)?")){
      int measured=hints.optInt(link);
      if(measured>=120&&measured<=4320){
-      m.videoHeights.put(link,measured);
+      m.videoHeights.merge(link,measured,Math::max);
      }
      JSONObject originals=row.optJSONObject("routes"),alternates=row.optJSONObject("alternatePages");
      if(measured>=1080&&originals!=null&&alternates!=null&&playerRedirect(originals.optString(link),alternates.optString(link)))
