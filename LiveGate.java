@@ -94,7 +94,7 @@ final class LiveGate {
  LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
   if(!eligible(game,now))return new LinkedHashMap<>();
   LinkedHashMap<String,String> result=visible(candidates);
-  result.values().removeIf(media->heights.getOrDefault(media,0)<=0);
+  result.values().removeIf(media->!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
  final Set<String> unavailable=new HashSet<>();

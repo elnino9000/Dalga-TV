@@ -82,7 +82,7 @@ public class ScoreTest {
    loop.idle();
    assertTrue(a.candidates(game).containsValue(url));
    assertTrue(a.shown.isEmpty());
-   a.heights.put(url,720);a.gate.sampled(url,720);
+   a.heights.put(url,1080);a.gate.sampled(url,1080);
    loop.idleFor(100,java.util.concurrent.TimeUnit.MILLISECONDS);
    assertEquals(1,a.shown.size());
    assertEquals("1",a.shown.get(0)[3]);
@@ -120,6 +120,7 @@ public class ScoreTest {
     String url="https://example.org/"+h+".m3u8";
     game.checked.put("▶ "+h+"p",url);
     a.heights.put(url,h);a.gate.sampled(url,h);a.cachedStreams.put(game,new LinkedHashMap<>(game.checked));a.refresh();
+    if(h<1080){assertTrue(a.shown.isEmpty());assertTrue(a.direct(game).isEmpty());continue;}
     assertEquals(1,a.shown.size());
     assertEquals(url,a.direct(game).values().iterator().next());
    }

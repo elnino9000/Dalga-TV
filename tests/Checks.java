@@ -688,7 +688,7 @@ class Checks {
    check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());
   }
   progressGate.finish(french,french,true,true);
-  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,720),1420000L).size()==1);
+  check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,720),1420000L).isEmpty());
   check(progressGate.playable(guide,guide.web,Collections.singletonMap(french,1080),1420000L).size()==1);
   guide.time="FT";
   check(progressGate.playable(guide,guide.web,guide.videoHeights,1420000L).isEmpty());

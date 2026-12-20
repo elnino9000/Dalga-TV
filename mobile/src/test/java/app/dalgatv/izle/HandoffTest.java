@@ -42,12 +42,12 @@ public class HandoffTest {
    Feeds.Match original=a.selectedGame;
    a.shared.picture.put(full,"uncertain");
    a.shared.picture.put("https://test.example/low.m3u8","pitch");
-   a.launchRow(0,false);assertEquals("https://test.example/low.m3u8",a.played);
-   assertEquals(2,a.watchOptions(original).size());
+   a.launchRow(0,false);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
+   assertEquals(1,a.watchOptions(original).size());
    a.shared.picture.put(full,"teams");a.launchRow(0,false);assertEquals(full,a.played);
    a.shared.picture.clear();
    a.unstable.put(full,android.os.SystemClock.elapsedRealtime()+120000);
-   a.launchRow(0,false);assertEquals("https://test.example/low.m3u8",a.played);
+   a.launchRow(0,false);assertEquals(full,a.played);assertTrue(a.matchQueue.isEmpty());
    a.unstable.put(full,0L);a.launchRow(0,false);assertEquals(full,a.played);
    a.stopped=false;a.paused=false;a.ready=false;
    a.firstFrameTimeout(a.playId-1);assertEquals(0,a.advances);
@@ -56,7 +56,10 @@ public class HandoffTest {
    a.stopped=true;a.ready=false;
    a.candidates(original).put("▶ Test",full);a.gate.finish(full,full,true,true);
    a.heights.put(full,720);
-   assertEquals(2,a.watchOptions(original).size());
+   a.verifiedAt.put(full,android.os.SystemClock.elapsedRealtime());
+   assertTrue(a.watchOptions(original).isEmpty());
+   a.verifiedAt.remove(full);
+   assertEquals(1,a.watchOptions(original).size());
    assertEquals(1080,Scout.height(a.watchOptions(original).keySet().iterator().next()));
    a.launchRow(0,false);assertEquals(full,a.played);
    m.home="Simsek";m.league="Another league name";m.score="2 : 1";

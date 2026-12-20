@@ -680,15 +680,74 @@ class Feeds {
    }
   }
   if(segments.size()<2)return null;
+  byte[] init=null;
+  if(body.contains("#EXT-X-MAP:")){
+   java.util.regex.Matcher map=java.util.regex.Pattern.compile("#EXT-X-MAP:.*?URI=\"([^\"]+)\"").matcher(body);
+   if(!map.find()||body.contains("BYTERANGE="))return null;
+   URL header=new URL(root,map.group(1));
+   if(map.find()||!sameOrigin(root,header))return null;
+   HttpURLConnection c=(HttpURLConnection)header.openConnection();
+   c.setConnectTimeout(3500);c.setReadTimeout(4500);c.setInstanceFollowRedirects(false);
+   c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
+   try{
+    if(c.getResponseCode()!=200)return null;
+    try(InputStream in=c.getInputStream()){
+     byte[] bytes=new byte[262144];int n=0;
+     while(n<bytes.length){
+      int r=in.read(bytes,n,bytes.length-n);if(r<0)break;n+=r;
+     }
+     if(n==bytes.length||n<12)return null;
+     init=Arrays.copyOf(bytes,n);
+    }
+   }finally{c.disconnect();}
+  }
   for(int lag:new int[]{2,1}){
    try{
-    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==2?previous:seconds);
+    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==2?previous:seconds,init);
     if(sample!=null)return sample;
    }catch(Denied denied){throw denied;}catch(IOException unavailable){}
   }
   return null;
  }
- private static Sample readPart(URL root,URL part,double previous)throws Exception{
+ // Inspect only complete init boxes. A partial mdat is sufficient for a sample,
+ // but the init segment alone cannot establish that live video is arriving.
+ static int fragmentedHeight(byte[] data){
+  java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(data);
+  int h=0;boolean fragment=false;
+  for(int pos=0;pos<=data.length-8;){
+   int size=b.getInt(pos),type=b.getInt(pos+4);
+   if(type==0x6d646174&&fragment&&size>1024&&data.length-pos>1024)return h; // mdat
+   if(size<8||size>data.length-pos)return 0;
+   if(type==0x6d6f6f76)h=visualHeight(b,pos+8,pos+size,0); // moov
+   if(type==0x6d6f6f66)fragment=true; // moof
+   pos+=size;
+  }
+  return 0;
+ }
+ private static final int[] BOX_PATH={0x7472616b,0x6d646961,0x6d696e66,0x7374626c,0x73747364}; // trak/mdia/minf/stbl/stsd
+ private static int visualHeight(java.nio.ByteBuffer b,int pos,int end,int depth){
+  while(pos<=end-8){
+   int size=b.getInt(pos),type=b.getInt(pos+4);
+   if(size<8||size>end-pos)return 0;
+   if(type==BOX_PATH[depth]){
+    if(depth+1<BOX_PATH.length){
+     int h=visualHeight(b,pos+8,pos+size,depth+1);
+     if(h>0)return h;
+    }else if(size>=52&&b.getInt(pos+12)==1){
+     int entry=b.getInt(pos+16),codec=b.getInt(pos+20);
+     if(entry<36||entry>size-16)return 0;
+     // avc1, avc3, hvc1, hev1, av01, vp09
+     if(codec==0x61766331||codec==0x61766333||codec==0x68766331||codec==0x68657631||codec==0x61763031||codec==0x76703039){
+      int w=b.getShort(pos+48)&65535,h=b.getShort(pos+50)&65535;
+      if(w>=h&&w<=8192&&h>=120&&h<=4320)return h;
+     }
+    }
+   }
+   pos+=size;
+  }
+  return 0;
+ }
+ private static Sample readPart(URL root,URL part,double previous,byte[] init)throws Exception{
   if(!sameOrigin(root,part))return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
@@ -701,6 +760,11 @@ class Feeds {
    byte[] buf=new byte[188*1024];int n=0;
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
+   }
+   if(init!=null){
+    byte[] data=Arrays.copyOf(init,init.length+n);
+    System.arraycopy(buf,0,data,init.length,n);
+    return fragmentedHeight(data)>0?new Sample(data,c.getContentLengthLong(),previous):null;
    }
    return videoPackets(buf,n)?new Sample(Arrays.copyOf(buf,n),c.getContentLengthLong(),previous):null;
    }

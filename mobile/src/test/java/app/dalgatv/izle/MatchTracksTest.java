@@ -22,6 +22,27 @@ public class MatchTracksTest {
   return new Tracks(Collections.singletonList(new Tracks.Group(group,true,
     new int[]{ok,ok,ok,uhd?ok:C.FORMAT_EXCEEDS_CAPABILITIES},enabled)));
  }
+ @Test public void codecGroupsAndFloor(){
+  TrackGroup low=new TrackGroup(video(720,50,9500000));
+  TrackGroup high=new TrackGroup(video(2160,50,9000000));
+  Tracks split=new Tracks(java.util.Arrays.asList(
+    new Tracks.Group(low,false,new int[]{C.FORMAT_HANDLED},new boolean[]{true}),
+    new Tracks.Group(high,false,new int[]{C.FORMAT_HANDLED},new boolean[]{false})));
+  assertEquals(high,MatchTracks.highest(split).mediaTrackGroup);
+  assertEquals(high,MatchTracks.choose(split,false).mediaTrackGroup);
+  assertNull(MatchTracks.choose(ladder(1,true),false));
+ }
+ @Test public void fragmentedVideo(){
+  java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(2048);
+  int[] path={0x6d6f6f76,0x7472616b,0x6d646961,0x6d696e66,0x7374626c};
+  for(int tag:path)b.putInt(92-b.position()).putInt(tag);
+  b.putInt(52).putInt(0x73747364).putInt(0).putInt(1).putInt(36).putInt(0x68766331);
+  b.position(88);b.putShort((short)3840).putShort((short)2160);
+  assertEquals(0,VideoHeight.read(b.array()));
+  b.putInt(16).putInt(0x6d6f6f66).putLong(0).putInt(900000).putInt(0x6d646174);
+  assertEquals(2160,VideoHeight.read(b.array()));
+  b.putInt(8,Integer.MAX_VALUE);assertEquals(0,VideoHeight.read(b.array()));
+ }
  @Test public void resolutionBeforeRate(){
   assertEquals(Integer.valueOf(3),MatchTracks.highest(ladder(0,true)).trackIndices.get(0));
   assertEquals(Integer.valueOf(2),MatchTracks.highest(ladder(0,false)).trackIndices.get(0));

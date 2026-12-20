@@ -6,6 +6,7 @@ final class VideoHeight {
  // Collect one video PID's elementary stream, omitting MPEG-TS, adaptation and PES headers.
  static int read(byte[] data){
   if(data==null)return 0;
+  if(data.length>=8&&data[0]!=0x47)return Feeds.fragmentedHeight(data);
   int pid=-1,length=0;
   byte[] es=new byte[data.length];
   for(int offset=0;offset+188<=data.length;offset+=188){

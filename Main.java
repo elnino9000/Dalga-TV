@@ -389,7 +389,7 @@ public class Main extends LydiaScreen {
  }
  int minHeight(){
   if(fixedPlaying)for(Catalog.Source src:fixedGroups)if(src.urls.contains(playing))return src.height;
-  return fixedPlaying?LiveGate.MIN_HEIGHT:tvPlaying?720:0;
+  return fixedPlaying||selectedGame!=null?LiveGate.MIN_HEIGHT:tvPlaying?720:0;
  }
  boolean managedLive(){return fixedPlaying||selectedGame!=null;}
  void applyCatalog(Catalog cat,String status){
@@ -632,7 +632,7 @@ public class Main extends LydiaScreen {
     nextMatchSource();
    }
    public void onTracksChanged(androidx.media3.common.Tracks tracks){
-    if(!stopped&&selectedGame!=null&&preferHd())selectMatchTrack(playId);
+    if(!stopped&&selectedGame!=null)selectMatchTrack(playId);
    }
    public void onVideoSizeChanged(VideoSize size){
     if(size.width<=0||size.height<=0)return;
@@ -648,7 +648,9 @@ public class Main extends LydiaScreen {
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
-    if(stopped)return;ready=true;lastIssue="";mini.refresh();
+    if(stopped)return;
+    if(selectedGame!=null&&engine.getVideoSize().height>0&&!LiveGate.fullHd(engine.getVideoSize().height))return;
+    ready=true;lastIssue="";mini.refresh();
     if(fixedPlaying){
      int owner=playId;
      timer.postDelayed(()->{
@@ -708,9 +710,9 @@ public class Main extends LydiaScreen {
   }
   if(selectedGame!=null){
    dialog().setTitle("Maç kalitesi")
-    .setSingleChoiceItems(new String[]{"En yüksek · Daha fazla veri","Dengeli · Bağlantıya göre"},preferHd()?0:1,(d,i)->{
+    .setSingleChoiceItems(new String[]{"En yüksek · 1080p ve üzeri","Dengeli · 1080p ve üzeri"},preferHd()?0:1,(d,i)->{
      prefs.edit().putBoolean("matchHd",i==0).apply();
-     configure(0);if(preferHd())selectMatchTrack(playId);scheduleHdCheck();d.dismiss();
+     configure(0);selectMatchTrack(playId);scheduleHdCheck();d.dismiss();
     }).setPositiveButton("Kaynaklar",(d,i)->sources(selectedGame))
     .setNegativeButton("Kapat",null).show();
    return;
@@ -726,8 +728,8 @@ public class Main extends LydiaScreen {
  }
  void selectMatchTrack(int owner){
   timer.post(()->{
-   if(stopped||isDestroyed()||owner!=playId||selectedGame==null||fixedPlaying||!preferHd())return;
-   androidx.media3.common.TrackSelectionOverride top=MatchTracks.highest(engine.getCurrentTracks());
+   if(stopped||isDestroyed()||owner!=playId||selectedGame==null||fixedPlaying)return;
+   androidx.media3.common.TrackSelectionOverride top=MatchTracks.choose(engine.getCurrentTracks(),preferHd());
    if(top==null)return;
    androidx.media3.common.TrackSelectionParameters params=engine.getTrackSelectionParameters();
    if(!top.equals(params.overrides.get(top.mediaTrackGroup)))
@@ -736,10 +738,14 @@ public class Main extends LydiaScreen {
  }
  boolean preferHd(){return prefs.getBoolean("matchHd",true);}
  void configure(int i){
-  // Prefer HD inside adaptive masters. Do not reject a single-rendition
-  // match when no HD video exists. The hard TV channel limits stay separate.
+  // Media3 may otherwise exceed the minimum when only SD tracks remain.
+  if(engine.getTrackSelector() instanceof androidx.media3.exoplayer.trackselection.DefaultTrackSelector){
+   androidx.media3.exoplayer.trackselection.DefaultTrackSelector selector=
+    (androidx.media3.exoplayer.trackselection.DefaultTrackSelector)engine.getTrackSelector();
+   selector.setParameters(selector.buildUponParameters().setExceedVideoConstraintsIfNecessary(selectedGame==null));
+  }
   boolean hd=selectedGame!=null&&!fixedPlaying&&preferHd();
-  int h=i==2?1080:i==3?720:Integer.MAX_VALUE;
+  int h=selectedGame!=null?Integer.MAX_VALUE:i==2?1080:i==3?720:Integer.MAX_VALUE;
   engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO).setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,hd?1080:minHeight()).setForceHighestSupportedBitrate(hd||i==1).setMaxVideoSize(Integer.MAX_VALUE,h).build());
  }
  boolean liveRetry;
@@ -761,7 +767,7 @@ public class Main extends LydiaScreen {
    String link=playing;
    String cached=resolved.get(link);
    if(selectedGame!=null&&cached!=null&&!NetworkPolicy.expired(cached,System.currentTimeMillis())&&gate.passed.containsKey(cached)&&!gate.conflicts.contains(cached)&&
-      heights.getOrDefault(cached,0)>0&&(!preferHd()||heights.get(cached)>=Scout.height(label))&&verifiedAt.containsKey(cached)&&
+      LiveGate.fullHd(heights.getOrDefault(cached,0))&&(!preferHd()||heights.get(cached)>=Scout.height(label))&&verifiedAt.containsKey(cached)&&
       android.os.SystemClock.elapsedRealtime()-verifiedAt.get(cached)<90000){
     reused=true;prepareStream(cached,token);return;
    }
@@ -933,7 +939,7 @@ public class Main extends LydiaScreen {
    String reason=board==null?"Canlı maçlar aranıyor…":board.message(!board.success&&disconnected());
    if(reason.isEmpty())reason=!q.isEmpty()?"Aramayla eşleşen maç bulunamadı":
      browsing&&(SystemClock.elapsedRealtime()-started<18000||matching||ranking||!resolving.isEmpty()||
-       !gate.sampling.isEmpty()||probe!=null)?"Yayınlar aranıyor…":"Yayını olan maç bulunamadı";
+       !gate.sampling.isEmpty()||probe!=null)?"Yayınlar aranıyor…":"1080p veya üzeri maç yayını bulunamadı";
    if(tv&&onlyStreams()&&!autoTvMatches()&&!games.isEmpty()&&q.isEmpty())
     reason=games.size()+" canlı maç · "+reason+"\nListeler → Canlı Maçlar → Tüm canlı maçlar";
    emptyMatches.setText(reason);
@@ -1292,6 +1298,14 @@ public class Main extends LydiaScreen {
   Map<String,String> options=shared.options(m,System.currentTimeMillis());
   if(options.isEmpty())return options;
   Map<String,String> safe=new LinkedHashMap<>(options);
+  long elapsed=SystemClock.elapsedRealtime();
+  safe.values().removeIf(url->{
+   String media=resolved.getOrDefault(url,url);
+   Integer measured=heights.get(media);
+   Long when=verifiedAt.get(media);
+   return measured!=null&&measured>0&&!LiveGate.fullHd(measured)&&when!=null&&elapsed-when<LiveGate.RECHECK_MS;
+  });
+  safe.keySet().removeIf(label->!LiveGate.fullHd(Scout.height(label)));
   safe.values().removeIf(u->gate.conflicts.contains(u)||gate.conflicts.contains(resolved.get(u)));
   return safe;
  }
@@ -1314,14 +1328,13 @@ public class Main extends LydiaScreen {
    local.put(key,url);labels.put(route,key);
   }
   LinkedHashMap<String,String> ordered=Scout.order(local,domestic,false);
-  // Keep a poor frame as a manual fallback. A replay may hide the scoreboard.
+  // A single close-up is inconclusive. Use picture evidence within a resolution tier.
   if(!shared.picture.isEmpty()&&System.currentTimeMillis()-shared.stamp<1500000L){
    Map<String,Integer> signals=new HashMap<>();
    for(Map.Entry<String,String> e:ordered.entrySet())
     signals.put(e.getKey(),shared.evidence(playbackLink(m,e.getValue()),e.getValue()));
    List<String> keys=new ArrayList<>(ordered.keySet());
-   keys.sort(Comparator.<String>comparingInt(k->signals.get(k)==0?1:0)
-     .thenComparingInt(k->-Scout.height(k)).thenComparingInt(k->-signals.get(k)));
+   keys.sort(Comparator.<String>comparingInt(k->-Scout.height(k)).thenComparingInt(k->-signals.get(k)));
    for(String key:keys)ordered.put(key,ordered.remove(key));
   }
   // Keep temporarily failing links available for manual retry, but try healthy ones first.
@@ -1359,7 +1372,7 @@ public class Main extends LydiaScreen {
   if(gate.passed.isEmpty())return false;
   for(String url:candidates(m).values()){
    String media=gate.passed.get(url);
-   if(media!=null&&!gate.conflicts.contains(url)&&heights.getOrDefault(media,0)>0)
+   if(media!=null&&!gate.conflicts.contains(url)&&LiveGate.fullHd(heights.getOrDefault(media,0)))
     return LiveGate.eligible(m,System.currentTimeMillis());
   }
   return false;
@@ -1529,7 +1542,7 @@ public class Main extends LydiaScreen {
   for(Map.Entry<String,String> e:watchOptions(current).entrySet()){
    String next=playbackLink(current,e.getValue());
    int h=Scout.height(e.getKey());
-   if(System.currentTimeMillis()-shared.stamp<1500000L&&shared.evidence(next,e.getValue())==0)continue;
+   if(!LiveGate.fullHd(h))continue;
    if(unstable.getOrDefault(next,0L)>SystemClock.elapsedRealtime()||next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
        ||triedUpgrades.contains(next)||!LiveScan.upgrade(1,height,h))continue;
    return new String[]{e.getKey(),next};
@@ -1615,7 +1628,10 @@ public class Main extends LydiaScreen {
     activeChannel="fixed:"+fixedGroups.get(i).key;name=fixedGroups.get(i).title();
    }
   }
-  if(selectedGame!=null)activeChannel=null;
+  if(selectedGame!=null){
+   if(!LiveGate.fullHd(Scout.height(name))){lastIssue="1080p altında";nextMatchSource();return;}
+   activeChannel=null;
+  }
   label=name;playing=url;start();
  }
  void enrich(List<Feeds.Match> rows,int ticket,boolean complete){

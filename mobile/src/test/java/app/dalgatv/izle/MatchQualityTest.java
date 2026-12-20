@@ -41,7 +41,7 @@ public class MatchQualityTest {
    a.configure(0);
    assertTrue(a.engine.getTrackSelectionParameters().forceHighestSupportedBitrate);
    assertEquals(1080,a.engine.getTrackSelectionParameters().minVideoHeight);
-   assertEquals(0,a.minHeight());
+   assertEquals(1080,a.minHeight());
    assertFalse(a.browsing);assertTrue(a.followingMatch());
    a.shared=new LiveGate.Shared(System.currentTimeMillis());
    Map<String,String> links=new LinkedHashMap<>();
@@ -51,6 +51,7 @@ public class MatchQualityTest {
    assertNull(a.betterSource(m,720));
    links.put("▶ 1080p · B","https://test.example/b.m3u8");
    links.put("▶ 1440p · C","https://test.example/c.m3u8");
+   a.shared.picture.put("https://test.example/c.m3u8","uncertain");
    assertEquals("▶ 1440p · C",a.betterSource(m,720)[0]);
    a.triedUpgrades.add("https://test.example/c.m3u8");
    assertEquals("▶ 1080p · B",a.betterSource(m,720)[0]);
@@ -63,7 +64,7 @@ public class MatchQualityTest {
    a.automatic=false;assertFalse(a.followingMatch());
    a.automatic=true;a.prefs.edit().putBoolean("matchHd",false).apply();a.configure(0);
    assertFalse(a.followingMatch());assertFalse(a.engine.getTrackSelectionParameters().forceHighestSupportedBitrate);
-   assertEquals(0,a.engine.getTrackSelectionParameters().minVideoHeight);
+   assertEquals(1080,a.engine.getTrackSelectionParameters().minVideoHeight);
    a.stopped=true;
   }
  }
