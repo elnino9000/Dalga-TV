@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 7.9.3
+on:
+  push:
+    branches: ['distribution/v7.9.3']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "91e52a91a41dbb5b96d6f723c732e644be3270e884fd0c6217bbbb1b026588a4  Lydia-Live-7.9.3.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-7.9.3.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v7.9.3 Lydia-Live-7.9.3.apk SHA256SUMS --target d5fa62cf3f0794b09eb926d8ea490d6f83fc9a6a --title 'Lydia Live 7.9.3' --notes 'Android telefon ve Google TV için Lydia-Live-7.9.3.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          4K kanal eşleştirmesi düzeltildi. Örnek karelerde takım kısaltmaları ve saha kontrol edilir. Maç kaynakları menüsünde teyit bilgisi görünür.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50655719148) mevcut uygulama anahtarıyla yerelde imzalandı.'
