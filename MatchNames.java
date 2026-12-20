@@ -7,7 +7,7 @@ import java.util.regex.*;
 // A profile belongs to one live fixture. Generated codes are search keys only:
 // never promote them to global club identities or use them as substring matches.
 final class MatchNames {
- static final String DELIMITER="(?iu)\\s+(?:versus|v[.]?s?[.]?|x|[/@:–—-]|karşı|contra|ضد|против)\\s+|\\s*[–—]\\s*|[-_]vs[-_]";
+ static final String DELIMITER="(?iu)\\s+(?:versus|gegen|contre|frente a|v[.]?s?[.]?|x|[/@:–—-]|karşı|contra|مقابل|karşısında|ضد|против)\\s+|\\s*[–—]\\s*|[-_]vs[-_]";
  static final Pattern SEP=Pattern.compile(DELIMITER+"|(?<=\\p{L})-(?=\\p{L})");
  static final Pattern NOISE=Pattern.compile("(?iu)(?:\\s*[|·]\\s*|\\s+)(?:live|canlı|hd|uhd|fhd|4k|[0-9]{3,4}p(?:[0-9]{2})?|server *[0-9]+)$");
  static final Pattern GENERIC=Pattern.compile("club|football|futbol|united|city|town|sporting|sports?|athletic|real|racing|olympic|inter|union|national|dynamo|dinamo|deportivo|central|north|south|east|west|saint|al");
@@ -50,7 +50,8 @@ final class MatchNames {
     .replace('q','k').replace('w','v').replaceAll("[aeiouy]","").replaceAll("(.)\\1+","$1");
  }
  static String compact(String s){
-  String t=clean(s).replaceAll("\\b(?:fc|afc|cf|fk|sk|sc|sv|ac|club|spor|kulubu|фк|клуб)\\b"," ")
+  // Remove dotted club suffixes without flattening arbitrary team initials.
+  String t=clean(s.replaceAll("(?iu)\\b([fas])\\.\\s*([ck])\\.?(?=\\s|$)","$1$2")).replaceAll("\\b(?:fc|afc|cf|fk|sk|sc|sv|ac|club|spor|kulubu|фк|клуб)\\b"," ")
     .replaceAll("\\butd\\b","united").replaceAll("\\bst\\b","saint")
     .replaceAll("(?<=\\p{L}{4})spor\\b","").trim().replaceAll(" +"," ");
   t=t.replaceAll(" +(?:de|del|des|da|das|do|dos|di|du|la|le|el|of|van|von)(?= )"," ").replaceAll(" +"," ");
@@ -114,6 +115,21 @@ final class MatchNames {
     }
    }
    if(initials.length()>=2)codes.add(initials.toString());
+   if(words.length>1&&words.length<=5){
+    // Mixed initials and shortened words, e.g. Nor Har, NHar, N.Harbour.
+    for(int prefix=1;prefix<=4;prefix++){
+     StringBuilder mixed=new StringBuilder();
+     for(String word:words)mixed.append(word,0,Math.min(word.length(),prefix));
+     if(mixed.length()>=3)codes.add(mixed.toString());
+    }
+    String first=words[0],last=words[words.length-1];
+    if(first.length()>=4&&last.length()>=4){
+     for(int n=1;n<=4;n++){
+      codes.add(first.substring(0,n)+last);
+      codes.add(first+last.substring(0,n));
+     }
+    }
+   }
    if(words.length>=2){
     String a=words[0],b=words[words.length-1];
     if(a.length()>=2&&b.length()>=2){
@@ -125,6 +141,12 @@ final class MatchNames {
   void index(Set<String> keys){
    keys.addAll(exact);keys.addAll(codes);keys.addAll(parts);
    if(phonetic.length()>=4)keys.add("~"+phonetic);
+   // One deletion on either side indexes an insertion, substitution or swap,
+   // even when neither spelling shares the original prefix or suffix.
+   if(full.length()>=6&&full.length()<=24){
+    keys.add("~d"+full);
+    for(int i=0;i<full.length();i++)keys.add("~d"+full.substring(0,i)+full.substring(i+1));
+   }
    if(full.length()>=7){
     keys.add("^"+full.substring(0,4));keys.add("$"+full.substring(full.length()-4));
    }
@@ -154,10 +176,14 @@ final class MatchNames {
     }
     if(shortWord&&compatible&&Math.min(full.length(),other.full.length())>=6)return 79;
    }
+   if(words.length==other.words.length&&words.length>1&&parts.size()>0
+      &&!Collections.disjoint(parts,other.parts)&&new HashSet<>(Arrays.asList(words)).equals(new HashSet<>(Arrays.asList(other.words))))return 89;
    if(parts.contains(other.full)||other.parts.contains(full)||abbreviation(other)||other.abbreviation(this))return 82;
    if((foreign||other.foreign)&&phonetic.length()>=4&&phonetic.equals(other.phonetic))return 80;
    if(codes.contains(other.full)||other.codes.contains(full))return Math.min(full.length(),other.full.length())<3?55:72;
    if(typo(full,other.full))return 86;
+   if(full.length()>=5&&other.full.length()>=5&&Math.min(full.length(),other.full.length())==5
+      &&full.charAt(0)==other.full.charAt(0)&&typo("."+full,"."+other.full))return 70;
    for(String value:exact)if(value.length()>=7&&typo(value,other.full))return 81;
    for(String value:other.exact)if(value.length()>=7&&typo(value,full))return 81;
    return 0;

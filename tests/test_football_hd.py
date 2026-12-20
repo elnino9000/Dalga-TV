@@ -15,6 +15,9 @@ class FootballHD(unittest.TestCase):
                     dict(r, url='https://tv.example/2.m3u8', user_agent='special')]))
         self.assertEqual(len(rows), 2)
         self.assertIn('Ejemplo', rows[1])
+        hinted = list(hd.regional([c],[dict(r,feed="A",quality="720p")],
+                      [dict(channel=c['id'],id="A",format="2160p")]))
+        self.assertIn('scan-height="2160"',hinted[0])
         for item in [dict(c, closed='2024'), dict(c, country='DE'), dict(c, is_nsfw=True)]:
             self.assertFalse(list(hd.regional([item], [r])))
 
@@ -93,6 +96,18 @@ class FootballHD(unittest.TestCase):
             return url,b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\n'+url.encode()+b'.ts\n'
         with patch.object(tv,'read',read),patch.object(tv,'frame',lambda data:(int(data),50)):
             self.assertEqual(streams.profile('https://tv.example/master.m3u8'),(2160,50))
+
+    def test_combined_quality(self):
+        self.assertEqual(streams.quality_hint('720p / Full HD / 4K'),2160)
+        self.assertEqual(streams.quality_hint('UHD 4320p60'),4320)
+        self.assertLess(streams.priority(0),streams.priority(900))
+
+    def test_retry_stale_measurement(self):
+        u='https://tv.example/master.m3u8'
+        rows=[dict(candidates={u:'720p / 4K'},hdCandidates=[u])]
+        with patch.object(streams,'profile',side_effect=[OSError(),(2160,50)]):
+            streams.verify(rows,{u:720})
+        self.assertEqual(rows[0]['checked'][0]['height'],2160)
 
     def test_quality_queue(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [720,0,1080,2160,1440]]

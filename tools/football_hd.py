@@ -28,7 +28,7 @@ def replacements(playlist, records):
     """Only discover paths for reviewed channel + host pairs, never arbitrary URLs."""
     allowed = {}
     seen = set()
-    for label, channel, url in re.findall(r'^(#EXTINF:-1 tvg-id="([^"]+)",[^\n]+)\n(https://[^\n]+)', playlist, re.M):
+    for label, channel, url in re.findall(r'^(#EXTINF:-1 tvg-id="([^"]+)"(?: scan-height="[0-9]+")?,[^\n]+)\n(https://[^\n]+)', playlist, re.M):
         allowed[channel, urlsplit(url).hostname] = label
         seen.add(url)
     counts = {}
@@ -73,13 +73,16 @@ def sportschau(page, now):
             continue
 
 
-def regional(channels, records):
+def regional(channels, records, feeds=()):
     """Country-qualified channel aliases. Directory metadata never proves quality."""
     active = {c['id']: c for c in channels if isinstance(c, dict) and
               re.fullmatch(r'[A-Za-z0-9_.+-]{1,90}[.][a-z]{2}', c.get('id') or '') and
               not (c.get('is_nsfw') or c.get('closed') or c.get('replaced_by')) and
               set(c.get('categories') or []) & {'general', 'sports', 'public'}}
     seen = set()
+    # Only exact channel + feed IDs can carry a regional format hint.
+    formats = {(f.get('channel'),f.get('id')):f.get('format') for f in feeds
+               if isinstance(f,dict) and f.get('channel') in active and f.get('id')}
     for row in records:
         if not isinstance(row, dict):
             continue
@@ -92,11 +95,14 @@ def regional(channels, records):
         code = c['id'][-2:]
         if code != c['country'].lower() or (code == 'tr' and 'bein' in c['id'].lower()):
             continue
+        heights = [int(v[:-1]) for v in (row.get("quality"),formats.get((c['id'],row.get('feed'))))
+                   if isinstance(v,str) and re.fullmatch(r'(1080|1440|2160|4320)[pi]',v)]
+        hint = f' scan-height="{max(heights)}"' if heights else ''
         for label in [c.get('name'), *(c.get('alt_names') or [])[:8]]:
             if not re.fullmatch(r"[\w .'’&+()-]{3,80}", label or '') or (label, code, u) in seen:
                 continue
             seen.add((label, code, u))
-            yield f'#EXTINF:-1 tvg-id="{c["id"]}",{label}\n{u}\n'
+            yield f'#EXTINF:-1 tvg-id="{c["id"]}"{hint},{label}\n{u}\n'
 
 
 def build():
@@ -107,7 +113,11 @@ def build():
         records = json.loads(read(API, 10_000_000)[1])
         playlist += ''.join(replacements(playlist, records))
         channels = json.loads(read(API.replace('streams.json', 'channels.json'), 18_000_000)[1])
-        extra = ''.join(regional(channels, records))
+        try:
+            feeds = json.loads(read(API.replace('streams.json', 'feeds.json'), 18_000_000)[1])
+        except Exception:
+            feeds = []
+        extra = ''.join(regional(channels, records, feeds))
         target.write_text('#EXTM3U\n' + extra)
         print('Regional HLS targets:', len(set(extra.splitlines()[1::2])))
     except Exception as error:

@@ -113,3 +113,61 @@ https://amg26268-amg26268c34-amgplt0018.playout.now3.amagi.tv/ts-us-e2-n1/playli
 https://iptv.bitred.cl/tvn/index.m3u8
 #EXTINF:-1 tvg-id="SportsFirstTV.us",Sports First TV
 https://do5w74cshknmq.cloudfront.net/scheduler/scheduleMaster/442.m3u8
+#EXTINF:-1 tvg-id="DDSports.in" scan-height="1080",DD Sports
+https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8
+#EXTINF:-1 tvg-id="Eurosport1.fr" scan-height="1080",Eurosport 1
+https://s7.iptv-24.net/1439/playlist.m3u8
+#EXTINF:-1 tvg-id="DDSports.in" scan-height="1080",DD Sports
+https://cdn.pishow.tv/ott/live/1161/master.m3u8
+#EXTINF:-1 tvg-id="Eurosport2.fr" scan-height="1080",Eurosport 2
+https://s7.iptv-24.net/1452/playlist.m3u8
+#EXTINF:-1 tvg-id="HTVSports.vn" scan-height="1080",HTV Sports
+https://dethich.pw/htvthethao/index.m3u8
+#EXTINF:-1 tvg-id="KSASports2.sa" scan-height="1080",KSA Sports 2
+https://m3u8-byte.alwaysdata.net/live/10.m3u8
+#EXTINF:-1 tvg-id="KSASports1.sa" scan-height="1080",KSA Sports 1
+https://m3u8-byte.alwaysdata.net/live/9.m3u8
+#EXTINF:-1 tvg-id="JordanSport.jo" scan-height="1080",Jordan Sport
+https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8
+#EXTINF:-1 tvg-id="KSASports3.sa" scan-height="1080",KSA Sports 3
+https://m3u8-byte.alwaysdata.net/live/16.m3u8
+#EXTINF:-1 tvg-id="KSASports4.sa" scan-height="1080",KSA Sports 4
+https://m3u8-byte.alwaysdata.net/live/17.m3u8
+#EXTINF:-1 tvg-id="MNBSport.mn" scan-height="1080",MNB Sport
+https://live.mnb.mn/hls/mnb_sport.stream.m3u8
+#EXTINF:-1 tvg-id="MSports.pk" scan-height="1080",M Sports
+https://cdn.rabta.stream/M-Sports/index.m3u8
+#EXTINF:-1 tvg-id="TVRSport.ro" scan-height="1080",TVR Sport
+https://tvr-sport.lg.mncdn.com/tvrsport/smil:tvrsport.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="Rai1.it" scan-height="1080",Rai 1
+https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8
+#EXTINF:-1 tvg-id="Rai2.it" scan-height="1080",Rai 2
+https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8
+#EXTINF:-1 tvg-id="Rete8Sport.it" scan-height="1080",Rete 8 Sport
+https://64b16f23efbee.streamlock.net/rete8sport/rete8sport/playlist.m3u8
+#EXTINF:-1 tvg-id="Rai3.it" scan-height="1080",Rai 3
+https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8
+#EXTINF:-1 tvg-id="RTLTeleLuxembourg.lu" scan-height="1080",RTL Télé Lëtzebuerg
+https://live-edge.rtl.lu/channel1/smil:channel1/playlist.m3u8
+#EXTINF:-1 tvg-id="TVPPolonia.pl" scan-height="1080",TVP Polonia
+https://dash2.antik.sk/live/test_tvp_polonia/playlist.m3u8
+#EXTINF:-1 tvg-id="RTLZwee.lu" scan-height="1080",RTL Zwee
+https://live-edge.rtl.lu/channel2/smil:channel2/playlist.m3u8
+#EXTINF:-1 tvg-id="TVEInternacionalEuropeAsia.es" scan-height="1080",TVE Internacional Europe-Asia
+https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8
+#EXTINF:-1 tvg-id="TRTAvaz.tr" scan-height="1440",TRT Avaz
+https://tv-trtavaz.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTKurdi.tr" scan-height="1440",TRT Kurdî
+https://tv-trtkurdi.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="TRTTurk.tr" scan-height="1440",TRT Türk
+https://tv-trtturk.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 tvg-id="MDRPlus2.de" scan-height="1080",MDR+ 2
+https://mdrevent2wwhls.akamaized.net/hls/live/2025367/mdrevent2ww/master.m3u8
+#EXTINF:-1 tvg-id="MDRPlus3.de" scan-height="1080",MDR+ 3
+https://mdrevent3wwhls.akamaized.net/hls/live/2025368/mdrevent3ww/master.m3u8
+#EXTINF:-1 tvg-id="MDRPlus1.de" scan-height="1080",MDR+ 1
+https://mdrevent1wwhls.akamaized.net/hls/live/2025205/mdrevent1ww/master.m3u8
+#EXTINF:-1 tvg-id="SWREvent2.de" scan-height="1080",SWR Event 2
+https://swrevent02hls.akamaized.net/hls/live/2016767/event02/master.m3u8
+#EXTINF:-1 tvg-id="SWREvent1.de" scan-height="1080",SWR Event 1
+https://swrevent01hls.akamaized.net/hls/live/2016766/event01/master.m3u8

@@ -504,7 +504,7 @@ class Checks {
   qualityGame.web.put("720p · 2000kbps",firstLink);qualityGame.web.put("1080p · 6000kbps",secondLink);
   check(qualityScan.batch(Arrays.asList(qualityGame),empty,empty,1,100000L).containsKey(secondLink));
   qualityScan.measured(secondLink,480);qualityScan.reset();
-  check(qualityScan.batch(Arrays.asList(qualityGame),empty,empty,1,100000L).containsKey(firstLink));
+  check(qualityScan.batch(Arrays.asList(qualityGame),empty,empty,1,100000L).containsKey(secondLink));
   scan.measured(secondLink,1080);scan.reset();
   check(scan.batch(updated.subList(0,1),empty,empty,1,100000L).containsKey(secondLink));
   for(String label:Arrays.asList("Turkey. Super League","Türkiye. 1 Lig","Turkey 2. Lig, Kirmizi","Turkey 3. Lig, Group 2","England. Premier League","İngiltere. Premier Lig","Spain. Primera Division","Germany. Bundesliga","Italy. Serie A","France. Ligue 1","Netherlands. Eredivisie","Portugal. Primeira Liga","Belgium. Pro League","UEFA Champions League","UEFA Europa League","UEFA Conference League","Europe. UEFA Europa Conference League","UEFA Avrupa Ligi","Şampiyonlar Ligi","Лига чемпионов"))

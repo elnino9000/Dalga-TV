@@ -103,7 +103,7 @@ final class LiveGate {
  // Defer a known low tier while a better option for this match is in flight.
  boolean waitingHigher(Map<String,String> row,Map<String,Integer> heights){
   for(Map.Entry<String,String> e:row.entrySet())
-   if(sampling.contains(e.getValue())&&Scout.scanRank(heights.getOrDefault(e.getValue(),Scout.hint(e.getKey())))<=0)return true;
+   if(sampling.contains(e.getValue())&&Scout.scanRank(Math.max(heights.getOrDefault(e.getValue(),0),Scout.hint(e.getKey())))<=0)return true;
   return false;
  }
  List<String> samples(List<? extends Map<String,String>> rows,Map<String,Integer> heights,int slots){
@@ -118,7 +118,7 @@ final class LiveGate {
     if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||
        !url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
        conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
-    int r=Scout.scanRank(heights.getOrDefault(url,Scout.hint(entry.getKey())));
+    int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),Scout.hint(entry.getKey())));
     if(r<rank){rank=r;best=url;}
    }
    if(best!=null&&(rank<=0||!waitingHigher(row,heights))&&ranks.putIfAbsent(best,rank)==null)next.add(best);
@@ -191,7 +191,7 @@ final class LiveGate {
    for(Map.Entry<String,String> entry:row.entrySet()){
     String url=entry.getValue();
     if(conflicts.contains(url)||attempted.contains(url))continue;
-    int r=Scout.scanRank(heights.getOrDefault(url,Scout.hint(entry.getKey())));
+    int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),Scout.hint(entry.getKey())));
     if(r>0&&defer)continue;
     long age=lastAttempt.getOrDefault(url,0L);
     if(r<rank||r==rank&&age<oldest){oldest=age;best=url;rank=r;}

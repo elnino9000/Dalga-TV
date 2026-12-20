@@ -165,8 +165,8 @@ public class Quality {
    Map<String,Integer> rates=new HashMap<>();
    for(String label:labels.keySet()){
     String key=labels.optString(label);
-    ranks.put(key,Scout.scanRank(hints.optInt(key,Scout.hint(label))));
-    rates.put(key,Scout.rate(label));
+    ranks.merge(key,Scout.scanRank(Math.max(hints.optInt(key),Scout.hint(label))),Math::min);
+    rates.merge(key,Scout.rate(label),Math::max);
    }
    links.sort(Comparator.<String>comparingInt(k->ranks.getOrDefault(k,0)).thenComparingInt(k->-rates.getOrDefault(k,0))
      .thenComparingInt(k->k.contains("t=alieztv&")?0:1).thenComparing(k->k));

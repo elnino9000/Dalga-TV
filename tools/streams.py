@@ -18,7 +18,13 @@ def profile(url):
 
 
 def priority(height):
-    return -height if height > 720 else 0 if not height else 1080-height
+    return -height if height >= 1080 else 0 if not height else 1080-height
+
+
+def quality_hint(label):
+    names = {'8k':4320,'4k':2160,'uhd':2160,'fhd':1080,'fullhd':1080}
+    tokens = re.findall(r'(?i)\b(?:(4320|2160|1440|1080|900|720|576|540|480)[pi](?:24|25|30|50|60)?|(8k|4k|uhd|fhd|full[ -]?hd))\b',label)
+    return max((int(n) if n else names[tag.lower().replace(' ','').replace('-','')] for n,tag in tokens),default=0)
 
 
 def verify(rows, hints=None):
@@ -30,8 +36,7 @@ def verify(rows, hints=None):
             if re.fullmatch(r'https?://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[^?# ]+[.]m3u8', url):
                 owners.setdefault(url, set()).add(index)
                 label = row['candidates'][url]
-                size = re.search(r'(?i)\b(4320|2160|1440|1080|900|720|576|480)[pi]',label)
-                if size:hints.setdefault(url,int(size[1]))
+                hints[url] = max(hints.get(url,0),quality_hint(label))
     urls = [url for url, ids in owners.items() if len(ids) == 1]
     urls.sort(key=lambda url:(priority(hints.get(url,0)),url not in hd))
     print('Match HLS: unique', len(urls), 'ambiguous', len(owners)-len(urls))
@@ -47,8 +52,17 @@ def verify(rows, hints=None):
         if 120 <= height <= 4320:
             return {'height':height, 'fps':fps}
         return {} if probe(url,stats={})[0] else None
+    def isolated(url):
+        try:
+            return inspect(url)
+        except (OSError,ValueError,TypeError,RuntimeError,KeyError):
+            return None
     with futures.ThreadPoolExecutor(10) as pool:
-        good = {url: result for url, result in zip(urls, pool.map(inspect, urls)) if result is not None}
+        good = {url: result for url, result in zip(urls, pool.map(isolated, urls)) if result is not None}
+        # Retry failed HD candidates once, only after each distinct URL had a turn.
+        retry = [u for u in urls if u not in good and hints.get(u,0)>=1080][:20]
+        for url,result in zip(retry,pool.map(isolated,retry)):
+            if result is not None:good[url]=result
     print('HD links matched:', len(hd.intersection(urls)), 'measured 1080p+:', len(hd.intersection(good)))
     for row in rows:
         candidates = row.pop('candidates', {})

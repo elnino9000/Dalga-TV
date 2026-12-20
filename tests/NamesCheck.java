@@ -26,6 +26,24 @@ final class NamesCheck {
   expect(!Competitions.preferred(extra)&&Competitions.includes(extra),"unlisted country");
   expect(Scout.competitionPaths(rows,List.of("/competitions/england/premier-league/","/competitions/iceland/../")).equals(
    new LinkedHashSet<>(List.of("/competitions/england/premier-league/",extra.path))),"worldwide guides");
+  expect(Scout.hint("720p / UHD / 1080p50")==2160,"highest hint");
+  String qualityUrl="https://media.example/high.m3u8";
+  Directory tagged=Directory.build(List.of("#EXTINF:-1 tvg-id=\"Example.de\" scan-height=\"2160\",Example\n"+qualityUrl));
+  expect(tagged.heights.getOrDefault(qualityUrl,0)==2160,"regional hint");
+  expect(Scout.hint("Full HD / 8K")==4320,"8K hint");
+  expect(Scout.scanRank(900)>Scout.scanRank(0),"unknown before low");
+  Feeds.Match names=game("Northern Harbour","Emerald Fields");
+  ScoreBoard.Index variantsIndex=new ScoreBoard.Index();variantsIndex.register(names);
+  for(String h:List.of("NortHarb","NorHar","NHarbour","Northern H.","Harbour Northern","F.C. Northern Harbour"))
+   for(String a:List.of("EmeFie","Emerald F.","Fields Emerald","Emerald Fields S.K.")){
+    expect(variantsIndex.guide(game(h,a))==names,h+" / "+a);
+   }
+  Feeds.Match typos=game("Marina","Tulipa");
+  ScoreBoard.Index errors=new ScoreBoard.Index();errors.register(typos);
+  Feeds.Match messy=game("Marina","Tulipa");messy.home="Marnia";messy.away="Tulpia";
+  messy.country="";messy.start=0;messy.league="";
+  expect(errors.guide(messy)==typos,"double adjacent swaps without shared start");
+  expect(variantsIndex.guide(game("Northern Harbour U21","Emerald Fields"))==null,"mixed squad");
   String[] left={"SIM","Ş.V.","SIV","S. Vadisi","Simsek V.","Şimsek-Vadisi","Simsek","Şımşek Vadisi","Simesk Vadisi","Şimşek Vadsi","Vadisi"};
   String[] right={"Aurora Heights","Aurora H.","Aur. Heights","AH","AUH","AHE","AUR","Aurora","Aurroa Heights"};
   ScoreBoard.Index index=new ScoreBoard.Index();index.register(m);
@@ -35,7 +53,7 @@ final class NamesCheck {
    expect(index.guide(item)==m&&!index.reverse,a+" / "+b);
    expect(index.guide(game(b,a))==m&&index.reverse,"reverse "+a+" / "+b);
   }
-  for(String sep:List.of(" V.S. "," @ "," vs. "," : ","—","-vs-"," / "," ضد "," против "," contra "))
+  for(String sep:List.of(" V.S. "," @ "," vs. "," : ","—","-vs-"," / "," gegen "," contre "," مقابل "," frente a "," ضد "," против "," contra "))
    expect(Directory.matches(m,"S.I.M."+sep+"A.U.R."),sep);
   expect(Directory.matches(m,"TR | S.I.M. – A.U.R. 1080p"),"initials");
   expect(!Directory.matches(m,"Simsek Vadisi U21 vs Aurora Heights U21"),"age");

@@ -194,8 +194,14 @@ public class World {
     candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
     hd.put(e.url);
    }
-   for(Directory.Entry e:matched.values())if(e.height>0&&!hints.has(e.url))hints.put(e.url,e.height);
-   for(Directory.Entry e:regionHits.values())if(e.height>0&&candidates.containsKey(e.url))hints.put(e.url,e.height);
+   for(Directory.Entry e:matched.values())if(candidates.containsKey(e.url)){
+    int hint=Math.max(high.heights.getOrDefault(e.url,0),directory.heights.getOrDefault(e.url,0));
+    if(hint>0)hints.put(e.url,Math.max(hint,hints.optInt(e.url)));
+   }
+   for(Directory.Entry e:regionHits.values())if(candidates.containsKey(e.url)){
+    int hint=regionalHd.heights.getOrDefault(e.url,0);
+    if(hint>0)hints.put(e.url,Math.max(hint,hints.optInt(e.url)));
+   }
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();

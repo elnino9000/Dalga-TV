@@ -320,14 +320,15 @@ final class Scout {
  static final Pattern HINT=Pattern.compile("(?i)\\b(4320|2160|1440|1080|900|720|576|540|480|360)(?:p|i)(?:24|25|30|50|60)?\\b|\\b(8k|4k|uhd|fhd|full[ -]?hd)\\b");
  static int hint(String label){
   int h=height(label);
-  if(h>0)return h;
   Matcher m=HINT.matcher(label);
-  if(!m.find())return 0;
-  if(m.group(1)!=null)return Integer.parseInt(m.group(1));
-  String name=m.group(2).toLowerCase(Locale.ROOT);
-  return name.equals("8k")?4320:name.equals("4k")||name.equals("uhd")?2160:1080;
+  while(m.find()){
+   String name=m.group(2);
+   h=Math.max(h,name==null?Integer.parseInt(m.group(1)):name.equalsIgnoreCase("8k")?4320:
+     name.equalsIgnoreCase("4k")||name.equalsIgnoreCase("uhd")?2160:1080);
+  }
+  return h;
  }
- static int scanRank(int height){return height>720?-height:height==0?0:1080-height;}
+ static int scanRank(int height){return height>=1080?-height:height==0?0:1080-height;}
  static int height(String label){
   Matcher m=SIZE.matcher(label);return m.find()?Integer.parseInt(m.group(1)):0;
  }

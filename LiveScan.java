@@ -139,11 +139,11 @@ final class LiveScan {
    List<String> links=new ArrayList<>(ranked.values());
    links.retainAll(valid);
    Map<String,Integer> rates=new HashMap<>(),sizes=new HashMap<>();
-   ranked.forEach((label,url)->{rates.put(url,Scout.rate(label));sizes.put(url,Scout.hint(label));});
+   ranked.forEach((label,url)->{rates.merge(url,Scout.rate(label),Math::max);sizes.merge(url,Scout.hint(label),Math::max);});
    // Probe a high bitrate alternative early, even when the default feed responds first.
    // Reported rates are hints only. Playback still requires a fresh video check.
    if(links.isEmpty())continue;
-   for(String k:links)order.put(k,Scout.scanRank(verified.get(k)>0?verified.get(k):sizes.get(k)));
+   for(String k:links)order.put(k,Scout.scanRank(Math.max(verified.get(k),sizes.get(k))));
    links.sort(Comparator.<String>comparingInt(order::get)
      .thenComparingInt(k->countForRanking(sizes.get(k)))
      .thenComparingInt(k->last.containsKey(k)?1:0)

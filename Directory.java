@@ -15,6 +15,7 @@ final class Directory {
  }
  final Map<String,List<Entry>> channels=new HashMap<>();
  static final Pattern ID=Pattern.compile("^(.+?)\\.([a-z]{2})(?:@.*)?$");
+ static final Pattern SCAN_HEIGHT=Pattern.compile(" scan-height=\"(1080|1440|2160|4320)\"");
  static final Pattern COUNTRY=Pattern.compile("(?i)\\btvg-country\\s*=\\s*[\"']([a-z]{2})[\"']");
  static final Pattern PAREN=Pattern.compile("\\s*(?:\\[.*?\\]|\\([0-9]+[pi]\\))");
  static final Map<String,String> countries=new HashMap<>();
@@ -76,6 +77,8 @@ final class Directory {
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
     name="";channel=channelId(l);h=Scout.hint(l.substring(l.lastIndexOf(',')+1));Matcher m=ID.matcher(channel);
+    Matcher quality=SCAN_HEIGHT.matcher(l);
+    if(quality.find())h=Math.max(h,Integer.parseInt(quality.group(1)));
     if(!l.contains(","))continue;
     id="";code="";
     if(m.matches()&&countries.containsValue(m.group(2))){id=m.group(1);code=m.group(2);}
@@ -97,7 +100,7 @@ final class Directory {
    }else if(l.startsWith("#EXTVLCOPT")||l.startsWith("#KODIPROP"))name="";
    else if(!l.isEmpty()&&!l.startsWith("#")){
     l=l.split("#",2)[0];
-    if(!name.isEmpty()&&(!code.isEmpty()||!channel.isEmpty()||VERSUS.matcher(name).find()||MatchNames.slug(l)!=null)){if(h>0)heights.put(l,h);add(name,code,id,l);
+    if(!name.isEmpty()&&(!code.isEmpty()||!channel.isEmpty()||VERSUS.matcher(name).find()||MatchNames.slug(l)!=null)){if(h>0)heights.merge(l,h,Math::max);add(name,code,id,l);
      if(!channel.isEmpty()&&urls.contains(l)){
       Entry e=new Entry(name,code,l);e.height=h;
       channels.computeIfAbsent(channel,k->new ArrayList<>()).add(e);

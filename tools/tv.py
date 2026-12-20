@@ -42,6 +42,8 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
                 h=int(size[1]) if size else 0
                 fps=re.search(r'FRAME-RATE=([0-9.]+)',meta)
                 rate=re.search(r'\bBANDWIDTH=([0-9]+)', meta) if match else None
+                if match and (path.lstrip().startswith('#') or h>4320):continue
+                if fps and not re.fullmatch(r'[0-9]+(?:[.][0-9]+)?',fps[1]):fps=None
                 if match or not h or h>=720:
                     layers.append((h,float(fps[1]) if fps else 0,int(rate[1]) if rate else 0,urljoin(base,path.strip())))
             best=(0,0)
@@ -53,7 +55,7 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
             for declared,_,_,child in layers:
                 if child in seen:continue
                 if len(seen)>=(10 if match else 5):break
-                if match and best[0]>=1080 and 0<declared<best[0]:continue
+                if match and best[0]>=1080 and 0<declared<1080:continue
                 seen.add(child)
                 h=profile(child,depth+1,match=match,budget=budget,root=root)
                 if h[0]>=720:
