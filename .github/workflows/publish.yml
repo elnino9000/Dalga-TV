@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 8.2
+on:
+  push:
+    branches: ['distribution/v8.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "9f4243a4c274086d1884562b8bedb9337f41f0b61a469d50be6fdb3baffa8e44  Lydia-Live-8.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-8.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v8.2 Lydia-Live-8.2.apk SHA256SUMS --target fbef5b5ad1685660c555c90546234af252d690be --title 'Lydia Live 8.2' --notes 'Android telefon ve Google TV için Lydia-Live-8.2.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maç yayınlarında yüksek çözünürlüklü adaylar önce taranır. Kısaltmalar, sözcük sırası ve küçük yazım hataları için eşleştirme genişletildi. Futbol kataloğuna 29 adres eklendi. Maçlarda 1080p alt sınırı korunur.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50660497947) mevcut uygulama anahtarıyla yerelde imzalandı.'
