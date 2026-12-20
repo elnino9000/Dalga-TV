@@ -40,6 +40,12 @@ public class HandoffTest {
    a.browsing=false;a.refreshList();
    assertEquals(1,a.shown.size());a.launchRow(0,false);assertEquals(full,a.played);
    Feeds.Match original=a.selectedGame;
+   a.shared.picture.put(full,"uncertain");
+   a.shared.picture.put("https://test.example/low.m3u8","pitch");
+   a.launchRow(0,false);assertEquals("https://test.example/low.m3u8",a.played);
+   assertEquals(2,a.watchOptions(original).size());
+   a.shared.picture.put(full,"teams");a.launchRow(0,false);assertEquals(full,a.played);
+   a.shared.picture.clear();
    a.unstable.put(full,android.os.SystemClock.elapsedRealtime()+120000);
    a.launchRow(0,false);assertEquals("https://test.example/low.m3u8",a.played);
    a.unstable.put(full,0L);a.launchRow(0,false);assertEquals(full,a.played);

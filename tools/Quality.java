@@ -38,7 +38,9 @@ public class Quality {
   }
   return height;
  }
+ static final ThreadLocal<String> active=new ThreadLocal<>();
  static int inspect(String link,String route){
+  active.set(link);
   try{
    if(!Feeds.supported(link)||!Feeds.playerPage(route))return 0;
    stage.put(link,"player");
@@ -79,7 +81,7 @@ public class Quality {
    }
    if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
    return height;
-  }catch(Exception failure){return 0;}
+  }catch(Exception failure){return 0;}finally{active.remove();}
  }
  // The indexer already has ffprobe. No Android runtime or Maven download
  // is needed to read the video size. Restrict input to a bounded TS or fragmented MP4 sample.
@@ -127,7 +129,7 @@ public class Quality {
     java.net.URI part=root.resolve(parts.get(parts.size()-lag));
     if(!"https".equals(part.getScheme())||!root.getHost().equals(part.getHost())||
       part.getUserInfo()!=null||(part.getPort()!=-1&&part.getPort()!=443))continue;
-    byte[] bytes=fetch(part.toASCIIString(),188*1024);
+    byte[] bytes=fetch(part.toASCIIString(),188*4096);
     if(init!=null){
      if(bytes.length<1024||!new String(bytes,0,Math.min(4096,bytes.length),java.nio.charset.StandardCharsets.ISO_8859_1).contains("moof"))continue;
      byte[] sample=Arrays.copyOf(init,init.length+bytes.length);
@@ -135,7 +137,14 @@ public class Quality {
      bytes=sample;
     }
     int height=sampledHeight(bytes);
-    if(height>0)return height;
+    if(height>0){
+     String link=active.get(),folder=System.getenv("MATCH_SAMPLES");
+     if(folder!=null&&link!=null)try{
+      String key=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(link.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+      Files.write(Path.of(folder,key+"-"+height),bytes);
+     }catch(Exception ignored){}
+     return height;
+    }
    }
    return 0;
  }
@@ -183,7 +192,7 @@ public class Quality {
    String route=routes.get(link);
    jobs.put(link,pool.submit(()->{
     int height=inspect(link,route);
-    if(height==0&&(link.contains("t=alieztv&")||ranks.getOrDefault(link,0)<0)&&System.nanoTime()<until)
+    if(height==0&&System.nanoTime()<until)
      return inspect(link,route);
     return height;
    }));

@@ -9,6 +9,13 @@ final class LiveGate {
  static final class Shared {
   final long stamp;
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
+  final Map<String,String> picture=new HashMap<>();
+  int evidence(String route,String media){
+   String value=picture.getOrDefault(route,picture.get(media));
+   if("teams".equals(value))return 3;
+   if("pitch".equals(value))return 2;
+   return "uncertain".equals(value)?0:1;
+  }
   final Map<String,String> routes=new HashMap<>(),alternates=new HashMap<>();
   void bind(Feeds.Match copy,Feeds.Match target,Shared bound){
    Map<String,String> options=rows.get(copy);
@@ -18,6 +25,7 @@ final class LiveGate {
     if(alternates.containsKey(link))target.alternatePages.put(link,alternates.get(link));
     else target.alternatePages.remove(link);
    }
+   for(String link:options.values())if(picture.containsKey(link))bound.picture.put(link,picture.get(link));
    bound.rows.put(target,options);
   }
   Shared(long stamp){this.stamp=stamp;}
@@ -30,6 +38,13 @@ final class LiveGate {
    List<Feeds.Match> guides=new ArrayList<>();
    Feeds.world(guides,raw,now);
    Shared result=new Shared(stamp);
+   org.json.JSONArray catalog=new org.json.JSONObject(raw).getJSONArray("matches");
+   for(int i=0;i<catalog.length();i++){
+    org.json.JSONObject tags=catalog.getJSONObject(i).optJSONObject("picture");
+    if(tags!=null)for(java.util.Iterator<String> it=tags.keys();it.hasNext();){
+     String link=it.next();result.picture.put(link,tags.optString(link));
+    }
+   }
    Map<String,Feeds.Match> owners=new HashMap<>();
    Set<String> ambiguous=new HashSet<>();
    for(Feeds.Match guide:guides){

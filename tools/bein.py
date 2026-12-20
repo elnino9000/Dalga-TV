@@ -117,6 +117,9 @@ def inspect(url):
             audio_parts,audio_init,_ = playlist(alternate)
             audio = (read(audio_init,150000)[1] if audio_init else b'')+read(audio_parts[-2],250000)[1]
         w,h,fps = measure(head+sample,audio)
+        if __package__:from .picture import save
+        else:from picture import save
+        save(url,h,head+sample)
         if w<1920 or h<1080:
             return {}
         other = read(parts[-1],300000)[1]

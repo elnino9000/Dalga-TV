@@ -185,12 +185,14 @@ public class World {
     String[] parts=name.split(" · ",2);
     return parts.length!=2||!Directory.countries.containsKey(Feeds.norm(parts[1]));
    });
-   for(Directory.Entry e:regionalHd.find(scoped).values()){
+   Map<String,Directory.Entry> regionHits=regionalHd.find(scoped);
+   for(Directory.Entry e:regionHits.values()){
     if(!Feeds.validSport(e.url)||candidates.containsKey(e.url))continue;
     candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
     hd.put(e.url);
    }
    for(Directory.Entry e:matched.values())if(e.height>0&&!hints.has(e.url))hints.put(e.url,e.height);
+   for(Directory.Entry e:regionHits.values())if(e.height>0&&candidates.containsKey(e.url))hints.put(e.url,e.height);
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();

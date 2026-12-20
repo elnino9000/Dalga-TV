@@ -36,15 +36,14 @@ def verify(rows, hints=None):
     urls.sort(key=lambda url:(priority(hints.get(url,0)),url not in hd))
     print('Match HLS: unique', len(urls), 'ambiguous', len(owners)-len(urls))
     def inspect(url):
-        if url in hd:
-            height, fps = profile(url)
-            return {'height': height, 'fps': fps} if 1080 <= height <= 4320 else None
         if url.startswith('http://'):
             measured=inspect_http(url)
-            return {'height':measured['height']} if measured else None
+            if not measured or (url in hd and measured['height']<1080):return None
+            return {'height':measured['height'],'fps':measured.get('fps',0)}
         # A master may omit RESOLUTION, or advertise a different size than
         # the encoded frames. Preserve playback if ffprobe can't identify it.
         height, fps = profile(url)
+        if url in hd and height < 1080:return None
         if 120 <= height <= 4320:
             return {'height':height, 'fps':fps}
         return {} if probe(url,stats={})[0] else None

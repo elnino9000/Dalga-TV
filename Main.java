@@ -1314,6 +1314,16 @@ public class Main extends LydiaScreen {
    local.put(key,url);labels.put(route,key);
   }
   LinkedHashMap<String,String> ordered=Scout.order(local,domestic,false);
+  // Keep a poor frame as a manual fallback. A replay may hide the scoreboard.
+  if(!shared.picture.isEmpty()&&System.currentTimeMillis()-shared.stamp<1500000L){
+   Map<String,Integer> signals=new HashMap<>();
+   for(Map.Entry<String,String> e:ordered.entrySet())
+    signals.put(e.getKey(),shared.evidence(playbackLink(m,e.getValue()),e.getValue()));
+   List<String> keys=new ArrayList<>(ordered.keySet());
+   keys.sort(Comparator.<String>comparingInt(k->signals.get(k)==0?1:0)
+     .thenComparingInt(k->-Scout.height(k)).thenComparingInt(k->-signals.get(k)));
+   for(String key:keys)ordered.put(key,ordered.remove(key));
+  }
   // Keep temporarily failing links available for manual retry, but try healthy ones first.
   long now=SystemClock.elapsedRealtime();
   if(!unstable.isEmpty())for(String key:new ArrayList<>(ordered.keySet())){
@@ -1476,7 +1486,7 @@ public class Main extends LydiaScreen {
   long now=SystemClock.elapsedRealtime();
   for(String media:candidates(game).values()){
    if(media.equals(preparedStream)||media.equals(playing)||gate.sampling.contains(media)||gate.unavailable.contains(media))continue;
-   if(!gate.passed.containsKey(media)||heights.getOrDefault(media,0)<1080&&
+   if(!gate.passed.containsKey(media)||heights.getOrDefault(media,0)<2160&&
       now-verifiedAt.getOrDefault(media,0L)>=LiveGate.RECHECK_MS){
     gate.sampled.remove(media);gate.attempted.remove(media);
    }
@@ -1485,7 +1495,7 @@ public class Main extends LydiaScreen {
    String media=resolved.get(link);
    if(media==null||link.equals(playing)||media.equals(preparedStream)||resolving.contains(link))continue;
    if(media.isEmpty()||NetworkPolicy.expired(media,System.currentTimeMillis())||
-     heights.getOrDefault(media,0)<1080&&now-verifiedAt.getOrDefault(media,0L)>=LiveGate.RECHECK_MS)
+     heights.getOrDefault(media,0)<2160&&now-verifiedAt.getOrDefault(media,0L)>=LiveGate.RECHECK_MS)
     resolved.remove(link);
   }
  }
@@ -1519,6 +1529,7 @@ public class Main extends LydiaScreen {
   for(Map.Entry<String,String> e:watchOptions(current).entrySet()){
    String next=playbackLink(current,e.getValue());
    int h=Scout.height(e.getKey());
+   if(System.currentTimeMillis()-shared.stamp<1500000L&&shared.evidence(next,e.getValue())==0)continue;
    if(unstable.getOrDefault(next,0L)>SystemClock.elapsedRealtime()||next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
        ||triedUpgrades.contains(next)||!LiveScan.upgrade(1,height,h))continue;
    return new String[]{e.getKey(),next};
@@ -2207,7 +2218,15 @@ public class Main extends LydiaScreen {
   LinkedHashMap<String,String> options=watchOptions(game);
   if(options.isEmpty())return;
   String[] names=options.keySet().toArray(new String[0]);
-  dialog().setTitle(game.name()).setItems(names,(d,i)->{
+  String[] display=names.clone();
+  if(System.currentTimeMillis()-shared.stamp<1500000L)for(int i=0;i<names.length;i++){
+   String media=options.get(names[i]);
+   int hint=shared.evidence(playbackLink(game,media),media);
+   if(hint==3)display[i]+=" · Takımlar eşleşti";
+   if(hint==2)display[i]+=" · Saha görüldü";
+   if(hint==0)display[i]+=" · Maç teyitsiz";
+  }
+  dialog().setTitle(game.name()).setItems(display,(d,i)->{
    if(fixtures.contains(game)){automatic=false;playMatch(game,names[i],options);}
   }).setNegativeButton("Kapat",null).show();
  }

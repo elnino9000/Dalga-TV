@@ -23,6 +23,12 @@ final class Directory {
   countries.put("turkey","tr");countries.put("turkiye","tr");countries.put("greatbritain","gb");countries.put("usa","us");countries.put("unitedstates","us");countries.put("england","gb");countries.put("scotland","gb");countries.put("uk","gb");
  }
  static String key(String name){
+  // A dedicated UHD service has its own schedule. Keep its tier in the key.
+  String raw=Feeds.norm(name);
+  if(raw.matches("bein(?:sports?)?(?:4k|uhd|2160p)(?:arabia|arabic|qa|qatar)?"))return "beinsports4k";
+  // Treat 4K, Ultra HD and UHD as the same dedicated channel edition.
+  String uhd=raw.replaceFirst("(?:ultrahd|uhd|4k|2160p)(?:hdr)?([0-9]?)$","uhd$1");
+  if(uhd.matches(".{3,}uhd[0-9]?"))return uhd;
   StationId numbered=StationId.parse(name);
   if(numbered!=null)return numbered.key;
   String n=Feeds.norm(name.replaceFirst("(?i)^(EN|AR|FR):\\s*(?=beIN)","")).replaceFirst("(fullhd|uhd|hd|sd|4k|1080p|720p)$","");
@@ -70,7 +76,7 @@ final class Directory {
   for(String l:text.split("\\r?\\n")){
    l=l.trim();
    if(l.startsWith("#EXTINF:")){
-    name="";channel=channelId(l);h=Scout.height(l);Matcher m=ID.matcher(channel);
+    name="";channel=channelId(l);h=Scout.hint(l.substring(l.lastIndexOf(',')+1));Matcher m=ID.matcher(channel);
     if(!l.contains(","))continue;
     id="";code="";
     if(m.matches()&&countries.containsValue(m.group(2))){id=m.group(1);code=m.group(2);}
@@ -117,6 +123,7 @@ final class Directory {
    if(fields.length>1){
     String cc=countries.get(Feeds.norm(fields[1]));
     if(cc!=null)codes.add(cc);
+    if(name.equals("beinsports4k")&&Feeds.norm(fields[0]).endsWith("arabia"))codes.add("qa");
     if(name.startsWith("beinsports")&&Arrays.asList("qa","sa","eg","ma","tn","kw","bh","dz","ae","jo","om","lb","iq").contains(cc))codes.add("qa");
    }else if(Feeds.norm(fields[0]).endsWith("turkey"))codes.add("tr");
    else if(Feeds.norm(fields[0]).endsWith("france"))codes.add("fr");

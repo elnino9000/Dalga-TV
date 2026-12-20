@@ -21,9 +21,10 @@ def frame(data):
         return 0
     return max(((min(s.get('height',0),s.get('width',0)),fps(s)) for s in streams),default=(0,0))
 
-def profile(url,depth=0,*,match=False,budget=None):
+def profile(url,depth=0,*,match=False,budget=None,root=None):
     try:
         if match:
+            if root is None:root=url
             if budget is None:budget=[12]
             if budget[0]<=0:return (0,0)
             budget[0]-=1
@@ -54,7 +55,7 @@ def profile(url,depth=0,*,match=False,budget=None):
                 if len(seen)>=(10 if match else 5):break
                 if match and best[0]>=1080 and 0<declared<best[0]:continue
                 seen.add(child)
-                h=profile(child,depth+1,match=match,budget=budget)
+                h=profile(child,depth+1,match=match,budget=budget,root=root)
                 if h[0]>=720:
                     if not match:return h
                     best=max(best,h)
@@ -66,7 +67,12 @@ def profile(url,depth=0,*,match=False,budget=None):
         header=read(urljoin(base,init[1]),500000)[1] if init else b''
         for segment in chunks[-2:]:
             try:
-                h=frame(header+read(segment,800000)[1])
+                data=header+read(segment,1350000 if match else 800000)[1]
+                h=frame(data)
+                if match and h[0]:
+                    if __package__:from .picture import save
+                    else:from picture import save
+                    save(root,h[0],data)
                 if h[0]:return h
             except Exception:continue
     except Exception:pass

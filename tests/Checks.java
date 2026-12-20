@@ -69,6 +69,17 @@ class Checks {
    check(Feeds.translations(List.of(match),page)==1);
    check(match.pair("بورتو فالي","Аврора")&&!Feeds.same("Porto Vale","بورتو فالي"));
   }
+  {
+   String link4k="http://tv.example/uhd.m3u8";
+   Directory editions=Directory.build(List.of("#EXTM3U\n#EXTINF:-1 tvg-id=\"beIN4K.qa@UHD\",beIN 4K (2160p)\n"+link4k));
+   Feeds.Match fixture=new Feeds.Match();fixture.home="North";fixture.away="South";
+   fixture.stations.put("beIN 4K Arabia · Algeria","");
+   check(editions.find(fixture).get(link4k).height==2160);
+   check(Directory.key("Sport Ultra HD 1").equals(Directory.key("Sport 4K 1")));
+   check(!Directory.key("Sport UHD").equals(Directory.key("Sport")));
+   fixture.stations.clear();fixture.stations.put("beIN Sports 1 · Turkey","");
+   check(editions.find(fixture).isEmpty());
+  }
   org.json.JSONObject newTeam=new org.json.JSONObject().put("Nm","North Shore United").put("NmS","North Shore").put("NmAlt","North Shore U21");
   Set<String> shortNames=new HashSet<>();
   TeamIndex.alternates(newTeam,shortNames);
