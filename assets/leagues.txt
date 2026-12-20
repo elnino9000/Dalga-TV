@@ -804,3 +804,6 @@
 /competitions/spain/laliga/
 /competitions/portugal/primeira-liga/
 /competitions/argentina/trofeo-de-campeones/
+/competitions/portugal/segunda-liga/
+/competitions/turkey/2nd-lig-red-group/
+/competitions/turkey/2nd-lig-white-group/
