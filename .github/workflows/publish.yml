@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 8.1
+on:
+  push:
+    branches: ['distribution/v8.1']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "a252e727bf3baf8e36a457d41960ab6ecef996a78349c193c85de8de15586606  Lydia-Live-8.1.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-8.1.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v8.1 Lydia-Live-8.1.apk SHA256SUMS --target aafe604b405196fbf1ad0ad8a2e8c206582571b7 --title 'Lydia Live 8.1' --notes 'Android telefon ve Google TV için Lydia-Live-8.1.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı maçlarda en düşük görüntü kalitesi 1080p. Daha düşük çözünürlükler otomatik yedeklere ve kaynak menüsüne alınmaz. Parçalı MP4 yayınlarının çözünürlüğü cihazda da denetlenir. TV kanalları ayarları korunur.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50659348304) mevcut uygulama anahtarıyla yerelde imzalandı.'
