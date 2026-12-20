@@ -17,6 +17,39 @@ public class World {
    }catch(Exception err){return "";}
   }));
  }
+ // Rank before limiting. Rotate countries within each tier so a large guide
+ // cannot crowd out a smaller one just because it was fetched first.
+ static final java.util.regex.Pattern FOOTBALL=java.util.regex.Pattern.compile(
+   "(?iu)football|futbol|fútbol|futebol|fußball|calcio|soccer|piłka nożna|футбол|كرة القدم|bundesliga|champions league|europa league|premier league|süper lig|liga portugal|serie [ab]|ligue [12]");
+ static final java.util.regex.Pattern SPORT=java.util.regex.Pattern.compile(
+   "(?iu)sport|spor|deporte|esporte|спорт|(?:^| )vs[.]? | gegen | contre | مقابل | против ");
+ static JSONArray prepare(JSONArray slots,long stamp){
+  Map<Integer,Map<String,Deque<JSONArray>>> tiers=new TreeMap<>();
+  Set<String> seen=new HashSet<>();
+  for(int i=0;i<slots.length();i++){
+   JSONArray slot=slots.getJSONArray(i);
+   long start=slot.getLong(0);
+   String title=slot.getString(4),channel=slot.optString(5,"");
+   if(start<stamp-2700000L||start>stamp+1800000L||slot.getLong(1)<=stamp||title.length()>180||
+      !channel.matches("[a-zA-Z0-9._@+-]{3,120}")||!seen.add(slot.toString()))continue;
+   String text=slot.getString(2)+" "+title;
+   int tier=FOOTBALL.matcher(text).find()?0:SPORT.matcher(text).find()?1:2;
+   tiers.computeIfAbsent(tier,k->new LinkedHashMap<>())
+     .computeIfAbsent(slot.getString(3),k->new ArrayDeque<>()).add(slot);
+  }
+  JSONArray window=new JSONArray();
+  for(Map<String,Deque<JSONArray>> group:tiers.values()){
+   while(!group.isEmpty()){
+    for(Iterator<Deque<JSONArray>> it=group.values().iterator();it.hasNext();){
+     Deque<JSONArray> queue=it.next();
+     window.put(queue.removeFirst());
+     if(window.length()==800)return window;
+     if(queue.isEmpty())it.remove();
+    }
+   }
+  }
+  return window;
+ }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
@@ -62,13 +95,7 @@ public class World {
   Path air=Paths.get("out/air.json");
   JSONArray slots=Files.exists(air)?new JSONArray(Files.readString(air)):new JSONArray();
   System.out.println("XMLTV channel matches "+Scout.air(matches,slots,stamp));
-  JSONArray window=new JSONArray();
-  for(int i=0;i<slots.length()&&window.length()<800;i++){
-   JSONArray slot=slots.getJSONArray(i);
-   long start=slot.getLong(0);
-   if(start>=stamp-2700000L&&start<=stamp+1800000L&&slot.getLong(1)>stamp&&slot.getString(4).length()<=180)
-    window.put(slot);
-  }
+  JSONArray window=prepare(slots,stamp);
   // Localized indexes sometimes publish different links for the same event.
   // Never create a new fixture from an alternate player page.
   List<Feeds.Match> regional=new ArrayList<>();
