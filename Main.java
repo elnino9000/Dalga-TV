@@ -42,7 +42,17 @@ public class Main extends LydiaScreen {
  ListView list;
  SharedPreferences prefs;
  boolean sports,only;
- int active=-1;
+ // The displayed order changes when pinned sources, searches or favourites change.
+ String activeChannel;
+ static String channelKey(String[] row){
+  if(row.length>4)return "fixed:"+row[6];
+  if(row[1].equals("Kişisel • M3U"))return "personal:"+row[2];
+  return "catalog:"+row[0];
+ }
+ void refreshChannelMarker(){
+  if(!sports&&list!=null&&list.getAdapter()!=null)
+   ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
+ }
  String filter="";
  ArrayList<String[]> all=new ArrayList<>(),games=new ArrayList<>(),shown=new ArrayList<>();
  Handler timer=new Handler(Looper.getMainLooper());
@@ -129,7 +139,7 @@ public class Main extends LydiaScreen {
     card.setDuplicateParentStateEnabled(true);card.setBackground(reactive(false,true));
     card.setPadding(dp(tv?12:2),dp(tv?9:10),dp(tv?12:2),dp(tv?9:10));
     boolean pin=!sports&&row.length>4;
-    boolean playingHere=!sports&&id==active&&!stopped;
+    boolean playingHere=!sports&&!stopped&&channelKey(row).equals(activeChannel);
     String number=String.format(Locale.US,"%02d",i+1);
     card.addView(serial(number,playingHere),dp(tv?78:56),dp(tv?66:58));
     LinearLayout body=line(true);
@@ -376,10 +386,8 @@ public class Main extends LydiaScreen {
    if(!Catalog.personalTR(row[0])&&known.add(row[1]))all.add(new String[]{row[0],"Kişisel • M3U",row[1],""+all.size()});
   }
   updatePool();
-  if(fixedPlaying)active=-1;
   for(int i=0;i<fixedGroups.size();i++){
    Catalog.Source src=fixedGroups.get(i);
-   if(fixedPlaying&&src.urls.contains(playing))active=all.size();
    all.add(new String[]{src.title(),"Spor",src.urls.get(0),""+all.size(),"",src.quality()+" · "+src.format,src.key});
   }
  }
@@ -404,7 +412,6 @@ public class Main extends LydiaScreen {
    for(String row:intl){String[] fields=row.split("\t",2);index(fields[0],fields[1]);}
    invalidateAll();
    rebuildFixed();
-   if(!fixedPlaying&&active>=0){active=-1;for(String[] row:all)if(row[0].equals(label))active=Integer.parseInt(row[3]);}
    refresh();
   });
  }
@@ -529,7 +536,7 @@ public class Main extends LydiaScreen {
   if(((getWindow().getAttributes().flags&flag)!=0)!=keep)getWindow().setFlags(keep?flag:0,flag);
  }
  void stoppedUi(){
-  stopped=true;updateScreen(Player.STATE_IDLE,false);ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
+  stopped=true;refreshChannelMarker();updateScreen(Player.STATE_IDLE,false);ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
   if(!sports&&foreground)timer.post(()->{if(stopped&&!sports&&!isDestroyed()){loadFixed();rebuildFixed();refresh();}});
   pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
   if(foreground&&sports&&!isFinishing())timer.post(()->{if(stopped&&foreground&&sports&&!isDestroyed())schedule();});
@@ -676,6 +683,7 @@ public class Main extends LydiaScreen {
   engine.addListener(playbackListener);
   if(PlaybackService.active&&engine.getCurrentMediaItem()!=null){
    stopped=false;paused=!engine.getPlayWhenReady();ready=engine.getPlaybackState()==Player.STATE_READY;
+   activeChannel=PlaybackService.channelKey;
    label=PlaybackService.title;fixedPlaying=label.startsWith(Catalog.TR1+" (");tvPlaying=PlaybackService.tvChannel;info.setText(label);again.setVisibility(View.GONE);
    if(engine.getCurrentMediaItem().localConfiguration!=null)
     playing=preparedStream=engine.getCurrentMediaItem().localConfiguration.uri.toString();
@@ -725,6 +733,8 @@ public class Main extends LydiaScreen {
   quality.setText("Oto");info.setText(label);reveal();
   int token=++playId;stopped=false;preparedStream="";reused=false;
   PlaybackService.tvChannel=tvPlaying;
+  PlaybackService.channelKey=activeChannel;
+  refreshChannelMarker();
   mini.refresh();configure(managedLive()?0:tvQuality());
   if(foreground)PlaybackService.begin(this,selectedGame==null?label:selectedGame.name(),managedLive()&&playing.startsWith("http:")&&Feeds.validSport(playing));
   else if(PlaybackService.ahead!=null)PlaybackService.ahead.reset(managedLive()&&playing.startsWith("http:")&&Feeds.validSport(playing));
@@ -767,7 +777,7 @@ public class Main extends LydiaScreen {
  }
  void play(int i){
   if(i<0||i>=all.size()){Toast.makeText(this,catalogStatus,0).show();return;}
-  matchQueue.clear();selectedGame=null;active=i;label=all.get(i)[0];playing=all.get(i)[2];
+  matchQueue.clear();selectedGame=null;activeChannel=channelKey(all.get(i));label=all.get(i)[0];playing=all.get(i)[2];
   fixedPlaying=all.get(i).length>4;tvPlaying=!fixedPlaying;
   if(fixedPlaying){
    automatic=true;
@@ -1425,12 +1435,13 @@ public class Main extends LydiaScreen {
  }
  void playSource(String name,String url){
   if(fixedPlaying){
-   active=-1;
+   activeChannel=null;
    for(int i=0;i<fixedGroups.size();i++)if(fixedGroups.get(i).urls.contains(url)){
-    active=all.size()-fixedGroups.size()+i;name=fixedGroups.get(i).title();
+    activeChannel="fixed:"+fixedGroups.get(i).key;name=fixedGroups.get(i).title();
    }
   }
-  if(selectedGame!=null)active=-1;label=name;playing=url;start();
+  if(selectedGame!=null)activeChannel=null;
+  label=name;playing=url;start();
  }
  void enrich(List<Feeds.Match> rows,int ticket,boolean complete){
   Map<String,List<Feeds.Match>> groups=new LinkedHashMap<>();

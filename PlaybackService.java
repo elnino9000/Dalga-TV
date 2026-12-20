@@ -16,7 +16,7 @@ public final class PlaybackService extends Service implements Player.Listener {
  static final int ID=71;
  static ExoPlayer player;
  static Ahead ahead;
- static String title="Lydia Live";
+ static String title="Lydia Live",channelKey;
  static boolean active,attached,tvChannel;
  static PlaybackService running;
  MediaSession session;
@@ -53,7 +53,7 @@ public final class PlaybackService extends Service implements Player.Listener {
  }
  static void disposeIfIdle(){
   if(!attached&&!active&&running==null&&player!=null){
-   player.release();player=null;ahead.release();ahead=null;
+   channelKey=null;player.release();player=null;ahead.release();ahead=null;
   }
  }
  static void detach(){attached=false;disposeIfIdle();}
