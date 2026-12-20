@@ -44,6 +44,9 @@ final class ScoreBoard {
   finally{pool.shutdownNow();}
  }
  static ScoreBoard load(Reader reader,List<String> leagues,ExecutorService pool,long timeoutMs){
+  return load(reader,leagues,pool,timeoutMs,null);
+ }
+ static ScoreBoard load(Reader reader,List<String> leagues,ExecutorService pool,long timeoutMs,java.util.function.Consumer<ScoreBoard> first){
   ScoreBoard result=new ScoreBoard();
   CompletionService<Batch> completed=new ExecutorCompletionService<>(pool);
   List<Future<Batch>> pending=new ArrayList<>();
@@ -57,7 +60,17 @@ final class ScoreBoard {
    for(int i=0;i<URLS.length;i++){
     Future<Batch> done=completed.poll(Math.max(0,deadline-System.nanoTime()),TimeUnit.NANOSECONDS);
     if(done==null)break;
-    try{Batch batch=done.get();batches[batch.source]=batch;}
+    try{
+     Batch batch=done.get();batches[batch.source]=batch;
+     if(first!=null&&batch.matches!=null&&!batch.matches.isEmpty()){
+      // Do not share mutable fixtures with the final multi-source merge.
+      Index initial=new Index();
+      for(Feeds.Match match:batch.matches)initial.add(match.copy());
+      ScoreBoard snapshot=new ScoreBoard();snapshot.success=true;snapshot.rows=initial.rows;
+      snapshot.rows.sort(Comparator.comparingInt(Competitions::priority));
+      first.accept(snapshot);first=null;
+     }
+    }
     catch(ExecutionException ignored){}
    }
   }catch(InterruptedException interrupted){

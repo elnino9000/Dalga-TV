@@ -67,7 +67,10 @@ public class Main extends LydiaScreen {
    return;
   }
   Feeds.Match game=fixtures.get(id);Map<String,String> opts=direct(game);
-  if(opts.isEmpty())return;
+  if(opts.isEmpty()){
+   if(tv)Toast.makeText(this,looking(game)?"Yayın aranıyor…":"Bu maç için TV’de yayın doğrulanamadı.",Toast.LENGTH_SHORT).show();
+   return;
+  }
   if(menu)sources(game);
   else {automatic=true;playMatch(game,opts.keySet().iterator().next(),opts);}
  }
@@ -861,6 +864,15 @@ public class Main extends LydiaScreen {
  public void onBackPressed(){if(full)toggle();else if(!stopped&&PlaybackService.active)moveTaskToBack(true);else super.onBackPressed();}
  public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(mini!=null&&player!=null){full=mini.active||isInPictureInPictureMode()||c.orientation==Configuration.ORIENTATION_LANDSCAPE&&!stopped;resize();}}
  boolean onlyStreams(){return prefs.getBoolean("onlyStreams",true);}
+ boolean autoTvMatches(){return tv&&!prefs.contains("onlyStreams");}
+ void chooseTvMatches(){
+  String[] choices={"Otomatik · Yayın yoksa tüm maçlar","Sadece yayını olan maçlar","Tüm canlı maçlar"};
+  dialog().setTitle("Canlı Maçlar").setSingleChoiceItems(choices,autoTvMatches()?0:onlyStreams()?1:2,(d,i)->{
+   SharedPreferences.Editor editor=prefs.edit();
+   if(i==0)editor.remove("onlyStreams");else editor.putBoolean("onlyStreams",i==1);
+   editor.apply();d.dismiss();refresh();
+  }).setNegativeButton("Kapat",null).show();
+ }
  void refresh(){
   if(sports){pump();considerUpgrade();}
   refreshList();
@@ -876,6 +888,11 @@ public class Main extends LydiaScreen {
     Feeds.Match m=fixtures.get(Integer.parseInt(row[3]));
     if(!require||hasStream(m))shown.add(row);
    }
+   // A TV verifies sources independently. Keep live fixtures accessible
+   // while waiting for its first playable stream, respecting explicit filters.
+   if(shown.isEmpty()&&autoTvMatches()){
+    for(String[] row:games)if(q.isEmpty()||row[4].contains(q))shown.add(row);
+   }
   }else{
    notice.setVisibility(View.GONE);
    for(String[] a:all)if((!only||prefs.getBoolean(favoriteKey(Integer.parseInt(a[3])),false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
@@ -890,6 +907,8 @@ public class Main extends LydiaScreen {
    if(reason.isEmpty())reason=!q.isEmpty()?"Aramayla eşleşen maç bulunamadı":
      browsing&&(SystemClock.elapsedRealtime()-started<18000||matching||ranking||!resolving.isEmpty()||
        !gate.sampling.isEmpty()||probe!=null)?"Yayınlar aranıyor…":"Yayını olan maç bulunamadı";
+   if(tv&&onlyStreams()&&!autoTvMatches()&&!games.isEmpty()&&q.isEmpty())
+    reason=games.size()+" canlı maç · "+reason+"\nListeler → Canlı Maçlar → Tüm canlı maçlar";
    emptyMatches.setText(reason);
   }
   updateList(previous);
@@ -1196,13 +1215,25 @@ public class Main extends LydiaScreen {
     check.prepare();
    }catch(RuntimeException failure){finish(false);}
   }
-  public void onRenderedFirstFrame(){finish(true);}
+  // TV codecs can report size or a live timeline after the first rendered frame.
+  boolean rendered;
+  public void onRenderedFirstFrame(){rendered=true;confirmFrame();}
+  public void onEvents(Player player,Player.Events events){if(rendered)confirmFrame();}
+  void confirmFrame(){
+   if(probe!=this||ticket!=seq||check==null)return;
+   if(check.isCurrentMediaItemLive()&&check.isCurrentMediaItemDynamic()&&videoHeight()>0)finish(true);
+  }
+  int videoHeight(){
+   int height=check.getVideoSize().height;
+   androidx.media3.common.Format format=check.getVideoFormat();
+   return height>0||format==null?height:format.height;
+  }
   public void onPlayerError(PlaybackException error){finish(false);}
   void finish(boolean frame){
    if(probe!=this||ticket!=seq)return;
    if(frame&&check!=null){
     androidx.media3.common.Format f=check.getVideoFormat();
-    int max=check.getVideoSize().height;
+    int max=videoHeight();
     int fps=f==null?0:Math.max(0,Math.round(f.frameRate));
     int kbps=f==null?0:Math.max(0,f.bitrate/1000);
     frame=max>0;
@@ -1489,7 +1520,8 @@ public class Main extends LydiaScreen {
   int fpsIndex=filterIndex+1;
   entries=Arrays.copyOf(entries,fpsIndex+(frameSync==null?0:1));
   if(frameSync!=null)entries[fpsIndex]="Otomatik FPS uyumu · "+(matchFps()?"Açık":"Kapalı");
-  entries[filterIndex]="Sadece yayını olan maçları göster · "+(onlyStreams()?"Açık":"Kapalı");
+  entries[filterIndex]=tv?"Canlı Maçlar · "+(autoTvMatches()?"Otomatik":onlyStreams()?"Yayını olanlar":"Tümü")
+    :"Sadece yayını olan maçları göster · "+(onlyStreams()?"Açık":"Kapalı");
   entries[notificationIndex]="Arka plan ve bildirim ayarları";
   if(mini.supported){
    entries[3]="Otomatik küçük pencere · "+(mini.enabled()?"Açık":"Kapalı");
@@ -1497,6 +1529,7 @@ public class Main extends LydiaScreen {
   dialog().setTitle("Listeler · "+personal.size()+" yayın")
    .setItems(entries,(d,i)->{
     if(i==fpsIndex){toggleFps();return;}
+    if(i==filterIndex&&tv){chooseTvMatches();return;}
     if(i==filterIndex){prefs.edit().putBoolean("onlyStreams",!onlyStreams()).apply();refresh();return;}
     if(i==notificationIndex){
      if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED&&!prefs.getBoolean("askedNotify",false)){
@@ -1938,10 +1971,17 @@ public class Main extends LydiaScreen {
   if(!foreground||!sports||isDestroyed())return;
   int generation=scoreGeneration;
   timer.postDelayed(scoreTick,ScoreBoard.PERIOD);
+  boolean preview=tv&&fixtures.isEmpty();
   scoreTask=scorePool.submit(()->{
-   ScoreBoard update=ScoreBoard.load(scoreReader,leagues,scoreSources,11000);
+   ScoreBoard update=ScoreBoard.load(scoreReader,leagues,scoreSources,11000,preview?first->timer.post(()->{
+    if(generation==scoreGeneration&&foreground&&sports&&!isDestroyed()&&fixtures.isEmpty())applyScores(first);
+   }):null);
    timer.post(()->{
-    if(generation==scoreGeneration&&foreground&&sports&&!isDestroyed())applyScores(update);
+    if(generation!=scoreGeneration||!foreground||!sports||isDestroyed())return;
+    applyScores(update);
+    if(tv&&!update.success){
+     timer.removeCallbacks(scoreTick);timer.postDelayed(scoreTick,15000);
+    }
    });
    return update;
   });

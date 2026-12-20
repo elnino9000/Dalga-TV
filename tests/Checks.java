@@ -330,6 +330,14 @@ class Checks {
   check(retries.get()==2&&recovered.rows.size()==4&&recovered.errors.isEmpty());
   java.util.concurrent.ExecutorService scoring=java.util.concurrent.Executors.newFixedThreadPool(4);
   try{
+   java.util.concurrent.CountDownLatch previewReady=new java.util.concurrent.CountDownLatch(1);
+   java.util.concurrent.atomic.AtomicReference<ScoreBoard> preview=new java.util.concurrent.atomic.AtomicReference<>();
+   ScoreBoard allSources=ScoreBoard.load(url->{
+    if(!url.equals(Scout.FLASH)&&!previewReady.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException();
+    return pages.get(url);
+   },Collections.emptyList(),scoring,5000,snapshot->{preview.set(snapshot);previewReady.countDown();});
+   check(preview.get()!=null&&preview.get().rows.size()==2&&allSources.rows.size()==4);
+   check(preview.get().rows.get(0).evidence.size()==1&&allSources.rows.get(0).evidence.size()==2);
    ScoreBoard slow=ScoreBoard.load(url->{if(url.equals(Scout.SCORES))Thread.sleep(5000);return pages.get(url);},Collections.emptyList(),scoring,800);
    check(slow.rows.size()==4&&slow.warnings.equals(Collections.singletonList("LiveScore zaman aşımı")));
   }finally{scoring.shutdownNow();}

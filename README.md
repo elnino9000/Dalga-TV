@@ -1,4 +1,4 @@
-# Lydia Live 7.2
+# Lydia Live 7.3
 
 Telefon ve TV’de görünür yayın oynarken veya yüklenirken ekran açık kalır. Duraklatınca normal uyku ayarları geçerlidir. TV’de Ana Ekran tuşu yayını kapatır. Telefonda küçük pencere ve arka plan sesi kullanılabilir.
 
@@ -51,7 +51,7 @@ Listeler menüsünde M3U ekle seçeneği farklı listeleri birleştirir. Aynı a
 
 ## Yayın kontrolü
 
-Canlı Maçlar açıkken liste 45 saniyede bir güncellenir. LiveScore, Flashscore, Footlive ve SoccerStats247 eşzamanlı taranır. İki takım adı ve varsa başlama saati karşılaştırılarak eşleşen kayıtlar tek kartta birleştirilir. Varsayılan görünüm yalnızca cihazın yayınını doğruladığı maçları gösterir. Katalog eşleştirme ve yayın sıralama işleri arka planda yürütülür. Yayın durumu kartta güncellenir. Listeler menüsündeki “Sadece yayını olan maçları göster” seçeneği varsayılan olarak açıktır. Doğrulanmış yayınlar çözünürlüğe göre sıralanır. 720p dahil düşük çözünürlükler de kullanılabilir. Video kontrolü sahada doğru takımların olduğunu ya da bağlantının kesintisiz süreceğini garanti etmez.
+Canlı Maçlar açıkken liste 45 saniyede bir güncellenir. LiveScore, Flashscore, Footlive ve SoccerStats247 eşzamanlı taranır. İki takım adı ve varsa başlama saati karşılaştırılarak eşleşen kayıtlar tek kartta birleştirilir. Telefon varsayılan olarak yalnızca cihazın yayınını doğruladığı maçları gösterir. Google TV’de Listeler → Canlı Maçlar → Otomatik seçiliyken hiç yayın doğrulanmadıysa maçlar yayın durumuyla görünür. İlk yayın doğrulandığında yalnızca doğrulanmış maçlar gösterilir. Tüm canlı maçlar seçeneği listeyi sürekli açık tutar. Katalog eşleştirme ve yayın sıralama işleri arka planda yürütülür. Yayın durumu kartta güncellenir. Daha önce elle yapılmış filtre seçimleri korunur. Doğrulanmış yayınlar çözünürlüğe göre sıralanır. 720p dahil düşük çözünürlükler de kullanılabilir. Video kontrolü sahada doğru takımların olduğunu ya da bağlantının kesintisiz süreceğini garanti etmez.
 
 ## Maç ve yayın eşleştirme
 
@@ -100,7 +100,7 @@ LiveScore, Footlive, LiveTV futbol dizinleri, Live Soccer TV lig ve maç sayfala
 - Python 3 ile `python3 tools/check.py` üç saatte bir UTC saatinin 17. dakikasında çalışacak şekilde tanımlıdır. GitHub zamanlaması gecikebilir. Kontrol, HLS listeleri ve medya parçalarını okur. Eksik kaynakta tanımlanmış yayın sayfasındaki açık bağlantıları, katalogları ve kalıcı HLS varyantlarını dener. Oturum bağlantılarını depolamaz. Adres bulamazsa son kayıtları korur. Otomasyon kanal kataloğundaki HLS içindir.
 - `bash tests/run.sh` çevrimdışı örneklerle ayrıştırma ve onarımı test eder. İlk derlemede bağımlılıklar için internet gerekir.
 - JDK 17, Gradle 8.11.1, Python 3, Android SDK 35 ve Build Tools 35.0.0 ile ANDROID_HOME ayarlandıktan sonra `bash build.sh` komutunu çalıştırın. R8 küçültmesi ve APK bileşen kontrolü otomatik çalışır. Android arayüz testi için `gradle -p mobile testDebugUnitTest` kullanın.
-- Android APK iş akışı ana dalda derleme yapar. v7.2 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
+- Android APK iş akışı ana dalda derleme yapar. v7.3 etiketi veya manuel çalıştırma ile imzalama ve yayımlama adımları devreye girer. DALGA_STORE_BASE64 ve DALGA_STORE_PASSWORD GitHub Actions sırları yoksa yalnızca imzasız derleme çıktısı oluşur. Yayımlama adımı mevcut Dalga TV sertifikasının SHA-256 değerini denetler. Anahtarı veya parolayı Git'e koymayın.
 - GitHub dağıtımı için contents write izni gerekir. Uygulamanın ağ, bildirim ve arka plan medya izinleri AndroidManifest.xml içindedir.
 
 Android bağımlılıkları mobile/build.gradle içindedir. Sunucu ölçüm araçları tools/deps.py ve deps.sha256 kullanır. jsoup lisansı assets/jsoup-license.txt içindedir.
