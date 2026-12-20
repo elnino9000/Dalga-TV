@@ -60,26 +60,6 @@ final class MatchLinks {
    result.putIfAbsent(url,entry.getKey().replaceFirst("^▶ *",""));
   }
  }
- void open(){
-  List<Feeds.Match> games=new ArrayList<>();
-  List<String> labels=new ArrayList<>();
-  for(Feeds.Match game:host.fixtures){
-   int n=options(game).size();
-   if(n>0){games.add(game);labels.add(game.name()+"\n"+n+" kaynak");}
-  }
-  if(games.isEmpty()){
-   host.dialog().setTitle("Maç bağlantıları").setMessage("Henüz 1080p veya üzeri bir yayın bulunamadı.")
-    .setPositiveButton("Yenile",(d,i)->{host.startScores();if(host.stopped)host.schedule();})
-    .setNegativeButton("Kapat",null).show();return;
-  }
-  host.sourceSheet("Maç bağlantıları","MAÇ SEÇ  ·  "+games.size()+" MAÇ",labels,i->sources(games.get(i)));
- }
- void sources(Feeds.Match game){
-  Map<String,String> map=options(game);
-  if(map.isEmpty()){message("Maç veya yayın artık listede yok");return;}
-  List<String> routes=new ArrayList<>(map.keySet());
-  host.sourceSheet(game.name(),"KONTROL ET VE KOPYALA",new ArrayList<>(map.values()),i->check(game,routes.get(i)));
- }
  static final class Result {
   final String url;
   final int height;
@@ -100,23 +80,31 @@ final class MatchLinks {
  interface Verifier {Result run(String link,String alternate,String route)throws Exception;}
  Verifier verifier=MatchLinks::probe;
  static Result probe(String link,String alternate,String route)throws Exception{
-  String media=link;
-  if(Feeds.supported(link)){
-   media="";
-   Set<String> paths=new LinkedHashSet<>(Arrays.asList(alternate,route));
-   paths.remove("");paths.add("");
-   for(String path:paths){
-    if(Thread.currentThread().isInterrupted())throw new InterruptedException();
-    if(!path.isEmpty()&&!Feeds.playerPage(path))continue;
-    try{media=Feeds.resolve(link,path,true);}catch(Exception unavailable){continue;}
-    if(!media.isEmpty())break;
-   }
+  if(!Feeds.supported(link))return sample(link);
+  Set<String> paths=new LinkedHashSet<>(Arrays.asList(alternate,route));
+  paths.remove("");paths.add("");
+  Set<String> seen=new HashSet<>();
+  Result best=null;
+  for(String path:paths){
+   if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+   if(!path.isEmpty()&&!Feeds.playerPage(path))continue;
+   try{
+    String media=Feeds.resolve(link,path,true);
+    if(!seen.add(media))continue;
+    Result value=sample(media);
+    if(value!=null&&(best==null||value.height>best.height))best=value;
+    if(best!=null&&best.valid())break;
+   }catch(InterruptedException cancelled){throw cancelled;}
+    catch(Exception unavailable){continue;}
   }
+  return best;
+ }
+ static Result sample(String media)throws Exception{
   if(!transferable(media,System.currentTimeMillis()))return null;
   Feeds.Sample sample=Feeds.liveSample(media,VideoHeight::read);
   return sample==null?null:new Result(media,VideoHeight.read(sample.data));
  }
- void check(Feeds.Match game,String link){
+ void check(Feeds.Match game,String link,boolean external){
   cancel();
   if(!options(game).containsKey(link)){message("Yayın değişti, yeniden seçin");return;}
   int ticket=generation;
@@ -127,11 +115,11 @@ final class MatchLinks {
    Result result=null;
    try{result=verifier.run(link,alternate,route);}catch(Exception ignored){}
    Result verified=result;
-   host.timer.post(()->finish(ticket,game,link,verified));
+   host.timer.post(()->finish(ticket,game,link,external,verified));
   });
-  host.timer.postDelayed(()->finish(ticket,game,link,null),30000);
+  host.timer.postDelayed(()->finish(ticket,game,link,external,null),30000);
  }
- void finish(int ticket,Feeds.Match game,String link,Result result){
+ void finish(int ticket,Feeds.Match game,String link,boolean external,Result result){
   if(ticket!=generation)return;
   cancel();
   if(host.isDestroyed()||host.isFinishing()||!host.foreground||!current(game))return;
@@ -140,26 +128,28 @@ final class MatchLinks {
     "Ölçülen görüntü "+result.height+"p. En az 1080p gerekiyor.":
     "Bu cihazda doğrudan açılabilen bir 1080p HLS bağlantısı doğrulanamadı. Kaynak özel erişim bilgisi gerektirebilir.";
    active=host.dialog().setTitle(game.name()).setMessage(reason)
-     .setPositiveButton("Yeniden dene",(d,i)->check(game,link))
-     .setNeutralButton("Kaynaklar",(d,i)->sources(game)).setNegativeButton("Kapat",null).show();
+     .setPositiveButton("Yeniden dene",(d,i)->check(game,link,external))
+     .setNeutralButton("Kaynaklar",(d,i)->host.sources(game)).setNegativeButton("Kapat",null).show();
    return;
   }
-  active=host.dialog().setTitle(game.name()).setMessage(result.height+"p · HLS · "+Uri.parse(result.url).getHost()+
-    "\n\nBu cihazda video örneği alındı. Bağlantı geçici olabilir. Oynatıcı kaliteyi otomatik seçebilir. Yalnızca güvendiğiniz oynatıcıda kullanın.")
-    .setPositiveButton("Kopyala",(d,i)->deliver(game,link,result,false))
-    .setNeutralButton("Başka oynatıcıda aç",(d,i)->deliver(game,link,result,true))
-    .setNegativeButton("Kaynaklar",(d,i)->sources(game)).show();
+  deliver(game,link,result,external);
  }
  void deliver(Feeds.Match game,String link,Result result,boolean external){
   if(!current(game)||host.gate.conflicts.contains(link)||host.gate.conflicts.contains(result.url)){
    message("Maç veya kaynak değişti");return;
   }
-  if(!result.valid()){message("Bağlantı yeniden kontrol ediliyor");check(game,link);return;}
+  if(!result.valid()){message("Bağlantı yeniden kontrol ediliyor");check(game,link,external);return;}
   try{
    if(external){
     Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(result.url),"video/*");
-    if(!host.stopped)host.engine.pause();
-    host.startActivity(Intent.createChooser(intent,"Oynatıcı seç"));
+    try{
+     host.startActivity(intent.setPackage("org.videolan.vlc"));
+     if(!host.stopped)host.engine.pause();
+    }catch(ActivityNotFoundException missing){
+     active=host.dialog().setTitle("VLC bulunamadı").setMessage("Bağlantıyı başka bir oynatıcıda kullanabilirsiniz.")
+      .setPositiveButton("Kopyala",(d,i)->deliver(game,link,result,false))
+      .setNegativeButton("Kaynaklar",(d,i)->host.sources(game)).show();
+    }
    }else{
     ClipData clip=ClipData.newPlainText("Lydia Live",result.url);
     PersistableBundle extras=new PersistableBundle();

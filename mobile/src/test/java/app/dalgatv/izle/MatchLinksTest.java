@@ -29,10 +29,11 @@ public class MatchLinksTest {
  }
  @Test public void phone()throws Exception{exercise();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv()throws Exception{exercise();}
- static void click(Main a){
+ static void click(Main a,Feeds.Match game,String action){
+  a.sources(game);
   ListView list=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
   assertEquals(1,list.getCount());
-  list.performItemClick(null,0,0);
+  list.getAdapter().getView(0,null,list).findViewWithTag(action).performClick();
  }
  void exercise()throws Exception{
   try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
@@ -44,27 +45,25 @@ public class MatchLinksTest {
    a.matchLinks.remember(game,a.watchOptions(game));a.shared.rows.remove(game);
    assertTrue(a.matchLinks.options(game).containsKey(url));
    a.matchLinks.verifier=(link,alt,route)->new MatchLinks.Result(link,1080);
-   a.chooseList();AlertDialog settings=ShadowAlertDialog.getLatestAlertDialog();
-   settings.getListView().performItemClick(null,0,0);
-   Shadows.shadowOf(Looper.getMainLooper()).idle();
-   click(a);click(a);
-   AlertDialog result=null;
+   click(a,game,"copy");
    for(int n=0;n<100;n++){
     Shadows.shadowOf(Looper.getMainLooper()).idle();
-    result=ShadowAlertDialog.getLatestAlertDialog();
-    if(result.getButton(-1)!=null&&"Kopyala".contentEquals(result.getButton(-1).getText()))break;
+    if(a.getSystemService(ClipboardManager.class).hasPrimaryClip())break;
     Thread.sleep(10);
    }
-   assertEquals("Kopyala",result.getButton(-1).getText().toString());
-   result.getButton(-1).performClick();
-   Shadows.shadowOf(Looper.getMainLooper()).idle();
    ClipData clip=a.getSystemService(ClipboardManager.class).getPrimaryClip();
    assertEquals(url,clip.getItemAt(0).getText().toString());
    assertTrue(clip.getDescription().getExtras().getBoolean("android.content.extra.IS_SENSITIVE"));
-   a.matchLinks.deliver(game,url,new MatchLinks.Result(url,1080),true);
-   Intent chooser=Shadows.shadowOf(a).getNextStartedActivity();
-   assertEquals(Intent.ACTION_CHOOSER,chooser.getAction());
-   Intent view=chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+   click(a,game,"vlc");
+   Intent view=null;
+   for(int n=0;n<100&&view==null;n++){
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    view=Shadows.shadowOf(a).getNextStartedActivity();
+    Thread.sleep(10);
+   }
+   assertNotNull(view);
+   assertEquals(Intent.ACTION_VIEW,view.getAction());
+   assertEquals("org.videolan.vlc",view.getPackage());
    assertEquals(url,view.getDataString());
    game.time="FT";assertTrue(a.matchLinks.options(game).isEmpty());
   }

@@ -69,10 +69,25 @@ def verify(rows, hints=None, diagnostics=False):
             return None
     with futures.ThreadPoolExecutor(10) as pool:
         good = {url: result for url, result in zip(urls, pool.map(isolated, urls)) if result is not None}
-        # Retry failed HD candidates once, only after each distinct URL had a turn.
-        retry = [u for u in urls if u not in good and (hints.get(u,0)>=1080 or u in hd)][:20]
+        # Retry unmeasured links too. Give each fixture a turn before
+        # spending the remaining retry budget on additional mirrors.
+        buckets = {}
+        for u in urls:
+            height = good.get(u, {}).get('height', 0)
+            if not height or (height < 1080 and hints.get(u, 0) >= 1080):
+                owner = resolved.get(u, min(owners[u]))
+                buckets.setdefault(owner, []).append(u)
+        retry = []
+        while buckets and len(retry) < 40:
+            for owner in list(buckets):
+                retry.append(buckets[owner].pop(0))
+                if not buckets[owner]:
+                    del buckets[owner]
+                if len(retry) == 40:
+                    break
         for url,result in zip(retry,pool.map(isolated,retry)):
-            if result is not None:good[url]=result
+            if result is not None and (url not in good or result.get('height',0)>good[url].get('height',0)):
+                good[url]=result
     for u,ids in owners.items():
         outcome = ('ambiguous' if len(ids)>1 and u not in resolved else 'unverified' if u not in good else
                    str(good[u].get('height',0))+'p')

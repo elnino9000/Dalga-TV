@@ -109,6 +109,14 @@ class FootballHD(unittest.TestCase):
             streams.verify(rows,{u:720})
         self.assertEqual(rows[0]['checked'][0]['height'],2160)
 
+    def test_retry_unknown_link_and_keep_best(self):
+        url='https://tv.example/live.m3u8'
+        for initial,second,want in [(0,1080,1080),(720,0,720),(720,2160,2160)]:
+            rows=[dict(candidates={url:'channel' if initial==0 else 'Full HD'})]
+            with patch.object(streams,'profile',side_effect=[(initial,50),(second,50)]), patch.object(streams,'probe',return_value=(True,[])):
+                streams.verify(rows)
+            self.assertEqual(rows[0]['checked'][0]['height'],want)
+
     def test_quality_queue(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [720,0,1080,2160,1440]]
         rows = [dict(candidates=dict.fromkeys(urls,'Channel'))]

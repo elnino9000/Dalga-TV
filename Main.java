@@ -93,8 +93,9 @@ public class Main extends LydiaScreen {
     int size=Scout.height(links.keySet().iterator().next());
     monitor.mark(playbackLink(game,links.values().iterator().next()),"card_"+size+"p");
     String quality=size>0?size+"p":"İzle";
-    status.setText("▶ "+quality+"\n"+links.size()+" yayın");
-    status.setContentDescription(quality+" · "+links.size()+" yayın · Kaynaklar");
+    int count=distinctVideos(game,links);
+    status.setText("▶ "+quality+"\n"+count+" yayın"+(count<links.size()?"\n+"+(links.size()-count)+" yedek":""));
+    status.setContentDescription(status.getText()+" · Kaynaklar");
    }else{
     status.setText(looking(game)?"Aranıyor…":"Yayın yok");
     status.setContentDescription(null);
@@ -165,7 +166,7 @@ public class Main extends LydiaScreen {
      TextView home=teamLine(body,game.home,paper,locale),away=teamLine(body,game.away,gray,locale);
      TextView status=detail("",paper);status.setLetterSpacing(0);status.setTextSize(tv?17:13);
      status.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-     status.setTypeface(Typeface.DEFAULT_BOLD);status.setSingleLine(false);status.setMaxLines(2);
+     status.setTypeface(Typeface.DEFAULT_BOLD);status.setSingleLine(false);status.setMaxLines(3);
      card.addView(status,dp(tv?106:75),dp(50));
      if(!tv)status.setOnClickListener(v->sources(game));
      MatchCard holder=new MatchCard(clock,home,away,status);
@@ -1854,13 +1855,8 @@ public class Main extends LydiaScreen {
   if(mini.supported){
    entries[3]="Otomatik küçük pencere · "+(mini.enabled()?"Açık":"Kapalı");
   }
-  String[] settings=new String[entries.length+1];
-  settings[0]="Maç bağlantıları · Kopyala veya aç";
-  System.arraycopy(entries,0,settings,1,entries.length);
   dialog().setTitle("Ayarlar")
-   .setItems(settings,(d,position)->{
-    if(position==0){matchLinks.open();return;}
-    int i=position-1;
+   .setItems(entries,(d,i)->{
     if(i==fpsIndex){toggleFps();return;}
     if(i==filterIndex&&tv){chooseTvMatches();return;}
     if(i==filterIndex){prefs.edit().putBoolean("onlyStreams",!onlyStreams()).apply();refresh();return;}
@@ -2438,6 +2434,10 @@ public class Main extends LydiaScreen {
   sourceSheet(title,"YAYIN SEÇ  ·  "+labels.size()+" KAYNAK",labels,choose);
  }
  void sourceSheet(String title,String caption,List<String> labels,java.util.function.IntConsumer choose){
+  sourceSheet(title,caption,labels,choose,null,null);
+ }
+ void sourceSheet(String title,String caption,List<String> labels,java.util.function.IntConsumer choose,
+                  java.util.function.IntConsumer vlc,java.util.function.IntConsumer copy){
   if(isDestroyed()||isFinishing()||labels.isEmpty())return;
   if(sourceDialog!=null)sourceDialog.dismiss();
   LinearLayout sheet=line(true);
@@ -2450,17 +2450,31 @@ public class Main extends LydiaScreen {
   ListView choices=new ListView(this);choices.setTag("sourceList");
   choices.setDivider(new android.graphics.drawable.ColorDrawable(rule));choices.setDividerHeight(dp(1));
   choices.setSelector(reactive(false,true));
+  AlertDialog dialog=dialog().setView(sheet).create();sourceDialog=dialog;
+  choices.setItemsCanFocus(vlc!=null);
   choices.setAdapter(new BaseAdapter(){
    public int getCount(){return labels.size();}
    public Object getItem(int i){return labels.get(i);}
    public long getItemId(int i){return i;}
    public View getView(int i,View old,ViewGroup parent){
     TextView item=text(String.format(Locale.ROOT,"%02d   ",i+1)+labels.get(i),tv?16:15,paper);
-    item.setMinHeight(dp(58));item.setPadding(dp(12),dp(10),dp(12),dp(10));return item;
+    item.setMinHeight(dp(58));item.setPadding(dp(12),dp(10),dp(12),dp(10));
+    if(vlc==null)return item;
+    LinearLayout row=line(false);
+    item.setFocusable(true);item.setBackground(reactive(false,false));
+    item.setOnClickListener(v->{dialog.dismiss();choose.accept(i);});
+    row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+    for(boolean external:new boolean[]{true,false}){
+     TextView action=text(external?"VLC’de aç":"Kopyala",tv?15:13,external?mint:paper);
+     action.setTag(external?"vlc":"copy");action.setGravity(Gravity.CENTER);
+     action.setFocusable(true);action.setBackground(reactive(false,false));
+     action.setOnClickListener(v->{dialog.dismiss();(external?vlc:copy).accept(i);});
+     row.addView(action,dp(tv?106:76),-1);
+    }
+    return row;
    }
   });
   sheet.addView(choices,new LinearLayout.LayoutParams(-1,-2,1));
-  AlertDialog dialog=dialog().setView(sheet).create();sourceDialog=dialog;
   choices.setOnItemClickListener((p,v,i,id)->{dialog.dismiss();choose.accept(i);});
   TextView close=text("Kapat",15,mint);close.setGravity(Gravity.CENTER);close.setFocusable(true);
   close.setBackground(reactive(false,false));close.setOnClickListener(v->dialog.dismiss());
@@ -2492,11 +2506,21 @@ public class Main extends LydiaScreen {
    Toast.makeText(this,"Kaynak listesi değişti",0).show();
   });
  }
+ int distinctVideos(Feeds.Match game,Map<String,String> links){
+  Set<String> seen=new HashSet<>();
+  for(String media:links.values()){
+   String route=playbackLink(game,media);
+   String finalUrl=resolved.getOrDefault(route,"");
+   String hash=shared.samples.getOrDefault(route,shared.samples.get(media));
+   seen.add(hash!=null?hash:finalUrl.isEmpty()?route:finalUrl);
+  }
+  return seen.size();
+ }
  void sources(Feeds.Match game){
   if(game==null)return;
   LinkedHashMap<String,String> options=watchOptions(game);
-  if(options.isEmpty())return;
   List<String> display=new ArrayList<>(),urls=new ArrayList<>();
+  Map<String,Integer> originals=new HashMap<>();
   for(Map.Entry<String,String> e:options.entrySet()){
    String media=e.getValue(),route=playbackLink(game,media);
    urls.add(route);
@@ -2508,17 +2532,27 @@ public class Main extends LydiaScreen {
     if(hint==0)label+=" · Maç teyitsiz";
    }
    if(unstable.getOrDefault(route,0L)>SystemClock.elapsedRealtime())label+=" · Son deneme başarısız";
+   String hash=shared.samples.getOrDefault(route,shared.samples.get(media));
+   if(hash!=null){
+    Integer first=originals.putIfAbsent(hash,urls.size());
+    if(first!=null)label+=" · "+first+". yayının yedeği";
+   }
    display.add(label);
   }
-  sourceSheet(game.name(),display,i->{
+  for(Map.Entry<String,String> saved:matchLinks.options(game).entrySet())if(!urls.contains(saved.getKey())){
+   urls.add(saved.getKey());display.add(saved.getValue()+" · Tekrar dene");
+  }
+  if(urls.isEmpty())return;
+  sourceSheet(game.name(),"YAYIN SEÇ  ·  "+urls.size()+" BAĞLANTI",display,i->{
    if(fixtures.contains(game)){
     LinkedHashMap<String,String> latest=watchOptions(game);
     for(Map.Entry<String,String> e:latest.entrySet())if(urls.get(i).equals(playbackLink(game,e.getValue()))){
      automatic=false;playMatch(game,e.getKey(),latest);return;
     }
    }
-   Toast.makeText(this,"Yayın değişti, yeniden seçin",0).show();
-  });
+   if(matchLinks.options(game).containsKey(urls.get(i)))matchLinks.check(game,urls.get(i),true);
+   else Toast.makeText(this,"Yayın değişti, yeniden seçin",0).show();
+  },i->matchLinks.check(game,urls.get(i),true),i->matchLinks.check(game,urls.get(i),false));
  }
  Runnable tick=new Runnable(){public void run(){if(sports&&foreground){if(stopped)schedule();else quiet();}}};
  protected void onResume(){

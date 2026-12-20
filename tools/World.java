@@ -134,13 +134,16 @@ public class World {
   JSONArray window=prepare(slots,stamp);
   // Localized indexes sometimes publish different links for the same event.
   // Never create a new fixture from an alternate player page.
-  List<Feeds.Match> regional=new ArrayList<>();
-  Feeds.events(regional,tr.get());
-  Map<String,String> extraPages=new HashMap<>();
-  for(Feeds.Match page:regional)if(!page.eventId.isEmpty())extraPages.put(page.eventId,page.event);
+  Map<String,Set<String>> extraPages=new HashMap<>();
+  for(String index:List.of(events.get(),tr.get(),ru.get())){
+   List<Feeds.Match> regional=new ArrayList<>();
+   Feeds.events(regional,index);
+   for(Feeds.Match page:regional)if(!page.eventId.isEmpty()&&!page.event.isEmpty())
+    extraPages.computeIfAbsent(page.eventId,k->new LinkedHashSet<>()).add(page.event);
+  }
   for(Feeds.Match m:matches){
    if(!m.event.isEmpty())fetch(m.event);
-   if(extraPages.containsKey(m.eventId))fetch(extraPages.get(m.eventId));
+   for(String page:extraPages.getOrDefault(m.eventId,Collections.emptySet()))fetch(page);
    if(!m.url.isEmpty())fetch(m.url);
   }
   // Preserve regional channel names only while the same fixture is still live.
@@ -174,8 +177,7 @@ public class World {
    if(!m.event.isEmpty()){
     String html=fetch(m.event).get();
     Feeds.players(m,html);Feeds.eventMedia(m,html,m.event);
-    String extra=extraPages.get(m.eventId);
-    if(extra!=null&&!extra.equals(m.event)){
+    for(String extra:extraPages.getOrDefault(m.eventId,Collections.emptySet()))if(!extra.equals(m.event)){
      int before=m.web.size();
      Feeds.players(m,fetch(extra).get());
      additional+=m.web.size()-before;
@@ -187,6 +189,16 @@ public class World {
       return copy;
      }));
     }
+   }
+   // Keep missing player candidates only for the same live event and only
+   // for remeasurement. Never restore a prior height, route or media token.
+   if(!m.eventId.isEmpty())for(Feeds.Match old:previous)if(m.eventId.equals(old.eventId)){
+    Set<String> seen=new HashSet<>();
+    for(String link:m.web.values())seen.add(Feeds.playerKey(link));
+    old.web.forEach((name,link)->{
+     if(old.videoHeights.getOrDefault(link,0)>=1080&&Feeds.supported(link)&&seen.add(Feeds.playerKey(link)))
+      Competitions.append(m.web,Collections.singletonMap(name,link));
+    });
    }
    for(String link:m.ranked().values())if(Feeds.supported(link))fetch(link);
   }

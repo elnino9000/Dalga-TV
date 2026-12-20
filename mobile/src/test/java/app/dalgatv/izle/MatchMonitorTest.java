@@ -25,6 +25,7 @@ public class MatchMonitorTest {
    assertTrue(other.score(v)<0);
    assertEquals(0,other.score("https://other.example/path"));
    a.shared.samples.put(u,"same");a.shared.samples.put(v,"same");
+   assertEquals(1,a.distinctVideos(m,a.watchOptions(m)));
    a.sources(m);
    android.widget.ListView choices=a.sourceDialog.getWindow().getDecorView().findViewWithTag("sourceList");
    assertEquals(2,choices.getCount());
