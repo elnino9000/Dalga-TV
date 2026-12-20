@@ -693,6 +693,11 @@ class Checks {
   check(Feeds.hdLayers(root,adaptive).equals(Arrays.asList("https://video.example/utra.m3u8","https://video.example/high.m3u8","https://video.example/low.m3u8")));
   check(Feeds.hdLayers(root.replace(".example/",".example:443/"),adaptive).size()==3);
   check(Feeds.hdLayers(root.replace(".example/",".example:8443/"),adaptive).isEmpty());
+  String broken="#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=9999999999999999999999\nbad.m3u8\n#EXT-X-STREAM-INF: BANDWIDTH=960000\n# comment\n\nmain.m3u8";
+  check(Feeds.hdLayers(root,broken).equals(List.of("https://video.example/main.m3u8")));
+  Feeds.Sample measuredBest=Feeds.bestSample(List.of("1","bad","2","3","4"),
+    layer->new Feeds.Sample(new byte[]{Byte.parseByte(layer)},0,0),data->data[0]*540);
+  check(measuredBest.fromMaster&&measuredBest.data[0]==4);
   LiveGate deniedGate=new LiveGate();
   deniedGate.samples(checks,Collections.emptyMap(),2);deniedGate.sampled(aUrl,-1);
   deniedGate.retryFailures("");check(deniedGate.attempted.contains(aUrl));

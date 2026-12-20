@@ -2,6 +2,8 @@ package app.dalgatv.izle;
 
 public class QualityCheck {
  public static void main(String[] args)throws Exception{
+  int best=Quality.best(java.util.List.of("bad","720","1080","1440","2160"),Integer::parseInt);
+  if(best!=2160)throw new AssertionError("Missed late UHD");
   if(Quality.sampledHeight(new byte[1024])!=0)throw new AssertionError("Non-video accepted");
   for(String type:new String[]{"mpegts","mp4"})for(int height:new int[]{720,1080,1440}){
    int width=height*16/9;

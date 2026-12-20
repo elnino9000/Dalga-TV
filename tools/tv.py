@@ -21,29 +21,40 @@ def frame(data):
         return 0
     return max(((min(s.get('height',0),s.get('width',0)),fps(s)) for s in streams),default=(0,0))
 
-def profile(url,depth=0,*,match=False):
+def profile(url,depth=0,*,match=False,budget=None):
     try:
+        if match:
+            if budget is None:budget=[12]
+            if budget[0]<=0:return (0,0)
+            budget[0]-=1
         base,data=read(url)
         body=data.decode('utf-8-sig').strip()
         if not body.startswith('#EXTM3U') or '#EXT-X-ENDLIST' in body:return (0,0)
         if '#EXT-X-STREAM-INF:' in body:
             if depth>=2:return (0,0)
+            if match:
+                body='\n'.join(line.strip() for line in body.splitlines()
+                    if line.strip() and not line.strip().startswith('# '))
             layers=[]
             for meta,path in re.findall(r'#EXT-X-STREAM-INF:([^\n]+)\n([^\n]+)',body):
-                size=re.search(r'RESOLUTION=\d+x(\d+)',meta)
+                size=re.search(r'RESOLUTION=\d+[xX](\d+)',meta)
                 h=int(size[1]) if size else 0
                 fps=re.search(r'FRAME-RATE=([0-9.]+)',meta)
                 rate=re.search(r'\bBANDWIDTH=([0-9]+)', meta) if match else None
-                if not h or h>=720:
+                if match or not h or h>=720:
                     layers.append((h,float(fps[1]) if fps else 0,int(rate[1]) if rate else 0,urljoin(base,path.strip())))
             best=(0,0)
+            if match:
+                # Sample unknown video before low tiers, even on a long ladder.
+                layers.sort(key=lambda l:(l[0]>=1080, l[0]==0, l[0], l[2], l[1]),reverse=True)
+            else:layers.sort(reverse=True)
             seen=set()
-            for declared,_,_,child in sorted(layers,reverse=True):
+            for declared,_,_,child in layers:
                 if child in seen:continue
-                if len(seen)>=5:break
-                if match and 0<declared<best[0]:continue
+                if len(seen)>=(10 if match else 5):break
+                if match and best[0]>=1080 and 0<declared<best[0]:continue
                 seen.add(child)
-                h=profile(child,depth+1,match=match)
+                h=profile(child,depth+1,match=match,budget=budget)
                 if h[0]>=720:
                     if not match:return h
                     best=max(best,h)

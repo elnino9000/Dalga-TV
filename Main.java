@@ -1002,12 +1002,12 @@ public class Main extends LydiaScreen {
    if(ticket==seq&&result.isEmpty()&&Feeds.playerPage(route))
     try{result=Feeds.resolve(link,"",true);}catch(Exception ignored){}
    Feeds.Sample sample=null;
-   if(ticket==seq&&!result.isEmpty())try{sample=Feeds.videoSample(result);}catch(Exception ignored){}
+   if(ticket==seq&&!result.isEmpty())try{sample=Feeds.videoSample(result,VideoHeight::read);}catch(Exception ignored){}
    // Signed media may expire after resolving the player. Get one fresh copy.
    if(confirmed&&sample==null&&ticket==seq&&!result.isEmpty()){
     try{
      String retry=Feeds.resolve(link,route,true);
-     if(!retry.isEmpty()){result=retry;sample=Feeds.videoSample(retry);}
+     if(!retry.isEmpty()){result=retry;sample=Feeds.videoSample(retry,VideoHeight::read);}
     }catch(Exception ignored){}
    }
    final String stream=result;
@@ -1058,7 +1058,7 @@ public class Main extends LydiaScreen {
    if(owner!=seq)return;
    int value=0;
    try{
-    Feeds.Sample sample=Feeds.liveSample(url);
+    Feeds.Sample sample=Feeds.liveSample(url,VideoHeight::read);
     if(sample!=null){
      value=VideoHeight.read(sample.data);
 
@@ -1412,7 +1412,7 @@ public class Main extends LydiaScreen {
  final ArrayDeque<String[]> matchQueue=new ArrayDeque<>();
  Feeds.Match selectedGame;
  boolean automatic;
- int highestTried;
+ final Set<String> triedUpgrades=new HashSet<>();
  // Store the stable player link in the fallback queue. Temporary HLS URLs may
  // expire between the first check and the user's tap.
  String playbackLink(Feeds.Match game,String media){
@@ -1455,7 +1455,7 @@ public class Main extends LydiaScreen {
    String next=playbackLink(current,e.getValue());
    int h=Scout.height(e.getKey());
    if(next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
-       ||!LiveScan.upgrade(1,Math.max(height,highestTried),h))continue;
+       ||triedUpgrades.contains(next)||!LiveScan.upgrade(1,height,h))continue;
    return new String[]{e.getKey(),next};
   }
   return null;
@@ -1466,14 +1466,14 @@ public class Main extends LydiaScreen {
   if(height<1)return;
   String[] choice=betterSource(selectedGame,height);
   if(choice==null)return;
-  highestTried=Scout.height(choice[0]);
+  triedUpgrades.add(choice[1]);
   matchQueue.removeIf(row->row[1].equals(choice[1])||row[1].equals(playing));
   matchQueue.addFirst(new String[]{label,playing});
-  Toast.makeText(this,highestTried+"p yayın deneniyor",Toast.LENGTH_SHORT).show();
+  Toast.makeText(this,Scout.height(choice[0])+"p yayın deneniyor",Toast.LENGTH_SHORT).show();
   playSource(choice[0],choice[1]);
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
-  tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();highestTried=0;matchQueue.clear();
+  tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();triedUpgrades.clear();matchQueue.clear();
   Set<String> seen=new HashSet<>();seen.add(options.get(name));
   for(Map.Entry<String,String> e:options.entrySet())if(e.getKey().startsWith("▶")&&!e.getKey().startsWith("▶ Lig adayı")&&seen.add(e.getValue()))matchQueue.add(new String[]{e.getKey(),playbackLink(game,e.getValue())});
   playSource(name,playbackLink(game,options.get(name)));
@@ -2005,6 +2005,7 @@ public class Main extends LydiaScreen {
       if(options!=null)bound.rows.put(targets.get(i),options);
      }
      shared=bound;debounce();
+     if(!browsing)considerUpgrade();
     }
    });
    for(Feeds.Match g:guides){

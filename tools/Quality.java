@@ -24,9 +24,24 @@ public class Quality {
   }finally{process.destroyForcibly();}
   return Feeds.playerRedirect(route,redirect)?redirect:route;
  }
+ static final Map<String,String> stage=new ConcurrentHashMap<>();
+ interface Reader{int height(String variant)throws Exception;}
+ static int best(List<String> variants,Reader reader){
+  int tries=0,height=0;
+  long start=System.nanoTime();
+  for(String variant:variants){
+   if(++tries>10||System.nanoTime()-start>TimeUnit.SECONDS.toNanos(16)||Thread.currentThread().isInterrupted())break;
+   try{height=Math.max(height,reader.height(variant));}
+   catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
+   catch(Exception unavailable){continue;}
+   if(height>=2160)break;
+  }
+  return height;
+ }
  static int inspect(String link,String route){
   try{
    if(!Feeds.supported(link)||!Feeds.playerPage(route))return 0;
+   stage.put(link,"player");
    String page=new String(fetch(route,800000),java.nio.charset.StandardCharsets.UTF_8);
    String actual=route;
    if(page.isEmpty()&&route.startsWith("https://emb.apl")){
@@ -39,19 +54,21 @@ public class Quality {
    }
    String media=Feeds.media(page);
    if(media.isEmpty())return 0;
+   stage.put(link,"manifest");
    String manifest=new String(fetch(media,100000),java.nio.charset.StandardCharsets.UTF_8);
-   int height=0;
+   if(!manifest.contains("#EXTM3U"))return 0;
+   int height;
    if(manifest.contains("#EXT-X-STREAM-INF")){
-    int tries=0;
-    for(String variant:Feeds.hdLayers(media,manifest)){
-     if(++tries>3)break;
-     try{
-      String child=new String(fetch(variant,131072),java.nio.charset.StandardCharsets.UTF_8);
-      height=Math.max(height,segmentHeight(variant,child));
-      if(height>=1080)break;
-     }catch(Exception unavailable){}
-    }
-   }else height=segmentHeight(media,manifest);
+    stage.put(link,"variants");
+    List<String> variants=Feeds.hdLayers(media,manifest);
+    height=best(variants,variant->{
+     String child=new String(fetch(variant,131072),java.nio.charset.StandardCharsets.UTF_8);
+     return segmentHeight(variant,child);
+    });
+   }else{
+    stage.put(link,"segment");
+    height=segmentHeight(media,manifest);
+   }
    if(height>=1080&&!actual.equals(route))finalPages.put(link,actual);
    return height;
   }catch(Exception failure){return 0;}
@@ -151,6 +168,13 @@ public class Quality {
   pool.shutdown();
   pool.awaitTermination(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
   pool.shutdownNow();
+  Map<String,Integer> losses=new TreeMap<>();
+  for(Map.Entry<String,Future<Integer>> entry:jobs.entrySet()){
+   Future<Integer> f=entry.getValue();
+   if(!f.isDone()||f.isCancelled())losses.merge("timeout",1,Integer::sum);
+   else if(f.get()==0)losses.merge(stage.getOrDefault(entry.getKey(),"other"),1,Integer::sum);
+  }
+  System.out.println("Unmeasured players by stage "+losses);
   int measured=0,hd=0;
   for(int i=0;i<matches.length();i++){
    JSONObject row=matches.getJSONObject(i),sizes=new JSONObject();

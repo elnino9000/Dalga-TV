@@ -77,6 +77,23 @@ class FootballHD(unittest.TestCase):
             self.assertEqual(rows[0]['checked'][0]['height'], actual)
             self.assertEqual(rows[0]['checked'][0]['fps'], 50)
 
+    def test_video_after_failed_precheck(self):
+        url='https://tv.example/master.m3u8'
+        rows=[dict(candidates={url:'Live'})]
+        with patch.object(streams,'profile',return_value=(1080,50)), patch.object(streams,'probe',return_value=(False,[])):
+            streams.verify(rows)
+        self.assertEqual(rows[0]['checked'][0]['height'],1080)
+
+    def test_late_variant(self):
+        from tools import tv
+        master='#EXTM3U\n'+''.join(f'#EXT-X-STREAM-INF:BANDWIDTH={9000000-i},RESOLUTION=1920x1080\n# hint\n{i}.m3u8\n' for i in range(7))
+        def read(url,*args):
+            if url.endswith('master.m3u8'):return url,master.encode()
+            if url.endswith('.ts'):return url,b'2160' if '6.m3u8' in url else b'720'
+            return url,b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:4,\n'+url.encode()+b'.ts\n'
+        with patch.object(tv,'read',read),patch.object(tv,'frame',lambda data:(int(data),50)):
+            self.assertEqual(streams.profile('https://tv.example/master.m3u8'),(2160,50))
+
     def test_measure_not_label(self):
         urls = ['https://tv.example/'+str(h)+'.m3u8' for h in [0,720,1080,1440,2160]]
         candidates = dict.fromkeys(urls, '4K')

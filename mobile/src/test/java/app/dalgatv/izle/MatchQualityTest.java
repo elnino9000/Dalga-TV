@@ -52,6 +52,11 @@ public class MatchQualityTest {
    links.put("▶ 1080p · B","https://test.example/b.m3u8");
    links.put("▶ 1440p · C","https://test.example/c.m3u8");
    assertEquals("▶ 1440p · C",a.betterSource(m,720)[0]);
+   a.triedUpgrades.add("https://test.example/c.m3u8");
+   assertEquals("▶ 1080p · B",a.betterSource(m,720)[0]);
+   links.put("▶ 1440p · D","https://test.example/d.m3u8");
+   assertEquals("▶ 1440p · D",a.betterSource(m,720)[0]);
+   a.failedSources.add("https://test.example/d.m3u8");
    a.failedSources.add("https://test.example/c.m3u8");
    assertEquals("▶ 1080p · B",a.betterSource(m,720)[0]);
    assertNull(a.betterSource(m,1080));

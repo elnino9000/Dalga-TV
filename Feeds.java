@@ -397,17 +397,24 @@ class Feeds {
  }
  private static List<Level> variants(String base,String manifest,boolean sampleOnly)throws Exception{
   List<Level> out=new ArrayList<>();
+  if(sampleOnly)manifest=manifest.replaceFirst("^\uFEFF","").trim();
   if(!manifest.startsWith("#EXTM3U")||(!sampleOnly&&manifest.contains("TYPE=AUDIO"))||manifest.contains("#EXT-X-DEFINE"))return out;
   String[] lines=manifest.split("\\r?\\n");
   for(int i=0;i+1<lines.length;i++){
-   if(!lines[i].startsWith("#EXT-X-STREAM-INF:"))continue;
-   java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:,|:)BANDWIDTH=(\\d+)").matcher(lines[i]);
-   java.util.regex.Matcher r=java.util.regex.Pattern.compile("RESOLUTION=(\\d+)x(\\d+)").matcher(lines[i]);
-   String path=lines[i+1].trim();
-   if(!m.find()||path.startsWith("#")||path.isEmpty())continue;
-   String u=new URL(new URL(base),path).toString();
-   boolean size=r.find();
-   if(u.startsWith("https://")||u.startsWith("http://"))out.add(new Level(u,size?Integer.parseInt(r.group(1)):0,size?Integer.parseInt(r.group(2)):0,Long.parseLong(m.group(1))));
+   String meta=lines[i].trim();
+   if(!meta.startsWith("#EXT-X-STREAM-INF:"))continue;
+   java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:,|:)\\s*BANDWIDTH=(\\d+)").matcher(meta);
+   java.util.regex.Matcher r=java.util.regex.Pattern.compile("RESOLUTION=(\\d+)[xX](\\d+)").matcher(meta);
+   int j=i+1;
+   while(j<lines.length&&(lines[j].trim().isEmpty()||lines[j].trim().startsWith("# ")))j++;
+   if(j>=lines.length)break;
+   String path=lines[j].trim();
+   boolean size=r.find(),band=m.find();
+   if((!band&&(!sampleOnly||!size))||path.startsWith("#")||path.isEmpty())continue;
+   try{
+    String u=new URL(new URL(base),path).toString();
+    if(u.startsWith("https://")||u.startsWith("http://"))out.add(new Level(u,size?Integer.parseInt(r.group(1)):0,size?Integer.parseInt(r.group(2)):0,band?Long.parseLong(m.group(1)):0));
+   }catch(NumberFormatException|MalformedURLException invalid){/* Skip only this variant. */}
   }
   out.sort((a,b)->a.h!=b.h?Integer.compare(b.h,a.h):Long.compare(b.rate,a.rate));
   return out;
@@ -531,9 +538,9 @@ class Feeds {
    kbps=rate>=100&&rate<100000?(int)Math.round(rate):0;
   }
  }
- static Sample videoSample(String media)throws Exception{
+ static Sample videoSample(String media,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
   if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
-  return liveSample(media);
+  return liveSample(media,measure);
  }
  // For direct HLS, probe only same-origin unencrypted media playlists.
  // Keep the master URL for playback, including external audio renditions.
@@ -557,7 +564,7 @@ class Feeds {
     if(layer.h>4320||!sameOrigin(root,child)||layer.url.equals(base))continue;
     // A high bitrate is only a sampling hint. Publish the measured size.
     if(layer.h>=1080)choices.add(layer.url);
-    else if(layer.h==0&&layer.rate>=1500000)unknown.add(layer.url);
+    else if(layer.h==0&&layer.rate>=256000)unknown.add(layer.url);
     else if(layer.h>0)lower.add(layer.url);
    }
   }
@@ -569,8 +576,27 @@ class Feeds {
   return layers.isEmpty()?"":layers.get(0);
  }
  static final class Denied extends IOException{}
- static Sample liveSample(String media)throws Exception{return liveSample(media,true);}
- private static Sample liveSample(String media,boolean master)throws Exception{
+ static Sample liveSample(String media,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
+  return liveSample(media,true,measure);
+ }
+ interface LayerReader{Sample read(String layer)throws Exception;}
+ static Sample bestSample(List<String> layers,LayerReader read,java.util.function.ToIntFunction<byte[]> measure){
+  Sample best=null;int height=0,tries=0;
+  long start=System.nanoTime();
+  for(String layer:layers){
+   if(++tries>8||System.nanoTime()-start>9000000000L||Thread.currentThread().isInterrupted())break;
+   try{
+    Sample sample=read.read(layer);
+    if(sample==null)continue;
+    int h=measure.applyAsInt(sample.data);
+    if(best==null||h>height){sample.fromMaster=true;best=sample;height=h;}
+    if(height>=2160)break;
+   }catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
+    catch(Exception unavailable){/* Keep any earlier successful sample. */}
+  }
+  return best;
+ }
+ private static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
   URL root=new URL(media);
   if(root.getUserInfo()!=null||!normalPort(root)||
      !root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))return null;
@@ -595,15 +621,7 @@ class Feeds {
   if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(body.contains("#EXT-X-STREAM-INF")){
    if(!master)return null;
-   int tries=0;
-   for(String layer:hdLayers(media,body)){
-    if(++tries>3)break;
-    try{
-     Sample measured=liveSample(layer,false);
-     if(measured!=null){measured.fromMaster=true;return measured;}
-    }catch(IOException unavailable){/* Another rendition may still be live. */}
-   }
-   return null;
+   return bestSample(hdLayers(media,body),layer->liveSample(layer,false,measure),measure);
   }
   if(!body.startsWith("#EXTM3U")||body.contains("#EXT-X-ENDLIST")||!body.contains("#EXT-X-MEDIA-SEQUENCE")||!body.contains("#EXTINF:"))return null;
   List<String> segments=new ArrayList<>();

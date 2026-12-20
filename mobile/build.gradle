@@ -7,8 +7,8 @@ android {
         applicationId 'app.dalgatv.izle'
         minSdk 26
         targetSdk 35
-        versionCode 59
-        versionName '7.6'
+        versionCode 60
+        versionName '7.7'
     }
     sourceSets.main {
         manifest.srcFile '../AndroidManifest.xml'
