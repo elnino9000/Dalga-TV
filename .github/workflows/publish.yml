@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 10.4
+on:
+  push:
+    branches: ['distribution/v10.4']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "e8144705cbf7fb6f490c7efe52697c74bf17b2d2f43d261827b35a2d2ad2a74b  Lydia-Live-10.4.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-10.4.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.4 Lydia-Live-10.4.apk SHA256SUMS --target 370ddb275923084fbe6bfcbd556f2012316d99b4 --title 'Lydia Live 10.4' --notes 'Android telefon ve Google TV için Lydia-Live-10.4.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı maç taraması artık saat ve sunucu etiketlerini, alternatif başlıkları ve iki tarafın da kısaltıldığı bazı maç adlarını tanıyor. Güncellenen kaynaklar ilk taramaya daha hızlı katılıyor. Sunucuda ölçülen 1080p ve üzeri adaylar öncelikli kontrol ediliyor. Görüntü kalitesi ve erişim cihazda yeniden doğrulanıyor. Her maç için yayın garantisi yok.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50817313430) mevcut uygulama anahtarıyla yerelde imzalandı.'
