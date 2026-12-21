@@ -9,12 +9,18 @@ final class SignalCheck {
  static class Signal {
   final int height,rate;
   final long when=SystemClock.elapsedRealtime();
-  final String host;
+  final String host,reason;
+  final int decoderTarget;
   Signal(int h,int rate){this(h,rate,"");}
-  Signal(int h,int rate,String host){height=h;this.rate=rate;this.host=host;}
+  Signal(int h,int rate,String host){this(h,rate,host,h>0?"":"Oynatma hatası");}
+  Signal(int h,int rate,String host,String why){this(h,rate,host,why,0);}
+  Signal(int h,int rate,String host,String why,int target){
+   height=h;this.rate=rate;this.host=host;reason=why;decoderTarget=target;
+  }
  }
  final Handler main=new Handler(Looper.getMainLooper());
- final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(4);
+ final Feeds.ScanScope requests=new Feeds.ScanScope();
+ final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(4,requests);
  final Set<String> pending=new HashSet<>();
  final Map<String,Signal> results=new HashMap<>();
  boolean closed,scheduled;
@@ -31,7 +37,9 @@ final class SignalCheck {
  }
  final Map<String,Integer> generation=new HashMap<>();
  void record(String url,int h,int rate){
+  if(closed)return;
   generation.merge(url,1,Integer::sum);
+  if(history!=null)history.observe(url,h>=1080);
   Signal old=results.get(url);
   results.put(url,new Signal(h>=1080?h:0,rate>0||old==null?rate:old.rate,old==null?"":old.host));
  }
@@ -42,9 +50,10 @@ final class SignalCheck {
     .thenComparingInt(c->"tr".equals(c.region)?0:1).thenComparing(c->c.name));
   return list;
  }
+ Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;threads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;pending.clear();requests.cancel();threads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&SystemClock.elapsedRealtime()-s.when<(s.height>0?180000:45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
@@ -62,7 +71,9 @@ final class SignalCheck {
   sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
   for(String url:sorted){
    if(library&&pending.size()>=8)break;
-   if(valid(url)!=null||pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
+   Signal old=valid(url);
+   if(pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
+   if(old!=null&&(library||old.height<1080||SystemClock.elapsedRealtime()-old.when<135000))continue;
    if(library&&!libraryTried.add(url))continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
@@ -71,12 +82,19 @@ final class SignalCheck {
     try{
      Feeds.Sample sample=Feeds.liveSample(url,VideoHeight::read);
      int h=sample==null?0:VideoHeight.read(sample.data);
-     result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost);
-    }catch(Exception e){result=new Signal(0,0);}
+     String why=h>=1080?"":h>0?h+"p ölçüldü":sample==null?"Akış okunamadı":"Görüntü ölçülemedi";
+     result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost,why,sample!=null&&h==0?sample.decoderTarget:0);
+    }catch(Feeds.Denied denied){result=new Signal(0,0,"","Erişim reddedildi");}
+     catch(java.net.SocketTimeoutException timeout){result=new Signal(0,0,"","Zaman aşımı");}
+     catch(Exception e){result=new Signal(0,0,"","Bağlantı hatası");}
     Signal value=result;
     main.post(()->{
      if(closed||session!=epoch)return;
-     pending.remove(url);if(generation.getOrDefault(url,0)==token)results.put(url,value);
+     pending.remove(url);
+     if(generation.getOrDefault(url,0)==token){
+      results.put(url,value);
+      if(history!=null&&value.decoderTarget<1080)history.observe(url,value.height>=1080);
+     }
      if(!scheduled){scheduled=true;main.postDelayed(()->{scheduled=false;if(!closed)changed.run();},140);}
     });
    });
@@ -87,16 +105,31 @@ final class SignalCheck {
   catch(Exception e){return "";}
  }
  List<String> ready(BroadcastGuide.Channel c){return ready(c,Collections.emptySet());}
- List<String> ready(BroadcastGuide.Channel c,Set<String> tried){
+ boolean canMeasure(String url){
+  Signal s=valid(url);
+  return s!=null&&s.height==0&&s.decoderTarget>=1080&&s.decoderTarget<=4320;
+ }
+ void retry(BroadcastGuide.Channel c){
+  for(String url:c.urls.keySet()){
+   Signal s=valid(url);
+   if(s!=null&&s.height==0&&!s.reason.equals("Erişim reddedildi"))results.remove(url);
+  }
+  scan(Collections.singletonList(c));
+ }
+ String host(String url){
+  Signal s=results.get(url);
+  return s==null||s.host.isEmpty()?origin(url):s.host.toLowerCase(Locale.ROOT);
+ }
+ List<String> allReady(BroadcastGuide.Channel c,Set<String> tried){
   List<String> list=new ArrayList<>();
   for(String url:c.urls.keySet())if(!tried.contains(url)&&height(url)>=1080)list.add(url);
   list.sort(Comparator.comparingInt((String u)->-results.get(u).height).thenComparingInt(u->-results.get(u).rate));
-  // Keep mirrors available for failover, without counting them as independent.
+  return list;
+ }
+ List<String> ready(BroadcastGuide.Channel c,Set<String> tried){
+  List<String> list=allReady(c,tried);
   Set<String> hosts=new HashSet<>();
-  list.removeIf(url->{
-   String host=results.get(url).host;
-   return !hosts.add(host.isEmpty()?origin(url):host.toLowerCase(Locale.ROOT));
-  });
+  list.removeIf(url->!hosts.add(host(url)));
   return list;
  }
  int best(BroadcastGuide.Channel c){int h=0;for(String u:c.urls.keySet())h=Math.max(h,height(u));return h;}

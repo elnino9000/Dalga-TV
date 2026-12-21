@@ -102,6 +102,14 @@ public class GuideTest {
   assertEquals(FIRST,key("beIN Sports 1 Turk","tr"));
   assertNotEquals(FIRST,key("beIN Sports 1","fr"));
  }
+ @Test public void hourlyWindow(){
+  long now=504000;
+  long entry=(now<<24)|1L;
+  assertEquals(1L,Availability.roll(entry,now));
+  assertEquals(1L<<23,Availability.roll(entry,now+23));
+  assertEquals(0L,Availability.roll(entry,now+24));
+  assertEquals(0L,Availability.roll(entry,now-1));
+ }
  @Test public void hostsAndFreshness(){
   SignalCheck check=new SignalCheck(()->{});
   try{
@@ -112,8 +120,25 @@ public class GuideTest {
    check.results.put(b,new SignalCheck.Signal(1080,5000,"one.example"));
    check.results.put(d,new SignalCheck.Signal(1440,7000,"other.example"));
    assertEquals(Arrays.asList(a,d),check.ready(c));
+   assertEquals(Arrays.asList(a,d,b),check.allReady(c,Collections.emptySet()));
    check.record(a,0,0);assertEquals(Arrays.asList(d,b),check.ready(c));
    check.restart();assertTrue(check.ready(c).isEmpty());
+  }finally{check.close();}
+ }
+ @Test public void backupAndPlayerProbe(){
+  BroadcastGuide g=new BroadcastGuide();g.remember("Sport 1","tr");
+  Map<String,Channel> pool=new HashMap<>();
+  String a="https://a.example/high.m3u8",b="https://b.example/extra.m3u8";
+  g.extend(pool,"#EXTINF:-1 tvg-id=\"Sport1.tr\" tvg-backup=\""+b+"\",Sport 1\n"+a);
+  Channel c=pool.get("tr/sport1");
+  assertEquals(new LinkedHashSet<>(Arrays.asList(a,b)),c.urls.keySet());
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   check.results.put(a,new SignalCheck.Signal(0,0,"","",2160));
+   check.results.put(b,new SignalCheck.Signal(0,0,"","",720));
+   assertTrue(check.canMeasure(a));assertFalse(check.canMeasure(b));
+   assertTrue(check.ready(c).isEmpty());
+   check.record(a,1080,3000);assertEquals(Collections.singletonList(a),check.ready(c));
   }finally{check.close();}
  }
  @Test public void streamMetadata()throws Exception{
@@ -135,7 +160,10 @@ public class GuideTest {
     c.offer(url,720);a.check.results.put(url,new SignalCheck.Signal(h,1200));
    }
    assertEquals(3,a.check.ready(c).size());assertEquals(2160,a.check.best(c));
-   a.render(false);assertEquals("▶ 2160p\n3 kaynak",a.items.get(0).tag);
+   a.render(false);assertEquals("▶ 2160p\n3 bağlantı",a.items.get(0).tag);
+   a.items.get(0).action.run();assertTrue(a.picker.isShowing());
+   assertEquals("https://h2160.example/live.m3u8",a.choices.getChildAt(2).getTag());
+   a.closePicker();
    a.stopVideo();a.onBackPressed();assertNull(a.selected);
    a.data.guide.liveStations.put(c.id,c);
    Channel low=new Channel("Low","de");String l="https://media.example/sl.m3u8";

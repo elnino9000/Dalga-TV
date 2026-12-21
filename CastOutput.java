@@ -10,6 +10,7 @@ import java.util.Locale;
 
 final class CastOutput implements SessionManagerListener<CastSession> {
  private final Main host;
+ private final java.util.concurrent.ExecutorService castPool=java.util.concurrent.Executors.newFixedThreadPool(2);
  private SessionManager manager;
  private boolean closed;
  private int requested=-1;
@@ -17,7 +18,7 @@ final class CastOutput implements SessionManagerListener<CastSession> {
  CastOutput(Main activity){
   host=activity;
   try{
-   CastContext.getSharedInstance(activity,activity.catalogPool)
+   CastContext.getSharedInstance(activity,castPool)
      .addOnSuccessListener(ctx->{
       if(closed)return;
       try{
@@ -33,7 +34,7 @@ final class CastOutput implements SessionManagerListener<CastSession> {
   }catch(RuntimeException unavailable){close();}
  }
  void close(){
-  closed=true;stopRelay();
+  closed=true;stopRelay();castPool.shutdownNow();
   if(manager!=null)manager.removeSessionManagerListener(this,CastSession.class);
  }
  private void message(String text){
@@ -69,7 +70,7 @@ final class CastOutput implements SessionManagerListener<CastSession> {
   CastDevice receiver=session.getCastDevice();
   if(receiver==null||receiver.getIpAddress()==null){fallback();return;}
   java.net.InetAddress peer=receiver.getIpAddress();
-  host.catalogPool.execute(()->{
+  castPool.execute(()->{
    try{
     CastRelay next=new CastRelay(peer,url);
     host.runOnUiThread(()->{

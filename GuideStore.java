@@ -17,15 +17,17 @@ final class GuideStore {
   int guides,failed;
   long date;
  }
- final ExecutorService io=Executors.newFixedThreadPool(7),worker=Executors.newSingleThreadExecutor(),scores=Executors.newFixedThreadPool(ScoreBoard.URLS.length);
+ final Feeds.ScanScope requests=new Feeds.ScanScope();
+ final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests),scores=Executors.newFixedThreadPool(ScoreBoard.URLS.length,requests);
  final Context app;
- final ExecutorService catalogIO=Executors.newFixedThreadPool(3);
+ final ExecutorService catalogIO=Executors.newFixedThreadPool(3,requests);
  final Map<String,Map<String,BroadcastGuide.Channel>> catalogHits=new LinkedHashMap<>();
  final Map<String,Long> catalogTimes=new HashMap<>();
  int cursor;
  // Keep parsed station matches only. Rotate through every configured list.
  void mergeCatalogs(Result r,Map<String,Future<String>> batch,long limit){
   for(Map.Entry<String,Future<String>> job:batch.entrySet()){
+   if(closed)return;
    String body=done(job.getValue(),limit);
    if(!body.contains("#EXTINF:")){r.failed++;continue;}
    try{
@@ -59,7 +61,7 @@ final class GuideStore {
  String previousFeed="";
  volatile boolean closed;
  GuideStore(Context c){app=c.getApplicationContext();}
- void close(){closed=true;catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();scores.shutdownNow();}
+ void close(){closed=true;requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();scores.shutdownNow();}
  String get(String url,long ttl,boolean fresh){
   long age=System.currentTimeMillis()-times.getOrDefault(url,0L);
   if(!fresh&&age>=0&&age<ttl)return saved.getOrDefault(url,"");
@@ -74,13 +76,15 @@ final class GuideStore {
   try(InputStream in=stream;ByteArrayOutputStream out=new ByteArrayOutputStream()){
    byte[] chunk=new byte[16384];int n;
    while((n=in.read(chunk))!=-1){
+    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
     if(out.size()+n>5000000)throw new IOException();
     out.write(chunk,0,n);
    }
    return out.toString(StandardCharsets.UTF_8.name());
   }
  }
- static String done(Future<String> f,long until){
+ String done(Future<String> f,long until){
+  if(closed)return "";
   try{return f.get(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);}
   catch(Exception e){f.cancel(true);return "";}
  }
@@ -114,7 +118,9 @@ final class GuideStore {
   learn(app.getSharedPreferences("broadcast_memory_v1",0),guide);
  }
  void load(boolean force,Consumer<Result> early,Consumer<Result> listener){
+  if(closed)return;
   worker.execute(()->{
+   if(closed)return;
    Result r=new Result();
    try{
     long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(16);
@@ -128,6 +134,8 @@ final class GuideStore {
      lists.remove("https://iptv-org.github.io/iptv/categories/sports.m3u");
      lists.remove("https://iptv-org.github.io/iptv/index.m3u");
      lists.remove("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8");
+     // Process backup-bearing and domestic sports directories on the first round.
+     lists.sort(Comparator.comparingInt((String path)->path.endsWith("/spor.m3u")||path.endsWith("/paket.m3u")?0:path.endsWith("/tr.m3u")?1:2));
      for(int i=0;i<Math.min(5,lists.size());i++){
       String url=lists.get(cursor%lists.size());cursor=(cursor+1)%lists.size();
       batch.put(url,catalogIO.submit(()->Feeds.quick(url)));
@@ -156,6 +164,7 @@ final class GuideStore {
      for(Feeds.Match m:partial.rows)if(m.live(System.currentTimeMillis()))instant.guide.add(m);
      if(!instant.guide.games.isEmpty())early.accept(instant);
     });
+    if(closed)return;
     long now=System.currentTimeMillis();
     for(Feeds.Match m:board.rows)if(m.live(now))r.guide.add(m);
     String odd=done(jobs.get("odd"),limit);
@@ -178,6 +187,7 @@ final class GuideStore {
       r.guide.regional(new String[]{spec[0],spec[1],spec[2],new java.net.URL(entry.getKey()).getHost()},html);r.guides++;
      }catch(Exception ex){r.failed++;}
     }
+    if(closed)return;
     restore(r.guide);
     String free=done(jobs.get("free"),limit);
     if(free.isEmpty())r.failed++;
@@ -207,6 +217,7 @@ final class GuideStore {
      BroadcastGuide.Channel entry=BroadcastGuide.channel(r.pool,c.name,c.region);
      c.urls.forEach(entry::offer);
     }
+    if(closed)return;
     mergeCatalogs(r,batch,limit);
     r.guide.connect(r.pool);
     r.guide.games.sort(Comparator.comparingInt((BroadcastGuide.Game g)->g.match.scheduled?1:0)

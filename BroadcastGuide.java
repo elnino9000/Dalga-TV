@@ -257,14 +257,18 @@ final class BroadcastGuide {
   }
  }
  // Only materialize exact regional matches from the worldwide directory.
+ static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup\\s*=\\s*[\"']([^\"']+)[\"']");
  void extend(Map<String,Channel> pool,String body){
   Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
   if(wanted.isEmpty())return;
-  String label="",region="",id="";
+  String label="",region="",id="",backup="";int hint=0;
   for(String line:body.split("\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
+    java.util.regex.Matcher alt=BACKUP.matcher(line);
+    backup=alt.find()?alt.group(1).trim():"";
+    hint=Scout.hint(line.substring(line.lastIndexOf(',')+1));
     id=Directory.channelId(line);
     java.util.regex.Matcher m=Directory.ID.matcher(id);
     region=m.matches()?m.group(2):"";
@@ -278,8 +282,11 @@ final class BroadcastGuide {
     label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").replaceAll("[Ⓐ-Ⓩ]+$","").trim();
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
-    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))&&!key(label,region).isEmpty())
-     channel(pool,label,region).offer(line,Scout.hint(label));
+    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){
+     Channel matched=channel(pool,label,region);
+     matched.offer(line,hint);
+     if(Feeds.validSport(backup))matched.offer(backup,0);
+    }
     label="";
    }
   }

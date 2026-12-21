@@ -8,6 +8,43 @@ import org.jsoup.nodes.*;
 import org.json.*;
 
 class Feeds {
+ // Only scanner executors use this scope. Playback and Cast have independent connections.
+ static final class ScanScope implements java.util.concurrent.ThreadFactory {
+  private static final ThreadLocal<ScanScope> owner=new ThreadLocal<>();
+  private final Set<HttpURLConnection> active=new HashSet<>();
+  private boolean cancelled;
+  public Thread newThread(Runnable worker){
+   return new Thread(()->{
+    owner.set(this);
+    try{worker.run();}finally{owner.remove();}
+   },"Lydia-scan");
+  }
+  static HttpURLConnection open(URL url)throws IOException{
+   ScanScope scope=owner.get();
+   if(scope==null)return (HttpURLConnection)url.openConnection();
+   synchronized(scope){
+    if(scope.cancelled||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+    HttpURLConnection connection=(HttpURLConnection)url.openConnection();
+    scope.active.add(connection);
+    return connection;
+   }
+  }
+  static void release(HttpURLConnection connection){
+   ScanScope scope=owner.get();
+   if(scope!=null)synchronized(scope){scope.active.remove(connection);}
+   connection.disconnect();
+  }
+  synchronized void cancel(){
+   cancelled=true;
+   if(active.isEmpty())return;
+   List<HttpURLConnection> closing=new ArrayList<>(active);
+   active.clear();
+   // Disconnect can block on a network read. Keep that work off the UI thread.
+   new Thread(()->{
+    for(HttpURLConnection c:closing)try{c.disconnect();}catch(RuntimeException ignored){}
+   },"Lydia-close").start();
+  }
+ }
  static final String TV="https://www.livesoccertv.com", IL="https://sport1.maariv.co.il/broadcast-schedule/";
  // Transitions are accepted only within a live feed or an active fixture.
  static String phase(String value){
@@ -205,15 +242,21 @@ class Feeds {
   }
  }
  static String readPage(String url,int connect,int read)throws Exception{
-  URLConnection c=new URL(url).openConnection();
+  HttpURLConnection c=ScanScope.open(new URL(url));
+  try{
   boolean list=url.endsWith(".m3u")||url.endsWith("/playlist.m3u8");
   c.setUseCaches(list);c.setRequestProperty("Cache-Control",list?"max-age=0":"no-cache");
   c.setConnectTimeout(connect);c.setReadTimeout(read);c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
   if(url.equals(Scout.SCORES))c.setRequestProperty("Accept","application/json");
   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
    StringBuilder b=new StringBuilder();char[] v=new char[8192];int n;
-   while((n=r.read(v))!=-1&&b.length()<5000000)b.append(v,0,n);return b.toString();
+   while((n=r.read(v))!=-1&&b.length()<5000000){
+    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+    b.append(v,0,n);
+   }
+   return b.toString();
   }
+  }finally{ScanScope.release(c);}
  }
  static String norm(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ı','i'),Normalizer.Form.NFD).replaceAll("[^\\p{L}0-9]","");}
  static String keys(Set<String> set,String name){
@@ -735,7 +778,7 @@ class Feeds {
  }
  private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects)throws Exception{
   String media=root.toString();
-  HttpURLConnection manifest=(HttpURLConnection)root.openConnection();
+  HttpURLConnection manifest=ScanScope.open(root);
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
   manifest.setInstanceFollowRedirects(false);manifest.setUseCaches(false);
   manifest.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
@@ -761,7 +804,7 @@ class Feeds {
     if(used==bytes.length)return null;
     body=new String(bytes,0,used,"UTF-8");
    }
-  }finally{manifest.disconnect();}
+  }finally{ScanScope.release(manifest);}
   body=body.replaceFirst("^\uFEFF","").trim();
   if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
   if(body.contains("#EXT-X-STREAM-INF")){
@@ -798,7 +841,7 @@ class Feeds {
    if(!map.find()||body.contains("BYTERANGE="))return null;
    URL header=new URL(root,map.group(1));
    if(map.find()||!delivery(root,header))return null;
-   HttpURLConnection c=(HttpURLConnection)header.openConnection();
+   HttpURLConnection c=ScanScope.open(header);
    c.setConnectTimeout(3500);c.setReadTimeout(4500);c.setInstanceFollowRedirects(false);
    c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
    try{
@@ -811,7 +854,7 @@ class Feeds {
      if(n==bytes.length||n<12)return null;
      init=Arrays.copyOf(bytes,n);
     }
-   }finally{c.disconnect();}
+   }finally{ScanScope.release(c);}
   }
   Sample fallback=null;
   for(int lag:new int[]{2,1,3}){
@@ -869,7 +912,7 @@ class Feeds {
  }
  private static Sample readPart(URL root,URL part,double previous,byte[] init)throws Exception{
   if(!delivery(root,part))return null;
-  HttpURLConnection c=(HttpURLConnection)part.openConnection();
+  HttpURLConnection c=ScanScope.open(part);
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);c.setRequestProperty("Accept-Encoding","identity");
   try{
@@ -888,7 +931,7 @@ class Feeds {
    }
    return videoPackets(buf,n)?new Sample(Arrays.copyOf(buf,n),c.getContentLengthLong(),previous):null;
    }
-  }finally{c.disconnect();}
+  }finally{ScanScope.release(c);}
  }
  static String resolve(String link,String page)throws Exception{return resolve(link,page,false);}
  static String resolve(String link,String page,boolean scan)throws Exception{
