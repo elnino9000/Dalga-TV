@@ -89,7 +89,7 @@ public class World {
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
-  List<String> leagues=Files.readAllLines(Paths.get("assets/leagues.txt"));
+  List<String> leagues=Collections.emptyList();
   List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),leagues,stamp,true);
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
@@ -321,14 +321,6 @@ public class World {
   Files.writeString(Paths.get("out/scan-hints.json"),hints.toString());
   if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
   System.out.println("Total players "+web+" · Directory "+directory.urls.size());
-  SortedSet<String> discovered=new TreeSet<>();
-  for(Feeds.Match game:matches)if(NetworkPolicy.validPath(game.path))discovered.add(game.path);
-  for(String path:paths)if(NetworkPolicy.validPath(path))discovered.add(path);
-  discovered.removeAll(leagues);
-  if(!discovered.isEmpty()){
-   leagues.addAll(discovered);
-   Files.write(Paths.get("assets/leagues.txt"),leagues);
-  }
   Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("air",window).put("matches",output).toString().getBytes("UTF-8"));
  }
  public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}

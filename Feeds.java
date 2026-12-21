@@ -9,6 +9,28 @@ import org.json.*;
 
 class Feeds {
  static final String TV="https://www.livesoccertv.com", IL="https://sport1.maariv.co.il/broadcast-schedule/";
+ // Transitions are accepted only within a live feed or an active fixture.
+ static String phase(String value){
+  String s=norm(value==null?"":value).replaceFirst("^status","");
+  switch(s){
+   case "ht":case "halftime":case "iy":case "devrearasi":case "перерыв":return "HT";
+   case "etb":case "aetbreak":case "etbreak":case "breakbeforeextratime":case "beforeextratime":
+   case "extratimebreak":case "awaitingextratime":case "extratimeinterval":case "uzatmaoncesi":
+   case "uzatmalaroncesi":case "uzatmaoncesiara":case "uzatmalaroncesiara":return "Uzatma öncesi";
+   case "eth":case "etht":case "extratimehalftime":case "uzatmadevrearasi":return "Uzatma arası";
+   case "penalties":case "penaltyshootout":case "pen":case "pens":case "penaltilar":return "Penaltılar";
+   case "beforepenalties":case "awaitingpenalties":case "penaltybreak":case "breakbeforepenalties":
+   case "penaltilaroncesi":return "Penaltılar öncesi";
+   case "int":case "interrupted":case "interruption":case "paused":case "break":case "interval":
+   case "temporarysuspension":case "temporarilysuspended":case "temporarilystopped":
+   case "shortbreak":case "macdurdu":case "geciciolarakdurduruldu":case "oyundurdu":
+   case "перерван":case "прерван":return "Oyun durdu";
+   default:return "";
+  }
+ }
+ static boolean inactive(String value){
+  return value!=null&&value.trim().matches("(?iu)FT|NS|AET|AP|Finished|Ended|Final|Full[ _-]?Time|After Extra Time|After Penalties|Not Started|Postp.*|Canc.*|Aban.*|Susp.*|Delay.*|Ertelendi|İptal|Maç Bitti");
+ }
  static class Match {
   String home,away,league,time,score="",path="",country="",url="";
   Map<String,String> stations=new LinkedHashMap<>(),checked=new LinkedHashMap<>();
@@ -17,7 +39,7 @@ class Feeds {
   boolean live(long now){
    if(scheduled||evidence.isEmpty()||evidence.contains("Son kontrol"))return false;
    if(start>0&&(start>now+300000L||now-start>14400000L))return false;
-   return time==null||!time.trim().matches("(?i)FT|NS|AET|AP|Finished|Ended|Final|Full Time|Postp.*|Canc.*|Aban.*|Susp.*|Delay.*");
+   return !inactive(time);
   }
   boolean scheduled,guideReversed;
   long start;
@@ -205,20 +227,25 @@ class Feeds {
   if(ts>1000000000000L)ts/=1000;
   if(ts>0&&Math.abs(System.currentTimeMillis()/1000-ts)>600)throw new IOException("stale");
   JSONArray l=root.getJSONArray("Stages");
+  boolean structure=l.length()==0;
+  int expected=0;
   for(int i=0;i<l.length();i++){
    JSONObject stage=l.optJSONObject(i);if(stage==null)continue;
    JSONArray es=stage.optJSONArray("Events");if(es==null)continue;
+   structure=true;
    String country=stage.optString("Ccd"),path="/competitions/"+slug(country)+"/"+slug(stage.optString("Scd"))+"/";
    if(country.equals("saudi-arabia")&&stage.optString("Scd").matches("saudi-professional-league|saudi-pro-league|pro-league"))path=SAUDI;
    if(country.equals("africa")&&stage.optString("Scd").startsWith("champions-league"))path="/competitions/international/caf-champions-league/";
    if(path.equals("/competitions/croatia/1st-league/"))path="/competitions/croatia/1-hnl/";
    if(path.equals("/competitions/turkey/1st-lig/"))path="/competitions/turkey/1-lig/";
-   if(!leagues.contains(path))path=path.replaceFirst("-[0-9]{4}/$","/");
+   path=path.replaceFirst("-[0-9]{4}/$","/");
    if(path.equals("/competitions/iran/persian-gulf-pro-league/"))path="/competitions/iran/pro-league/";
    if(path.equals("/competitions/indonesia/super-league/"))path="/competitions/indonesia/liga-super-indonesia/";
    for(int j=0;j<es.length();j++){
     JSONObject e=es.optJSONObject(j);if(e==null)continue;
-    if(e.optString("Eps").matches("(?i)NS|FT|AET|AP|Canc.*|Postp.*|Aban.*|Susp.*|Int.*|Delay.*"))continue;
+    if(inactive(e.optString("Eps")))continue;
+    expected++;
+    if(e.optString("Eps").trim().isEmpty())continue;
     try{
      Match m=new Match();m.home=e.getJSONArray("T1").getJSONObject(0).getString("Nm");m.away=e.getJSONArray("T2").getJSONObject(0).getString("Nm");
      m.country=country;m.league=stage.optString("Cnm")+" · "+stage.optString("Snm");m.path=NetworkPolicy.validPath(path)?path:"";
@@ -239,6 +266,7 @@ class Feeds {
     }catch(JSONException ignored){}
    }
   }
+  if(!structure||expected>0&&out.isEmpty())throw new IOException("schema");
   return out;
  }
  static final String ISRAEL="/competitions/israel/premier-league/";

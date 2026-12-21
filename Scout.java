@@ -114,10 +114,20 @@ final class Scout {
    if(node.tagName().equals("h4")){
     league=node.ownText();country=league.split(":",2)[0];continue;
    }
-   if(!(node.nextSibling() instanceof TextNode))continue;
-   Element score=node.nextElementSibling();
-   if(score==null||!score.is("a.live[href^=/match/]"))continue;
-   String[] pair=((TextNode)node.nextSibling()).text().trim().split(" [–—-] ",2);
+   // Teams may be plain text or wrapped in inline elements within this row.
+   StringBuilder label=new StringBuilder();
+   Element score=null;
+   for(Node part=node.nextSibling();part!=null;part=part.nextSibling()){
+    if(part instanceof TextNode)label.append(((TextNode)part).text());
+    if(part instanceof Element){
+     Element el=(Element)part;
+     if(el.is("a[href^=/match/]")){score=el;break;}
+     if(el.is("br,h4,.live")||el.isBlock())break;
+     label.append(el.text());
+    }
+   }
+   if(score==null)continue;
+   String[] pair=label.toString().replace('\u00a0',' ').trim().split("\\s+[–—-]\\s+",2);
    if(pair.length!=2||pair[0].isEmpty()||pair[1].isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=pair[0];m.away=pair[1];m.league=league;m.country=country;
    m.time=node.text();m.score=score.text().replace("-", " : ");
@@ -135,10 +145,13 @@ final class Scout {
     country=node.text();league=country+" · "+node.parent().select(".team-name").text();continue;
    }
    org.jsoup.select.Elements names=node.select(".match-teams .team-name"),scores=node.select(".match-teams .match-score");
-   if(names.size()!=2||scores.size()!=2||node.select(".status-badge--live").isEmpty())continue;
+   if(names.size()!=2)names=node.select(".team-name");
+   if(scores.size()!=2)scores=node.select(".match-score");
+   if(names.size()!=2)continue;
    Feeds.Match m=new Feeds.Match();m.home=names.get(0).text();m.away=names.get(1).text();
    m.country=country;m.league=league;m.time=node.select(".status-badge--live").text();
-   m.score=scores.get(0).text()+" : "+scores.get(1).text();
+   if(m.time.isEmpty())m.time="CANLI";
+   if(scores.size()==2)m.score=scores.get(0).text()+" : "+scores.get(1).text();
    if(raw){m.evidence.add("SoccerStats247");games.add(m);}else if(!scoped||Competitions.includes(m))record(games,m,"SoccerStats247");
   }
  }
@@ -164,14 +177,15 @@ final class Scout {
     String[] path=e.attr("href").split("/");
     country=path.length>=3?path[2]:"";league=e.text();continue;
    }
-   if(!e.attr("data-status").matches("1T|2T|HT|ET|1ET|2ET|LIVE|1H|2H"))continue;
+   String phase=Feeds.phase(e.attr("data-status"));
+   if(phase.isEmpty()&&!e.attr("data-status").matches("(?i)1T|2T|ET|1ET|2ET|LIVE|1H|2H"))continue;
    if(!e.attr("data-date").matches("[0-9]{10}"))continue;
    long start=Long.parseLong(e.attr("data-date"))*1000;
    if(start>now+60000||now-start>11400000)continue;
    String a=e.attr("data-team1"),b=e.attr("data-team2");
    if(a.isEmpty()||b.isEmpty())continue;
    Feeds.Match m=new Feeds.Match();m.home=a;m.away=b;m.league=league;m.country=country;m.start=start;
-   m.time=e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
+   m.time=!phase.isEmpty()?phase:e.attr("data-minute").isEmpty()?e.attr("data-status"):e.attr("data-minute")+"′";
    m.score=e.attr("data-score1")+" : "+e.attr("data-score2");if(raw){m.evidence.add("Footlive");games.add(m);}else if(!scoped||Competitions.includes(m))record(games,m,"Footlive");
   }
  }
@@ -181,8 +195,9 @@ final class Scout {
   Set<String> paths=new LinkedHashSet<>(),active=new LinkedHashSet<>();
   for(String html:calendars){
    if(html==null||html.isEmpty())continue;
-   for(Element a:Jsoup.parse(html).select("a.r_complink[href^=/competitions/]"))active.add(a.attr("href"));
+   for(Element a:Jsoup.parse(html).select("a[href^=/competitions/]"))active.add(a.attr("href"));
   }
+  active.removeIf(path->!NetworkPolicy.validPath(path));
   Set<String> directory=new LinkedHashSet<>(active);directory.addAll(catalog);
   for(Feeds.Match m:games){
    if(!m.url.isEmpty())continue;

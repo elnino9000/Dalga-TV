@@ -21,6 +21,11 @@ final class LiveResults {
   "https://www.sportytrader.com/en/results-live/football/"};
  static final String[] NAMES={"365Scores","ESPN","BBC Sport","The Guardian","Goal","Sky Sports","Mynet","SportyTrader"};
  final List<Feeds.Match> rows=new ArrayList<>();
+ int expected;
+ static String phaseOr(String state,String fallback){
+  String phase=Feeds.phase(state);
+  return phase.isEmpty()?fallback:phase;
+ }
  final long now;
  final int provider;
  LiveResults(int provider,long now){this.provider=provider;this.now=now;}
@@ -42,7 +47,7 @@ final class LiveResults {
   if(kickoff<0||kickoff>0&&(kickoff>now+120000||now-kickoff>14400000))return;
   Feeds.Match m=new Feeds.Match();m.home=home.trim();m.away=away.trim();m.country=country;
   m.league=league.isEmpty()?"Futbol":league;m.start=kickoff;m.time=minute.trim();m.score=score;
-  if(m.time.matches("(?i)half ?time|devre arası|İY"))m.time="HT";
+  m.time=phaseOr(m.time,m.time);
   if(m.time.isEmpty()||m.time.matches("1st|2nd|1H|2H"))m.time="CANLI";
   m.evidence.add(provider<NAMES.length?NAMES[provider]:EXTRA_NAMES[provider-NAMES.length]);
   if(left.length()>=3&&!left.equalsIgnoreCase(right))m.left.add(Feeds.norm(left));
@@ -53,20 +58,28 @@ final class LiveResults {
   Map<Integer,String> countries=new HashMap<>(),regions=new HashMap<>();
   for(JSONObject c:objects(root.optJSONArray("countries")))countries.put(c.optInt("id"),c.optString("name"));
   for(JSONObject c:objects(root.optJSONArray("competitions")))regions.put(c.optInt("id"),countries.getOrDefault(c.optInt("countryId"),""));
-  for(JSONObject match:objects(root.getJSONArray("games"))){
+  JSONArray games=root.getJSONArray("games");
+  if(games.length()>0&&objects(games).stream().noneMatch(g->g.has("sportId")&&g.has("statusGroup")))throw new IOException();
+  for(JSONObject match:objects(games)){
    if(match.optInt("sportId")!=1||match.optInt("statusGroup")!=3)continue;
    String state=match.optString("statusText");
-   if(!state.matches("(?i)1st Half|2nd Half|Halftime|Extra Time.*|Penalties|Live"))continue;
+   if(Feeds.inactive(state))continue;
+   expected++;
+   if(Feeds.phase(state).isEmpty()&&!state.matches("(?i)1st Half|2nd Half|Halftime|Extra Time.*|Penalties|Live|1st Extra Time|2nd Extra Time"))continue;
    JSONObject h=match.optJSONObject("homeCompetitor"),a=match.optJSONObject("awayCompetitor");
    if(h==null||a==null)continue;
    add(h.optString("name"),a.optString("name"),regions.getOrDefault(match.optInt("competitionId"),""),match.optString("competitionDisplayName"),
-    start(match.optString("startTime")),state.equalsIgnoreCase("Halftime")?"HT":match.optString("gameTimeDisplay"),score(h,a),h.optString("symbolicName"),a.optString("symbolicName"));
+    start(match.optString("startTime")),phaseOr(state,match.optString("gameTimeDisplay")),score(h,a),h.optString("symbolicName"),a.optString("symbolicName"));
   }
  }
  void espn(JSONObject root)throws Exception{
-  for(JSONObject event:objects(root.getJSONArray("events")))try{
+  JSONArray events=root.getJSONArray("events");
+  if(events.length()>0&&objects(events).stream().noneMatch(e->e.optJSONObject("status")!=null&&e.optJSONObject("status").optJSONObject("type")!=null&&e.optJSONObject("status").optJSONObject("type").has("state")))throw new IOException();
+  for(JSONObject event:objects(events))try{
    JSONObject status=event.getJSONObject("status"),type=status.getJSONObject("type");
-   if(!"in".equals(type.optString("state"))||type.optBoolean("completed")||type.optString("name").matches(".*(SUSPEND|DELAY|ABANDON|POSTPON).*"))continue;
+   if(!"in".equals(type.optString("state"))||type.optBoolean("completed"))continue;
+   if(Feeds.phase(type.optString("name")).isEmpty()&&type.optString("name").matches(".*(SUSPEND|DELAY|ABANDON|POSTPON).*"))continue;
+   expected++;
    JSONObject h=null,a=null;
    for(JSONObject c:objects(event.getJSONArray("competitions").getJSONObject(0).getJSONArray("competitors"))){
     if(c.optString("homeAway").equals("home"))h=c;
@@ -76,7 +89,7 @@ final class LiveResults {
    JSONObject x=h.getJSONObject("team"),y=a.getJSONObject("team");
    String league=event.getJSONObject("season").optString("slug").replaceFirst("^[0-9-]+","").replace('-',' ');
    add(x.optString("displayName"),y.optString("displayName"),"",league,start(event.optString("date")),
-    type.optString("name").contains("HALFTIME")?"HT":status.optString("displayClock"),score(h,a),x.optString("shortDisplayName"),y.optString("shortDisplayName"));
+    phaseOr(type.optString("name"),status.optString("displayClock")),score(h,a),x.optString("shortDisplayName"),y.optString("shortDisplayName"));
   }catch(JSONException malformed){}
  }
  void bbc(String page)throws Exception{
@@ -86,9 +99,10 @@ final class LiveResults {
   for(Iterator<String> it=data.keys();it.hasNext();){
    String key=it.next();if(!key.startsWith("sport-data-scores-fixtures?"))continue;
    for(JSONObject group:objects(data.getJSONObject(key).getJSONObject("data").getJSONArray("eventGroups")))
-    for(JSONObject block:objects(group.optJSONArray("secondaryGroups")))
-     for(JSONObject m:objects(block.optJSONArray("events")))try{
+    for(JSONObject block:objects(group.getJSONArray("secondaryGroups")))
+     for(JSONObject m:objects(block.getJSONArray("events")))try{
       if(!"MidEvent".equals(m.optString("status")))continue;
+      expected++;
       JSONObject h=m.getJSONObject("home"),a=m.getJSONObject("away");
       String[] league=m.optString("eventGroupingLabel").split(" - ",2);
       add(h.optString("fullName"),a.optString("fullName"),league.length==2?league[0]:"",league[league.length-1],
@@ -100,9 +114,10 @@ final class LiveResults {
  }
  void guardian(Document doc)throws Exception{
   JSONObject root=new JSONObject(doc.select("gu-island[name=FootballMatchesPageWrapper]").attr("props"));
-  for(JSONObject day:objects(root.getJSONArray("initialDays")))for(JSONObject league:objects(day.optJSONArray("competitions")))
-   for(JSONObject m:objects(league.optJSONArray("matches"))){
+  for(JSONObject day:objects(root.getJSONArray("initialDays")))for(JSONObject league:objects(day.getJSONArray("competitions")))
+   for(JSONObject m:objects(league.getJSONArray("matches"))){
     if(!"Live".equals(m.optString("kind")))continue;
+    expected++;
     JSONObject h=m.optJSONObject("homeTeam"),a=m.optJSONObject("awayTeam");
     if(h==null||a==null)continue;
     add(h.optString("name"),a.optString("name"),"",league.optString("name"),start(m.optString("dateTimeISOString")),m.optString("status"),score(h,a),"","");
@@ -110,21 +125,26 @@ final class LiveResults {
  }
  void goal(Document doc)throws Exception{
   JSONObject content=new JSONObject(doc.select("script#__NEXT_DATA__").first().data()).getJSONObject("props").getJSONObject("pageProps").getJSONObject("content");
-  for(JSONObject group:objects(content.getJSONArray("liveScores")))for(JSONObject m:objects(group.optJSONArray("matches")))try{
+  for(JSONObject group:objects(content.getJSONArray("liveScores")))for(JSONObject m:objects(group.getJSONArray("matches")))try{
    if(!"LIVE".equals(m.optString("status")))continue;
+   expected++;
    JSONObject h=m.getJSONObject("teamA"),a=m.getJSONObject("teamB"),p=m.getJSONObject("period"),league=group.getJSONObject("competition"),s=m.getJSONObject("score");
    add(h.optString("name"),a.optString("name"),league.getJSONObject("area").optString("name"),league.optString("name"),
-    start(m.optString("startDate")),p.optString("type").contains("HALF_TIME")?"HT":p.optString("minute"),s.optString("teamA")+" : "+s.optString("teamB"),h.optString("full"),a.optString("full"));
+    start(m.optString("startDate")),phaseOr(p.optString("type"),p.optString("minute")),s.optString("teamA")+" : "+s.optString("teamB"),h.optString("full"),a.optString("full"));
   }catch(JSONException malformed){}
  }
  void sky(Document doc)throws Exception{
   if(doc.select("[data-match-state]").isEmpty())throw new IOException();
-  for(Element node:doc.select("[data-match-state=live][data-state]"))try{
+  for(Element node:doc.select("[data-match-state]"))try{
+   if(!"live".equalsIgnoreCase(node.attr("data-match-state"))&&Feeds.phase(node.attr("data-match-state")).isEmpty())continue;
+   expected++;
    JSONObject m=new JSONObject(node.attr("data-state"));
-   if(!m.optBoolean("currentlyPlaying")||m.optBoolean("isSuspended")||m.optBoolean("isAbandoned")||m.optBoolean("isResult"))continue;
+   if(m.optBoolean("isAbandoned")||m.optBoolean("isResult")||m.optBoolean("isSuspended")){expected--;continue;}
+   String state=m.optString("status",node.attr("data-match-state"));
+   if(!m.optBoolean("currentlyPlaying")&&Feeds.phase(state).isEmpty())continue;
    JSONObject teams=m.getJSONObject("teams"),home=teams.getJSONObject("home"),away=teams.getJSONObject("away");
    JSONObject h=home.getJSONObject("name"),a=away.getJSONObject("name");
-   add(h.optString("full"),a.optString("full"),"",m.getJSONObject("competition").getJSONObject("name").optString("full"),0,m.optString("status"),
+   add(h.optString("full"),a.optString("full"),"",m.getJSONObject("competition").getJSONObject("name").optString("full"),0,state,
     home.getJSONObject("score").optString("current")+" : "+away.getJSONObject("score").optString("current"),h.optString("short"),a.optString("short"));
   }catch(JSONException malformed){}
  }
@@ -133,10 +153,11 @@ final class LiveResults {
   if(doc.select(selector).isEmpty())throw new IOException();
   for(Element node:doc.select(selector+".live")){
    if(tr&&node.select("img[src*=/soccer/]").isEmpty())continue;
+   expected++;
    Elements teams=node.select(tr?".live-match-team-name span":"a.clickandstop div.col-span-9");
    if(teams.size()!=2)continue;
    String minute=node.select(tr?".live-minute":"span.text-primary-red").text();
-   if(!minute.matches("(?iu)[0-9]{1,3}['’]?(?:[+] ?[0-9]+['’]?)?|HT|İY|half time|devre arası"))continue;
+   if(Feeds.phase(minute).isEmpty()&&!minute.matches("(?iu)[0-9]{1,3}['’]?(?:[+] ?[0-9]+['’]?)?|HT|İY|half time|devre arası"))continue;
    String score=node.select(tr?".live-match-score strong":"div.tabular-nums span").text().replaceFirst(" *- *| +"," : ");
    add(teams.get(0).text(),teams.get(1).text(),"","",0,minute,score,"","");
   }
@@ -214,6 +235,7 @@ final class LiveResults {
    case 15:tickers(Jsoup.parse(data),".spiel-row-v2:has(.srv2-ergebnis.is-live)",".srv2-team-name",".srv2-score",".srv2-datum-live-minute");break;
    default:throw new IOException();
   }
+  if(expected>0&&rows.isEmpty())throw new IOException("schema");
   return rows;
  }
 }

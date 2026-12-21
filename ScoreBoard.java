@@ -17,6 +17,16 @@ final class ScoreBoard {
  static final String[] URLS=plus(new String[]{Scout.SCORES,Scout.FLASH,Scout.FOOT,Scout.STATS},LiveResults.URLS);
  static final String[] NAMES=plus(new String[]{"LiveScore","Flashscore","Footlive","SoccerStats247"},LiveResults.NAMES);
  interface Reader { String get(String url)throws Exception; }
+ final String[] details=new String[NAMES.length];
+ long completedAt;
+ void describe(Batch[] batches,boolean done){
+  if(done)completedAt=System.currentTimeMillis();
+  for(int i=0;i<batches.length;i++){
+   Batch b=batches[i];
+   details[i]=b==null?(done?"Zaman aşımı":"Bekleniyor…"):b.failure!=null?b.failure:
+    b.matches.isEmpty()?"Yanıt geçerli · 0 canlı maç":b.matches.size()+" canlı maç";
+  }
+ }
  final List<String> errors=new ArrayList<>();
  List<Feeds.Match> rows=new ArrayList<>();
  boolean success;
@@ -44,7 +54,7 @@ final class ScoreBoard {
     continue;
    }
    try{return new Batch(i,parse(i,data,leagues),null);}
-   catch(Exception ex){reason="stale".equals(ex.getMessage())?"verisi eski":"verisi okunamadı";if(i!=0)break;}
+   catch(Exception ex){reason="stale".equals(ex.getMessage())?"verisi eski":"sayfa veya veri biçimi tanınmadı";if(i!=0)break;}
   }
   return new Batch(i,null,reason);
  }
@@ -79,7 +89,7 @@ final class ScoreBoard {
      for(Feeds.Match match:early.rows)snapshot.rows.add(match.copy());
      snapshot.rows.sort(Comparator.comparingInt(Competitions::priority));
      published=early.rows.size();nextPreview=now+TimeUnit.MILLISECONDS.toNanos(600);
-     first.accept(snapshot);changed=false;
+     snapshot.describe(batches,false);first.accept(snapshot);changed=false;
     }
     long until=changed?Math.min(deadline,nextPreview):deadline;
     Future<Batch> done=completed.poll(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
@@ -109,6 +119,7 @@ final class ScoreBoard {
    result.success=true;
    for(Feeds.Match match:batch.matches)index.add(match);
   }
+  result.describe(batches,true);
   result.rows=index.rows;
   result.rows.sort(Comparator.comparingInt(Competitions::priority));
   return result;
@@ -337,13 +348,19 @@ final class ScoreBoard {
   if(i==0)rows=Feeds.live(data,leagues);
   else{
    Document page=Jsoup.parse(data);
-   String container=i==1?"#score-data":i==2?".feedGame, .compTitle":".league-header__country, .match-row";
+   String container=i==1?"#score-data":i==2?".feedGame, .compTitle":".league-header__country, .match-row, .match-row--live";
    String live=i==1?"#score-data span.live, #score-data a.live":i==2?".feedGame[data-status~=^(1T|2T|HT|ET|1ET|2ET|LIVE|1H|2H)$]":".match-row--live";
    if(page.select(container).isEmpty())throw new IOException();
+   if(i==1&&page.select("#score-data a[href^=/match/], #score-data .live").isEmpty()
+      &&!page.select("#score-data").text().matches("(?is).*no (live )?(games|matches|events).*"))throw new IOException();
+   if(i==2&&page.select(".feedGame[data-status]").isEmpty())throw new IOException();
+   if(i==3&&page.select(".match-row, .match-row--live").isEmpty())throw new IOException();
    if(i==1)Scout.flash(rows,page,false,true);
    else if(i==2)Scout.foot(rows,page,now,false,true);
    else Scout.stats(rows,page,false,true);
    if(rows.isEmpty()&&!page.select(live).isEmpty())throw new IOException();
+   if(i==2&&rows.isEmpty())for(org.jsoup.nodes.Element e:page.select(".feedGame[data-status]"))
+    if(!Feeds.phase(e.attr("data-status")).isEmpty())throw new IOException();
   }
   rows.removeIf(m->!m.live(now)||m.home.trim().isEmpty()||m.away.trim().isEmpty());
   return rows;
@@ -357,7 +374,9 @@ final class ScoreBoard {
  }
  static String minute(Feeds.Match m){
   String time=m.time==null?"":m.time.trim();
-  if(time.equalsIgnoreCase("HT"))return "Devre arası";
+  String phase=Feeds.phase(time);
+  if(phase.equals("HT"))return "Devre arası";
+  if(!phase.isEmpty())return phase;
   if(time.matches("[0-9]+([+][0-9]+)?"))return time+"′";
   return time;
  }

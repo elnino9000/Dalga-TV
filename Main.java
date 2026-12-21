@@ -230,19 +230,8 @@ public class Main extends LydiaScreen {
   prefs=getSharedPreferences("tv",MODE_PRIVATE);
   monitor.load(getSharedPreferences("matchHealth",MODE_PRIVATE));
   if(prefs.contains("recentLive"))prefs.edit().remove("recentLive").apply();
-  try(Scanner sc=new Scanner(getAssets().open("leagues.txt"),"UTF-8")){while(sc.hasNextLine())leagues.add(sc.nextLine());}catch(Exception ignored){}
-  if(prefs.contains("teamIndex"))prefs.edit().remove("teamIndex").apply();
-  List<String> bundled=new ArrayList<>(leagues);
-  leagues=NetworkPolicy.leagues(bundled,prefs.getString("leaguePaths",""));
-  catalogPool.execute(()->{
-   try{
-    String raw=Feeds.quick(NetworkPolicy.ROOT+"assets/leagues.txt");
-    List<String> updated=NetworkPolicy.leagues(bundled,raw);
-    if(updated.size()>bundled.size()){
-     leagues=updated;prefs.edit().putString("leaguePaths",String.join("\n",updated)).apply();
-    }
-   }catch(Exception ignored){}
-  });
+  if(prefs.contains("leaguePaths")||prefs.contains("teamIndex"))
+   prefs.edit().remove("leaguePaths").remove("teamIndex").apply();
   getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
   root=line(true);root.setBackgroundColor(bg);setContentView(root);
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((view,in)->{
@@ -299,7 +288,7 @@ public class Main extends LydiaScreen {
   controls.addView(headline,-1,-2);
   if(tv){controls.addView(buttons);controls.addView(bar);}
   controls.addView(rule(paper),-1,dp(2));
-  notice=text("",13,gray);notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
+  notice=text("",13,gray);notice.setOnClickListener(v->showDiagnostics());notice.setPadding(dp(4),dp(5),dp(4),dp(5));controls.addView(notice);
   list=new ListView(this);controls.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setPadding(dp(3),0,dp(3),dp(8));list.setDivider(new android.graphics.drawable.ColorDrawable(rule));list.setDividerHeight(dp(1));list.setVerticalScrollBarEnabled(false);
   emptyMatches=text("",15,gray);emptyMatches.setGravity(Gravity.CENTER);emptyMatches.setPadding(dp(20),dp(12),dp(20),dp(12));
   emptyMatches.setVisibility(View.GONE);controls.addView(emptyMatches,new LinearLayout.LayoutParams(-1,0,1));
@@ -487,7 +476,7 @@ public class Main extends LydiaScreen {
  int vw=16,vh=9;
  String playing,label;
  ArrayList<Feeds.Match> fixtures=new ArrayList<>();
- volatile List<String> leagues=new ArrayList<>();
+ final List<String> leagues=Collections.emptyList();
  List<String> intl=new ArrayList<>();
  class ScreenVideo extends SurfaceView{
   ScreenVideo(){super(Main.this);}
@@ -968,14 +957,12 @@ public class Main extends LydiaScreen {
  }
  void refreshList(){if(list==null)return;
   ArrayList<String[]> previous=shown;shown=new ArrayList<>();String q=norm(search.getText().toString()).replace("saudi","suudi");
+  int hidden=0;
   if(sports){
    int alternatives=0;
    for(Feeds.Match game:matchLinks.failures.keySet())if(!matchLinks.options(game).isEmpty())alternatives++;
    String tabText=alternatives==0?"VLC":"VLC · "+alternatives;
    if(!tabText.contentEquals(vlcTab.getText()))vlcTab.setText(tabText);
-   String warning=board==null||board.errors.isEmpty()?"":board.success?
-     "Yanıt alınamadı · "+String.join(", ",board.errors):String.join(" · ",board.warnings);
-   notice.setText(warning);notice.setVisibility(warning.isEmpty()?View.GONE:View.VISIBLE);
    boolean require=onlyStreams();
    for(String[] row:games){
     if(!q.isEmpty()&&!row[4].contains(q))continue;
@@ -984,12 +971,18 @@ public class Main extends LydiaScreen {
      if(matchLinks.failures.containsKey(m)&&!matchLinks.options(m).isEmpty())shown.add(row);
     }else if(!require||((hasStream(m)||!sharedOptions(m).isEmpty())&&
        (!matchLinks.failures.containsKey(m)||!watchOptions(m).isEmpty())))shown.add(row);
+    else hidden++;
    }
    // A TV verifies sources independently. Keep live fixtures accessible
    // while waiting for its first playable stream, respecting explicit filters.
    if(!vlcMode&&shown.isEmpty()&&autoTvMatches()){
+    hidden=0;
     for(String[] row:games)if(q.isEmpty()||row[4].contains(q))shown.add(row);
    }
+   String warning=board==null||board.errors.isEmpty()?"":board.errors.get(0)+
+     (board.errors.size()>1?" +"+(board.errors.size()-1):"")+" · Kaynak sorunu";
+   if(hidden>0)warning="Yayın filtresi "+hidden+" maçı gizledi"+(warning.isEmpty()?"":"\n")+warning;
+   notice.setText(warning);notice.setVisibility(warning.isEmpty()?View.GONE:View.VISIBLE);
   }else{
    notice.setVisibility(View.GONE);
    for(String[] a:all)if((!only||prefs.getBoolean(favoriteKey(Integer.parseInt(a[3])),false))&&(filter.isEmpty()||filter.equals(a[1]))&&norm(a[0]+a[1]).contains(q))shown.add(a);
@@ -1001,6 +994,7 @@ public class Main extends LydiaScreen {
   list.setVisibility(empty?View.GONE:View.VISIBLE);
   if(empty){
    String reason=board==null?"Canlı maçlar aranıyor…":board.message(!board.success&&disconnected());
+   if(hidden>0)reason="Eşleşen maçları görmek için Ayarlar’dan yayın filtresini kapatın.";
    if(reason.isEmpty())reason=!q.isEmpty()?"Aramayla eşleşen maç bulunamadı":
      browsing&&(reportPending||matching||ranking||!dirty.isEmpty()||!resolving.isEmpty()||
        !gate.sampling.isEmpty()||probe!=null||requestedEvents.size()>eventResults.size())?
@@ -1998,12 +1992,33 @@ public class Main extends LydiaScreen {
   try{return pool.submit(()->owner==seq?Feeds.get(u):"");}catch(java.util.concurrent.RejectedExecutionException ex){return java.util.concurrent.CompletableFuture.completedFuture("");}
  }
  final MatchLinks matchLinks=new MatchLinks(this);
+ String scoreDetails(){
+  ScoreBoard current=board;
+  StringBuilder text=new StringBuilder();
+  if(current==null||current.completedAt==0)text.append("Kaynaklar kontrol ediliyor…");
+  else text.append("Son kontrol · ").append(new java.text.SimpleDateFormat("HH:mm:ss",Locale.ROOT).format(new Date(current.completedAt)));
+  if(current!=null&&current.success)text.append("\n").append(current.rows.size()).append(" farklı canlı maç");
+  else if(current!=null&&!fixtures.isEmpty())text.append("\nÖnceki sonuçlar gösteriliyor");
+  for(int i=0;i<ScoreBoard.NAMES.length;i++){
+   String detail=current==null?null:current.details[i];
+   text.append("\n\n").append(ScoreBoard.NAMES[i]).append(" · ").append(detail==null?"Bekleniyor…":detail);
+  }
+  return text.toString();
+ }
+ AlertDialog diagnostics;
+ void showDiagnostics(){
+  diagnostics=dialog().setTitle("Canlı maç kaynakları").setMessage(scoreDetails()).setPositiveButton("Kapat",null).create();
+  diagnostics.setOnDismissListener(d->diagnostics=null);
+  diagnostics.show();
+ }
  void chooseList(){
   String[] entries={"M3U ekle","M3U listesini değiştir veya kanal JSON’u yükle","Kişisel listeyi kaldır"};
   int notificationIndex=mini.supported?4:3;
   int filterIndex=notificationIndex+1;
   int fpsIndex=filterIndex+1;
-  entries=Arrays.copyOf(entries,fpsIndex+(frameSync==null?0:1));
+  int diagnosticsIndex=fpsIndex+(frameSync==null?0:1);
+  entries=Arrays.copyOf(entries,diagnosticsIndex+1);
+  entries[diagnosticsIndex]="Tanılama · Canlı maç kaynakları";
   if(frameSync!=null)entries[fpsIndex]="Otomatik FPS uyumu · "+(matchFps()?"Açık":"Kapalı");
   entries[filterIndex]=tv?"Canlı Maçlar · "+(autoTvMatches()?"Otomatik":onlyStreams()?"Yayını olanlar":"Tümü")
     :"Sadece yayını olan maçları göster · "+(onlyStreams()?"Açık":"Kapalı");
@@ -2013,6 +2028,7 @@ public class Main extends LydiaScreen {
   }
   dialog().setTitle("Ayarlar")
    .setItems(entries,(d,i)->{
+    if(i==diagnosticsIndex){showDiagnostics();return;}
     if(i==fpsIndex){toggleFps();return;}
     if(i==filterIndex&&tv){chooseTvMatches();return;}
     if(i==filterIndex){prefs.edit().putBoolean("onlyStreams",!onlyStreams()).apply();refresh();return;}
@@ -2618,6 +2634,7 @@ public class Main extends LydiaScreen {
  long lastScores=-1;
  void applyScores(ScoreBoard update){
   board=update;
+  if(diagnostics!=null&&diagnostics.isShowing())diagnostics.setMessage(scoreDetails());
   long now=SystemClock.elapsedRealtime();
   if(update.success)lastScores=now;
   else if(lastScores>=0&&now-lastScores<90000&&!fixtures.isEmpty()){refreshList();return;}

@@ -26,6 +26,21 @@ public class ScoreTest {
   a.list.measure(View.MeasureSpec.makeMeasureSpec(800,spec),View.MeasureSpec.makeMeasureSpec(1200,spec));
   a.list.layout(0,0,800,1200);
  }
+ @Test public void filteredAndDiagnostics(){
+  try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
+   Main a=activity.setup().get();a.stopScores();a.quiet();
+   a.prefs.edit().putBoolean("onlyStreams",true).apply();
+   ScoreBoard data=sample(1,3,34);data.details[0]="3 canlı maç";data.completedAt=System.currentTimeMillis();
+   a.applyScores(data);
+   assertTrue(a.notice.getText().toString().contains("3 maçı gizledi"));
+   a.search.setText("Home 2");assertTrue(a.notice.getText().toString().contains("1 maçı gizledi"));
+   a.notice.performClick();assertTrue(a.diagnostics.isShowing());
+   assertTrue(a.scoreDetails().contains("LiveScore · 3 canlı maç"));
+   a.diagnostics.dismiss();
+   a.prefs.edit().putBoolean("onlyStreams",false).apply();a.refreshList();
+   assertEquals(View.GONE,a.notice.getVisibility());assertEquals(1,a.shown.size());
+  }
+ }
  @Test public void automaticFallbackRefresh()throws Exception{
   try(org.robolectric.android.controller.ActivityController<Main> activity=Robolectric.buildActivity(Main.class)){
    Main a=activity.setup().get();a.quiet();a.prefs.edit().putBoolean("onlyStreams",false).apply();

@@ -16,7 +16,7 @@ public class LaunchTest {
    Main app=activity.setup().get();
    assertTrue(app.sports);
    assertNotNull(app.engine);
-   assertFalse(app.leagues.isEmpty());
+   assertTrue(app.leagues.isEmpty());
    app.tab(false);
    assertFalse(app.sports);
    app.mini.changed(true);

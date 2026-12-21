@@ -385,6 +385,24 @@ class Checks {
   FixtureFeeds.append(game52,Collections.singletonList(FixtureFeeds.index(offers)),picks,stamp);
   check(picks.isEmpty());
   String flash="<div id='score-data'><h4>TRINIDAD AND TOBAGO: League</h4><span class='live'>31'</span>QPCC - Eagles FC <a class='live' href='/match/42/'>0-0</a><br></div>";
+  for(String phase:List.of("ETB","ET HT","INT","Interrupted","Temporarily suspended","Uzatmalar öncesi ara","Penalties")){
+   List<Feeds.Match> transition=ScoreBoard.parse(0,unknown.replace("1H",phase),List.of());
+   check(transition.size()==1&&!Feeds.phase(transition.get(0).time).isEmpty());
+  }
+  for(String end:List.of("FT","AET","AP","Suspended","Postponed","Cancelled","Abandoned"))
+   check(ScoreBoard.parse(0,unknown.replace("1H",end),List.of()).isEmpty());
+  check(ScoreBoard.parse(1,flash.replace("QPCC - Eagles FC","<b>QPCC</b> – <span>Eagles FC</span>"),List.of()).size()==1);
+  check(ScoreBoard.parse(3,"<div class=match-row--live><span class=team-name>East</span><span class=team-name>West</span></div>",List.of()).size()==1);
+  ScoreBoard schemaTest=ScoreBoard.load(u->{
+   if(u.equals(Scout.FLASH))return "<div id='score-data'><section>changed</section></div>";
+   if(u.equals(Scout.SCORES))return "{Stages:[{other:[]}]}";
+   if(u.equals(ScoreBoard.URLS[9]))return "<div data-match-state=live></div>";
+   if(u.equals(ScoreBoard.URLS[4]))return "{games:[{sportId:1,statusGroup:3,statusText:'Live'}]}";
+   if(u.equals(ScoreBoard.URLS[5]))return "{events:[]}";
+   throw new java.io.IOException();
+  },List.of());
+  check(schemaTest.success&&schemaTest.errors.size()==11&&schemaTest.details[5].contains("0 canlı"));
+  for(int id:new int[]{0,1,4,9})check(schemaTest.details[id].contains("biçimi"));
   ScoreBoard fallback=ScoreBoard.load(u->{
    if(u.equals(Scout.FLASH))return flash;
    throw new java.io.IOException();
