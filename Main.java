@@ -543,7 +543,9 @@ public class Main extends LydiaScreen {
  void reconnect(int token){
   if(token!=playId||stopped||!waitingForNetwork)return;
   if(disconnected()||paused){timer.postDelayed(()->reconnect(token),2000);return;}
-  waitingForNetwork=false;start();
+  waitingForNetwork=false;
+  if(selectedGame!=null&&gate.unavailable.contains(playing))nextMatchSource();
+  else start();
  }
  void syncWindow(){
   if(stopped||waitingForNetwork||!managedLive()||!engine.getPlayWhenReady()||
@@ -575,7 +577,7 @@ public class Main extends LydiaScreen {
   if(((getWindow().getAttributes().flags&flag)!=0)!=keep)getWindow().setFlags(keep?flag:0,flag);
  }
  void stoppedUi(){
-  timer.removeCallbacks(hdTick);stopped=true;refreshChannelMarker();updateScreen(Player.STATE_IDLE,false);ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
+  recovering=false;timer.removeCallbacks(hdTick);stopped=true;refreshChannelMarker();updateScreen(Player.STATE_IDLE,false);ready=false;paused=false;mini.refresh();playId++;waitGeneration++;
   if(!sports&&foreground)timer.post(()->{if(stopped&&!sports&&!isDestroyed()){loadFixed();rebuildFixed();refresh();}});
   pause.invalidate();again.setText("▶ Yeniden aç");again.setVisibility(0);reveal();
   if(foreground&&sports&&!isFinishing())timer.post(()->{if(stopped&&foreground&&sports&&!isDestroyed())schedule();});
@@ -600,11 +602,12 @@ public class Main extends LydiaScreen {
  String preparedStream="";
  boolean reused;
  void playbackFrame(){
-  if(selectedGame==null||preparedStream.isEmpty()||!Feeds.supported(playing))return;
+  if(selectedGame==null||preparedStream.isEmpty())return;
   int h=engine.getVideoSize().height;
   if(h<=0)return;
   boolean live=engine.isCurrentMediaItemLive()&&engine.isCurrentMediaItemDynamic();
-  resolved.put(playing,preparedStream);heights.put(preparedStream,h);
+  if(Feeds.supported(playing))resolved.put(playing,preparedStream);
+  heights.put(preparedStream,h);
   gate.attempted.add(preparedStream);gate.finish(preparedStream,preparedStream,live,h>0);
   scan.measured(playing,h);invalidateAll();
   if(live&&h>0){
@@ -615,7 +618,7 @@ public class Main extends LydiaScreen {
  void setupPlayer(){
 
   aspect=prefs.getInt("aspect",0);video=new ScreenVideo();player.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-  again=button("▶  İlk kanalı aç",v->{if(playing==null)play(fixedGroups.isEmpty()?0:all.size()-fixedGroups.size());else start();});
+  again=button("▶  İlk kanalı aç",v->{if(recovering||waitingForNetwork)return;if(playing==null)play(fixedGroups.isEmpty()?0:all.size()-fixedGroups.size());else start();});
   player.addView(again,new FrameLayout.LayoutParams(-2,dp(44),Gravity.CENTER));
   strip=line(false);
   strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00000000,0x97000000,0xe6060909}));
@@ -662,11 +665,15 @@ public class Main extends LydiaScreen {
     if(!stopped&&events.containsAny(Player.EVENT_TIMELINE_CHANGED,Player.EVENT_PLAYBACK_STATE_CHANGED,Player.EVENT_PLAY_WHEN_READY_CHANGED))syncSoon();
    }
    public void onPlayWhenReadyChanged(boolean play,int reason){
-    if(!stopped){paused=!play;if(paused&&selectedGame!=null)monitor.buffering(false);pause.invalidate();mini.refresh();scheduleHdCheck();}
+    if(!stopped&&!recovering){paused=!play;if(paused&&selectedGame!=null)monitor.buffering(false);pause.invalidate();mini.refresh();scheduleHdCheck();}
    }
    public void onPlayerError(PlaybackException error){
-    if(stopped)return;
+    if(stopped||recovering)return;
     lastIssue=PlaybackIssue.describe(error);
+    if(PlaybackIssue.terminal(error)){
+     reused=false;
+     if(selectedGame!=null)rejectMedia(playing,preparedStream);
+    }
     if(error.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW&&!liveRetry){
      liveRetry=true;engine.seekToDefaultPosition();engine.prepare();return;
     }
@@ -676,7 +683,7 @@ public class Main extends LydiaScreen {
     if(!stopped&&managedLive())selectMatchTrack(playId);
    }
    public void onVideoSizeChanged(VideoSize size){
-    if(size.width<=0||size.height<=0)return;
+    if(stopped||recovering||size.width<=0||size.height<=0)return;
     vw=size.width;vh=size.height;video.requestLayout();
     if(minHeight()>0&&!stopped&&(vh<minHeight()||fixedPlaying&&vw<1920)){
      int token=playId;
@@ -689,9 +696,9 @@ public class Main extends LydiaScreen {
     quality.setText(vh+"p");info.setText(label+" · "+vw+"×"+vh+" · "+Feeds.tier(vw,vh));
    }
    public void onRenderedFirstFrame(){
-    if(stopped)return;
+    if(stopped||recovering)return;
     if(selectedGame!=null&&engine.getVideoSize().height>0&&!LiveGate.fullHd(engine.getVideoSize().height))return;
-    rollbackSource=null;
+    rollbackSource=null;recoveryUsed=false;
     if(selectedGame!=null&&LiveGate.fullHd(engine.getVideoSize().height))matchLinks.recovered(selectedGame,playing,preparedStream);
     if(selectedGame!=null)monitor.mark(playing,"first_frame_"+engine.getVideoSize().height);
     ready=true;lastIssue="";mini.refresh();
@@ -789,7 +796,7 @@ public class Main extends LydiaScreen {
  }
  boolean liveRetry;
  void start(){
-  lastIssue="";liveRetry=false;waitingForNetwork=false;balance.reset();waitGeneration++;
+  recovering=false;lastIssue="";liveRetry=false;waitingForNetwork=false;balance.reset();waitGeneration++;
   if(playing==null)return;
   if(selectedGame!=null)monitor.start(playing);
   player.setVisibility(0);updateHeadline();info.setVisibility(0);
@@ -831,6 +838,9 @@ public class Main extends LydiaScreen {
  }
  final java.util.concurrent.ExecutorService resolver=java.util.concurrent.Executors.newFixedThreadPool(2);
  void prepareStream(String stream,int token){
+  if(selectedGame!=null&&(NetworkPolicy.expired(stream,System.currentTimeMillis())||gate.unavailable.contains(stream))){
+   reused=false;lastIssue="Yayın adresi geçersiz";nextMatchSource();return;
+  }
   if(selectedGame!=null)monitor.mark(playing,"media3_prepare");
   preparedStream=stream;
   MediaItem.Builder media=new MediaItem.Builder().setUri(stream);
@@ -1144,6 +1154,9 @@ public class Main extends LydiaScreen {
     resolving.remove(link);
     if(!stopped&&ready&&link.equals(playing)&&gate.passed.containsKey(preparedStream)){debounce();return;}
     if(!initialIssue.isEmpty())monitor.mark(link,initialIssue);
+    if(initialIssue.equals("denied")){
+     rejectMedia(link,stream);resolved.put(link,"");invalidateAll();debounce();return;
+    }
     if(retrying)monitor.mark(link,height>0?"retry_measured":"retry_unmeasured");
     monitor.bind(link,stream);
     monitor.mark(link,stream.isEmpty()?"resolution_failed":height==0?"resolved_unmeasured":"sample_"+height+"p");
@@ -1159,7 +1172,7 @@ public class Main extends LydiaScreen {
     }
     if(height>0){
      if(estimate>0)bitrates.put(stream,estimate);
-     scan.measured(link,height);heights.put(stream,height);
+     scan.measured(link,height);heights.put(stream,height);verifiedAt.put(stream,SystemClock.elapsedRealtime());
      if(probe==null||!stream.equals(probe.link))gate.sampled(stream,height,target);
      if(!LiveGate.fullHd(height)||target>height)monitor.mark(stream,"decoder_pending_"+target);
     }
@@ -1271,6 +1284,7 @@ public class Main extends LydiaScreen {
  }
  // A successful check stays visible during revalidation, but never indefinitely.
  void maintainChecks(){
+  refreshPersonalIfNeeded();
   long elapsed=SystemClock.elapsedRealtime(),now=System.currentTimeMillis();
   retryCounts.keySet().removeIf(url->!gate.attempted.contains(url)&&!gate.sampled.contains(url));
   for(String url:new ArrayList<>(gate.passed.keySet())){
@@ -1341,7 +1355,7 @@ public class Main extends LydiaScreen {
   for(Feeds.Match m:fixtures){
    if(m.web.isEmpty()||!browsing&&m!=selectedGame)continue;
    boolean pending=false;
-   for(String url:m.web.values())if(!resolved.containsKey(url)&&!resolving.contains(url)&&Feeds.supported(url)){
+   for(String url:m.web.values())if(!gate.unavailable.contains(url)&&!resolved.containsKey(url)&&!resolving.contains(url)&&Feeds.supported(url)){
     pending=true;break;
    }
    if(!pending)continue;
@@ -1351,6 +1365,7 @@ public class Main extends LydiaScreen {
   int ticket=seq;
   ranking=true;
   Set<String> done=new HashSet<>(resolved.keySet()),running=new HashSet<>(resolving);
+  done.addAll(gate.unavailable);
   if(!browsing)done.add(playing);
   LiveScan snapshot=new LiveScan();
   snapshot.previous.putAll(scan.previous);snapshot.current.putAll(scan.current);
@@ -1453,6 +1468,7 @@ public class Main extends LydiaScreen {
   }
   public void onPlayerError(PlaybackException error){
    if(probe!=this||ticket!=seq)return;
+   if(PlaybackIssue.terminal(error))rejectMedia(link,stream);
    monitor.mark(link,"decoder_error_"+error.errorCode);
    finish(false);
   }
@@ -1510,7 +1526,9 @@ public class Main extends LydiaScreen {
   });
   safe.keySet().removeIf(label->!LiveGate.fullHd(Scout.height(label)));
   safe.values().removeIf(u->{
-   boolean conflict=!gate.allowed(m,u)||!gate.allowed(m,resolved.get(u));
+   String media=resolved.getOrDefault(u,u);
+   if(gate.unavailable.contains(u)||gate.unavailable.contains(media)||NetworkPolicy.expired(u,System.currentTimeMillis()))return true;
+   boolean conflict=!gate.allowed(m,u)||!gate.allowed(m,media);
    if(conflict)monitor.mark(u,"conflict");
    return conflict;
   });
@@ -1528,7 +1546,8 @@ public class Main extends LydiaScreen {
    String url=e.getValue(),key=e.getKey();
    String route=playbackLink(m,url),prior=labels.get(route);
    if(prior!=null){
-    if(Scout.height(prior)>=Scout.height(key))continue;
+    String media=resolved.getOrDefault(route,url);
+    if(recentMeasurement(media)||Scout.height(prior)>=Scout.height(key))continue;
     local.remove(prior);
    }
    while(local.containsKey(key))key+=" +";
@@ -1537,11 +1556,13 @@ public class Main extends LydiaScreen {
   LinkedHashMap<String,String> ordered=Scout.order(local,domestic,false);
   // A single close-up is inconclusive. Use picture evidence within a resolution tier.
   if(ordered.size()>1){
-   Map<String,Integer> signals=new HashMap<>();
+   Map<String,Integer> signals=new HashMap<>(),access=new HashMap<>();
    Map<String,Integer> history=new HashMap<>(),fps=new HashMap<>(),rate=new HashMap<>();
    boolean recent=System.currentTimeMillis()-shared.stamp<1500000L;
    for(Map.Entry<String,String> e:ordered.entrySet()){
     String key=e.getKey(),route=playbackLink(m,e.getValue()),media=resolved.getOrDefault(route,e.getValue());
+    // The current device is the best signal for availability on its network.
+    access.put(key,(recentMeasurement(media)?0:2)+(domestic.contains(media)||Scout.local(key)?0:1));
     signals.put(key,recent?shared.evidence(route,e.getValue()):1);
     history.put(key,monitor.score(route));
     fps.put(key,Math.max(Scout.fps(key),frameRates.getOrDefault(media,0)));
@@ -1550,7 +1571,7 @@ public class Main extends LydiaScreen {
    List<String> keys=new ArrayList<>(ordered.keySet());
    keys.sort(Comparator.<String>comparingInt(k->-Scout.height(k))
       .thenComparingInt(k->history.get(k)<0?1:0)
-      .thenComparingInt(k->-signals.get(k)).thenComparingInt(k->-history.get(k))
+      .thenComparingInt(access::get).thenComparingInt(k->-signals.get(k)).thenComparingInt(k->-history.get(k))
       .thenComparingInt(k->-fps.get(k)).thenComparingInt(k->-rate.get(k)));
    for(String key:keys)ordered.put(key,ordered.remove(key));
   }
@@ -1568,6 +1589,11 @@ public class Main extends LydiaScreen {
    return blocked;
   });
   return ordered;
+ }
+ boolean recentMeasurement(String media){
+  Long stamp=verifiedAt.get(media);
+  long now=SystemClock.elapsedRealtime();
+  return stamp!=null&&now>=stamp&&now-stamp<LiveGate.RECHECK_MS&&LiveGate.fullHd(heights.getOrDefault(media,0));
  }
  LinkedHashMap<String,String> direct(Feeds.Match m){
   if(!hasStream(m))return new LinkedHashMap<>();
@@ -1729,7 +1755,8 @@ public class Main extends LydiaScreen {
     automatic&&preferHd()&&fixtures.contains(selectedGame)&&!isDestroyed();
  }
  boolean watchScan(){
-  return followingMatch()&&vh>0&&vh<4320&&engine.isPlaying();
+  return foreground&&sports&&!stopped&&selectedGame!=null&&fixtures.contains(selectedGame)
+     &&(recovering||ready&&!paused&&engine.isPlaying());
  }
  void recordQuality(){
   if(selectedGame==null||!ready||paused||stopped||!engine.isPlaying())return;
@@ -1766,11 +1793,13 @@ public class Main extends LydiaScreen {
   public void run(){
    if(selectedGame==null||stopped||!ready||paused||!foreground)return;
    recordQuality();
-   if(!followingMatch()){timer.postDelayed(this,30000);return;}
+   if(!sports||!fixtures.contains(selectedGame)){timer.postDelayed(this,30000);return;}
+   fetchFixtureLists(seq);
+   refreshPersonalIfNeeded();
+   invalidateMatch(selectedGame);
    loadReport(seq);considerUpgrade();
-   if(!followingMatch())return;
+   if(stopped||!ready||paused)return;
    timer.postDelayed(this,30000);
-   if(vh>=4320)return;
    if(watchScan()){
     retryMatchChecks(selectedGame);
     if(!selectedGame.event.isEmpty()){
@@ -1881,7 +1910,7 @@ public class Main extends LydiaScreen {
  }
  void playMatch(Feeds.Match game,String name,Map<String,String> options){
 
-  rollbackSource=null;tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();triedUpgrades.clear();matchQueue.clear();
+  automatic=true;recoveryUsed=false;rollbackSource=null;tvPlaying=false;fixedPlaying=false;selectedGame=game;failedSources.clear();triedUpgrades.clear();matchQueue.clear();
   String first=playbackLink(game,options.get(name));
   Set<String> seen=new HashSet<>();seen.add(first);
   for(Map.Entry<String,String> e:options.entrySet()){
@@ -1891,8 +1920,39 @@ public class Main extends LydiaScreen {
   }
   playSource(name,first);
  }
+ boolean recovering,recoveryUsed;
+ void rejectMedia(String route,String media){
+  for(String key:new String[]{route,media}){
+   if(key==null||key.isEmpty())continue;
+   gate.unavailable.add(key);gate.passed.remove(key);verifiedAt.remove(key);
+   monitor.mark(key,"access_unavailable");
+  }
+ }
+ boolean canSwitch(String route,String title){
+  String media=resolved.getOrDefault(route,route);
+  long now=System.currentTimeMillis();
+  return LiveGate.fullHd(Scout.height(title))&&!failedSources.contains(route)&&!failedSources.contains(media)
+   &&!gate.unavailable.contains(route)&&!gate.unavailable.contains(media)&&gate.allowed(selectedGame,route)
+   &&gate.allowed(selectedGame,media)&&!NetworkPolicy.expired(route,now)&&!NetworkPolicy.expired(media,now)
+   &&!matchLinks.failed(selectedGame,route,media);
+ }
+ void awaitAlternative(int owner,long deadline){
+  if(owner!=playId||stopped||!recovering||isDestroyed())return;
+  if(foreground&&sports&&fixtures.contains(selectedGame)&&selectedGame.live(System.currentTimeMillis())){
+   for(Map.Entry<String,String> e:watchOptions(selectedGame).entrySet()){
+    String route=playbackLink(selectedGame,e.getValue());
+    if(canSwitch(route,e.getKey())){
+     recovering=false;playSource(e.getKey(),route);return;
+    }
+   }
+   if(SystemClock.elapsedRealtime()<deadline){
+    timer.postDelayed(()->awaitAlternative(owner,deadline),500);return;
+   }
+  }
+  recovering=false;halt();info.setText("1080p ve üzeri alternatif bulunamadı");
+ }
  void nextMatchSource(){
-  if(stopped||waitingForNetwork)return;
+  if(stopped||waitingForNetwork||recovering)return;
   if(managedLive()&&disconnected()){
    waitingForNetwork=true;int token=++playId;waitGeneration++;
    again.setText("Bağlantı bekleniyor…");again.setVisibility(View.VISIBLE);
@@ -1923,7 +1983,7 @@ public class Main extends LydiaScreen {
    gate.passed.remove(failed);verifiedAt.remove(failed);invalidateAll();
    debounce();
   }
-  if(selectedGame!=null&&automatic){
+  if(selectedGame!=null){
    // Include better sources discovered after play began, without retry loops.
    LinkedHashMap<String,String> options=watchOptions(selectedGame);
    ArrayDeque<String[]> next=new ArrayDeque<>();
@@ -1934,9 +1994,18 @@ public class Main extends LydiaScreen {
     String u=playbackLink(selectedGame,e.getValue());
     if(seen.add(u))next.add(new String[]{e.getKey(),u});
    }
-   for(String[] row:matchQueue)if(seen.add(row[1]))next.add(row);
+   for(String[] row:matchQueue){
+    String media=resolved.getOrDefault(row[1],row[1]);
+    if(gate.passed.containsKey(media)&&recentMeasurement(media)&&seen.add(row[1]))
+     next.add(new String[]{"▶ "+heights.get(media)+"p",row[1]});
+   }
+   // A queued route must still be valid. A replaced playlist can reuse the same title.
+   next.removeIf(row->!canSwitch(row[1],row[0]));
+   List<String[]> sorted=new ArrayList<>(next);
+   sorted.sort((a,b)->Integer.compare(Scout.height(b[0]),Scout.height(a[0])));
+   next.clear();next.addAll(sorted);
    if(rollbackSource!=null){
-    for(String[] row:matchQueue)if(rollbackSource.equals(row[1])&&!failedSources.contains(rollbackSource)){
+    for(String[] row:matchQueue)if(rollbackSource.equals(row[1])&&canSwitch(row[1],row[0])){
      next.removeIf(item->item[1].equals(rollbackSource));next.addFirst(row);break;
     }
     rollbackSource=null;
@@ -1950,6 +2019,16 @@ public class Main extends LydiaScreen {
    String[] next=matchQueue.removeFirst();
    Toast.makeText(this,"Diğer yayın deneniyor · "+next[0],0).show();
    playSource(next[0],next[1]);return;
+  }
+  if(selectedGame!=null&&foreground&&sports&&!recoveryUsed&&fixtures.contains(selectedGame)&&selectedGame.live(System.currentTimeMillis())){
+   recoveryUsed=recovering=true;
+   int owner=++playId;
+   waitGeneration++;timer.removeCallbacks(hdTick);ready=false;
+   again.setText("Yeni yayın aranıyor…");again.setVisibility(View.VISIBLE);
+   refreshPersonalIfNeeded();fetchFixtureLists(seq);loadReport(seq);
+   invalidateMatch(selectedGame);pump();
+   awaitAlternative(owner,SystemClock.elapsedRealtime()+15000);
+   return;
   }
   String cause=lastIssue.isEmpty()?"Yayın yanıt vermedi":lastIssue;
   halt();again.setText("Tekrar dene");
@@ -2070,10 +2149,29 @@ public class Main extends LydiaScreen {
      return;
     }
     if(i==3){prefs.edit().putBoolean("autoPip",!mini.enabled()).apply();mini.refresh();return;}
-    if(i==2){matchLinks.clear();personal.clear();StreamOptions.install(personal);rebuildFixed();invalidateAll();deleteFile("local.m3u");refresh();return;}
+    if(i==2){PersonalRefresh.remember(getContentResolver(),prefs,null,false);matchLinks.clear();personal.clear();StreamOptions.install(personal);rebuildFixed();invalidateAll();deleteFile("local.m3u");refresh();return;}
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     try{startActivityForResult(pick,73+i);}catch(Exception ignored){Toast.makeText(this,"Dosya yöneticisi açılamadı",0).show();}
    }).setNegativeButton("Vazgeç",null).show();
+ }
+ boolean readingPersonal;
+ long checkPersonalAfter;
+ void refreshPersonalIfNeeded(){
+  long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime();
+  if(personal.isEmpty()||readingPersonal||elapsed<checkPersonalAfter||isDestroyed())return;
+  if(personal.stream().noneMatch(row->NetworkPolicy.expiring(row[1],now,PersonalRefresh.LEAD)))return;
+  Set<String> docs=new HashSet<>(prefs.getStringSet(PersonalRefresh.KEY,Collections.emptySet()));
+  if(docs.isEmpty())return;
+  List<String[]> original=personal,copy=new ArrayList<>(original);
+  readingPersonal=true;checkPersonalAfter=elapsed+20000;
+  pool.execute(()->{
+   List<String[]> fresh=PersonalRefresh.renewed(copy,PersonalRefresh.read(getContentResolver(),docs),System.currentTimeMillis());
+   timer.post(()->{
+    readingPersonal=false;
+    if(isDestroyed()||personal!=original||!personal.equals(copy)||fresh.equals(copy))return;
+    personal=fresh;StreamOptions.install(fresh);rebuildFixed();invalidateAll();debounce();
+   });
+  });
  }
  void loadPersonal(Uri uri,boolean append){
   List<String[]> prior=append?new ArrayList<>(personal):Collections.emptyList();
@@ -2103,7 +2201,9 @@ public class Main extends LydiaScreen {
       file.finishWrite(output);
      }catch(Exception error){file.failWrite(output);throw error;}
     }
-    runOnUiThread(()->{personal=entries;StreamOptions.install(personal);rebuildFixed();invalidateAll();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
+    runOnUiThread(()->{if(isDestroyed())return;
+     if(uri!=null)PersonalRefresh.remember(getContentResolver(),prefs,uri,append);
+     personal=entries;StreamOptions.install(personal);rebuildFixed();invalidateAll();refresh();if(uri!=null)Toast.makeText(this,entries.size()+" kayıtlı yayın",0).show();});
    }catch(Exception e){if(uri!=null)runOnUiThread(()->Toast.makeText(this,"Geçerli HLS, DASH veya JSON listesi bulunamadı · En çok 5 MB",1).show());}
   }).start();
  }
@@ -2498,7 +2598,7 @@ public class Main extends LydiaScreen {
   joinScheduled=false;
   int version=++joinVersion,ticket=seq,fixtureTicket=fixtureVersion;
   guideTargets.clear();reverseGuides.clear();
-  if(!sports||!scanActive()||(!browsing&&!followingMatch())||(streamRows.isEmpty()&&currentCatalog.isEmpty())||fixtures.isEmpty())return;
+  if(!sports||!scanActive()||(!browsing&&!followingMatch()&&!watchScan())||(streamRows.isEmpty()&&currentCatalog.isEmpty())||fixtures.isEmpty())return;
   List<Feeds.Match> targets=new ArrayList<>(fixtures);
   Map<Feeds.Match,Feeds.Match> originals=new IdentityHashMap<>();
   List<Feeds.Match> guides=new ArrayList<>(),copy=new ArrayList<>();
@@ -2866,7 +2966,7 @@ public class Main extends LydiaScreen {
    if(fixtures.contains(game)){
     LinkedHashMap<String,String> latest=watchOptions(game);
     for(Map.Entry<String,String> e:latest.entrySet())if(urls.get(i).equals(playbackLink(game,e.getValue()))){
-     automatic=false;playMatch(game,e.getKey(),latest);return;
+     playMatch(game,e.getKey(),latest);return;
     }
    }
    Toast.makeText(this,"Yayın değişti, yeniden seçin",0).show();

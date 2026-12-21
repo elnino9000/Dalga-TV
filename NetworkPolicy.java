@@ -5,7 +5,7 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/10.4 (Android; Media3)";
+ static final String AGENT="LydiaLive/10.5 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
 
  private static String saved="";
@@ -21,13 +21,19 @@ final class NetworkPolicy {
  }
 
  private static final java.util.regex.Pattern EXPIRY=java.util.regex.Pattern.compile("(?i)[?&](?:exp|expires|expiry)=([0-9]{10}(?:[0-9]{3})?)(?:&|$)");
+ static boolean expiring(String url,long now,long within){
+  return expired(url,now+within);
+ }
  static boolean expired(String url,long now){
-  if(url==null||url.indexOf('?')<0)return false;
+  return expiresAt(url)<=now;
+ }
+ static long expiresAt(String url){
+  if(url==null||url.indexOf('?')<0)return Long.MAX_VALUE;
   java.util.regex.Matcher match=EXPIRY.matcher(url);
-  if(!match.find())return false;
+  if(!match.find())return Long.MAX_VALUE;
   String value=match.group(1);
   long until=Long.parseLong(value)*(value.length()==10?1000L:1L);
-  return until<=now;
+  return until;
  }
  static long stamp(String raw,long now){
   try{

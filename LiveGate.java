@@ -117,7 +117,7 @@ final class LiveGate {
  LinkedHashMap<String,String> playable(Feeds.Match game,Map<String,String> candidates,Map<String,Integer> heights,long now){
   if(!eligible(game,now))return new LinkedHashMap<>();
   LinkedHashMap<String,String> result=visible(candidates);
-  result.values().removeIf(media->!allowed(game,media)||!fullHd(heights.getOrDefault(media,0)));
+  result.values().removeIf(media->unavailable.contains(media)||NetworkPolicy.expired(media,now)||!allowed(game,media)||!fullHd(heights.getOrDefault(media,0)));
   return result;
  }
  // Retry pulses release attempted URLs. Keep their turn order so a
@@ -145,7 +145,7 @@ final class LiveGate {
     String url=entry.getValue();
     if(!(url.startsWith("https://")||url.startsWith("http://"))||!StreamOptions.forUrl(url).isEmpty()||
        !url.split("[?]",2)[0].toLowerCase(Locale.ROOT).endsWith(".m3u8")||
-       conflicts.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
+       conflicts.contains(url)||unavailable.contains(url)||attempted.contains(url)||sampled.contains(url)||(heights.containsKey(url)&&!passed.containsKey(url)))continue;
     int r=Scout.scanRank(Math.max(heights.getOrDefault(url,0),Scout.hint(entry.getKey())));
     if(r>0&&pending)continue;
     int position=counts.merge(r,1,Integer::sum);

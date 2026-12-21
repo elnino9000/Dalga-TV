@@ -4,6 +4,15 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.datasource.HttpDataSource;
 
 final class PlaybackIssue {
+ static boolean terminal(Throwable failure){
+  for(int i=0;failure!=null&&i<10;i++,failure=failure.getCause()){
+   if(failure instanceof HttpDataSource.InvalidResponseCodeException){
+    int code=((HttpDataSource.InvalidResponseCodeException)failure).responseCode;
+    return code==401||code==403||code==404||code==410||code==429||code==451;
+   }
+  }
+  return false;
+ }
  static String describe(PlaybackException error){
   Throwable t=error;
   for(int i=0;t!=null&&i<10;i++,t=t.getCause()){
