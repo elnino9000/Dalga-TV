@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 10.5
+on:
+  push:
+    branches: ['distribution/v10.5']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "ecfb5852e87a3280305a0d26bdcb3b9bd8ed2d520c3f83d843a831cea67e91f0  Lydia-Live-10.5.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-10.5.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.5 Lydia-Live-10.5.apk SHA256SUMS --target e2029c8f7236ccec1c4ea6b1919975013936ee56 --title 'Lydia Live 10.5' --notes 'Android telefon ve Google TV için Lydia-Live-10.5.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı maçlarda bağlantı kesildiğinde güncel yedekleri dener. Aynı kalitede cihazınızda doğrulanan yayınlara öncelik verir. 1080p alt sınırı korunur. Önceden aktarılan kişisel M3U dosyasında yenilenen adreslerin okunabilmesi için dosyayı bir kez yeniden seçin.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50824761518) mevcut uygulama anahtarıyla yerelde imzalandı.'
