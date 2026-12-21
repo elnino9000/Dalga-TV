@@ -235,7 +235,7 @@ https://m3u8-byte.alwaysdata.net/live/10.m3u8
 https://m3u8-byte.alwaysdata.net/live/16.m3u8
 #EXTINF:-1 seen="1797811200" tvg-id="KSASports4.sa@SD",KSA Sports 4 (1080p)
 https://m3u8-byte.alwaysdata.net/live/17.m3u8
-#EXTINF:-1 seen="1797811200" tvg-id="KTVSport.kw@SD",KTV Sport (1080p)
+#EXTINF:-1 seen="1797811200" tvg-id="KTVSport.kw@SD",KTV Sport
 https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8
 #EXTINF:-1 seen="1797811200" tvg-id="KTVSportPlus.kw@SD",KTV Sport Plus (1080p)
 https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8
@@ -267,7 +267,7 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1797811200" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1797811200" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
+#EXTINF:-1 seen="1797811200" tvg-id="MRTVSports.mm@SD",MRTV Sports
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1797811200" tvg-id="NSports.br@SD",N Sports (1080p)
 https://ogc-nsprt-tcl-roku-syndication.otteravision.com/ogc/nsprt/nsprt.m3u8
