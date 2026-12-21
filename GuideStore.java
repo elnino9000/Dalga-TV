@@ -125,21 +125,25 @@ final class GuideStore {
   }
  }
  JSONArray seed;
- void restore(BroadcastGuide guide){
+ void restore(BroadcastGuide guide,SportsDirectory sports){
+  sports.rememberTargets(guide);
   try{
    if(seed==null)seed=new JSONArray(read(app.getAssets().open("broadcasters.json")));
    guide.seed(seed);
   }catch(Exception ignored){}
   learn(app.getSharedPreferences("broadcast_memory_v1",0),guide);
  }
- Result directory(String path,boolean force){
+ Result directory(String path,boolean force,SportsDirectory sports){
   Result part=new Result();
   try{
    String body=get(path.startsWith("https://")?path:NetworkPolicy.ROOT+path,
      path.equals("bein.json")?120000:240000,force);
    if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
    else if(path.equals("channels.json"))BroadcastGuide.domestic(part.pool,body);
-   else BroadcastGuide.playlist(part.pool,body);
+   else{
+    BroadcastGuide.playlist(part.pool,body);
+    part.guide.extend(part.pool,body,sports);
+   }
   }catch(Exception ignored){part.failed++;}
   return part;
  }
@@ -178,10 +182,16 @@ final class GuideStore {
      // Process backup-bearing and domestic sports directories on the first round.
      lists.sort(Comparator.comparingInt((String path)->path.endsWith("/spor.m3u")||path.endsWith("/paket.m3u")?0:path.endsWith("/tr.m3u")?1:2));
     }catch(Exception ignored){r.failed++;}
+    String stations=read(app.getAssets().open("stations.json"));
+    SportsDirectory sports=new SportsDirectory(stations);
+    try{sports.includeTargets(read(app.getAssets().open("guide_targets.json")));}
+    catch(Exception unavailable){r.failed++;}
+    try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
+    catch(Exception unavailable){r.failed++;}
     String[] directories={"bein.json","channels.json","sports.m3u","tools/football_hd.m3u",
      "https://iptv-org.github.io/iptv/categories/sports.m3u"};
     CompletionService<Result> queue=new ExecutorCompletionService<>(io);
-    for(String path:directories)queue.submit(()->directory(path,force));
+    for(String path:directories)queue.submit(()->directory(path,force,sports));
     jobs.put("odd",io.submit(()->get(BroadcastGuide.ODD,40000,force)));
     jobs.put("report",io.submit(()->get(Feeds.WORLD,35000,force)));
     jobs.put("free",io.submit(()->get("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",240000,force)));
@@ -190,7 +200,7 @@ final class GuideStore {
     for(String url:guides.keySet())jobs.put(url,io.submit(()->get(url,600000,force)));
     if(force&&!closed){
      Result archive=new Result();
-     restore(archive.guide);
+     restore(archive.guide,sports);
      archive.guide.broadcasters.putAll(archive.guide.learned);
      if(!archive.guide.learned.isEmpty())early.accept(archive);
     }
@@ -214,7 +224,7 @@ final class GuideStore {
      }catch(Exception ex){r.failed++;}
     }
     if(closed)return;
-    restore(r.guide);
+    restore(r.guide,sports);
     String free=done(jobs.get("free"),limit);
     if(free.isEmpty())r.failed++;
     String world=done(jobs.get("world"),limit)+"\n"+free;
@@ -223,13 +233,9 @@ final class GuideStore {
      try{
       String personal=read(app.getContentResolver().openInputStream(Uri.parse(doc)));
       BroadcastGuide.playlist(r.pool,personal);
-      r.guide.extend(r.pool,personal);
+      r.guide.extend(r.pool,personal,sports);
      }catch(Exception e){r.failed++;}
     }
-    String stations=read(app.getAssets().open("stations.json"));
-    SportsDirectory sports=new SportsDirectory(stations);
-    try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
-    catch(Exception unavailable){r.failed++;}
     for(BroadcastGuide.Channel known:sports.nationalNames.values())r.guide.remember(known.name,"tr");
     r.guide.extend(r.pool,world,sports);
     try{r.guide.editions(r.pool,world,stations);}catch(Exception bad){r.failed++;}

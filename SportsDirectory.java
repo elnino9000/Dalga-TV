@@ -46,6 +46,49 @@ final class SportsDirectory {
    names.put(row.getString(0).toLowerCase(Locale.ROOT),row.getString(1));
   }
  }
+ // A guide listing contributes identities only. Never promote an address
+ // to a different market simply because the provider has the same name.
+ final Map<String,Map<String,String>> targets=new HashMap<>();
+ static final Pattern QUALITY_SUFFIX=Pattern.compile("(?i)\\s*(?:\\b(?:full hd|fhd|sd|[0-9]{3,4}p)|(?<![a-z])hd)$");
+ static String signature(String name){
+  return Feeds.norm(QUALITY_SUFFIX.matcher(name.trim()).replaceFirst("").replace("+"," Plus "));
+ }
+ void includeTargets(String raw)throws Exception{
+  JSONArray rows=new JSONArray(raw);
+  for(int i=0;i<rows.length();i++){
+   JSONArray row=rows.getJSONArray(i);
+   for(String region:row.getString(1).split(" ")){
+    String title=row.getString(0);
+    for(int j=0;j<row.length();j++){
+     if(j==1)continue;
+     String name=signature(row.getString(j));
+     targets.computeIfAbsent(name,k->new LinkedHashMap<>()).putIfAbsent(region,title);
+    }
+   }
+  }
+ }
+ void rememberTargets(BroadcastGuide guide){
+  for(Map<String,String> editions:targets.values())
+   editions.forEach((region,title)->guide.remember(title,region));
+ }
+ boolean target(Map<String,Channel> pool,String label,String region,String group,String url,int hint,String backup){
+  if(label.isEmpty()||label.length()>100||targets.isEmpty())return false;
+  Map<String,String> editions=targets.get(signature(label));
+  if(editions==null)return false;
+  if(region.isEmpty())region=iso(group);
+  if(region.isEmpty()){
+   if(editions.size()==1)region=editions.keySet().iterator().next();
+   else region="int";
+  }
+  String title=editions.get(region);
+  if(title==null&&region.equals("int"))title=label;
+  if(title==null||key(title,region).isEmpty())return false;
+  Channel c=channel(pool,title,region);
+  if(publicUrl(url))c.offer(url,hint);
+  if(!backup.isEmpty()&&Feeds.validSport(backup)&&publicUrl(backup))c.offer(backup,0);
+  if(c.urls.isEmpty())pool.remove(c.id);
+  return true;
+ }
  static boolean publicUrl(String url){
   try{
    java.net.URL endpoint=new java.net.URL(url);
@@ -74,7 +117,8 @@ final class SportsDirectory {
   if(canonical==null){
    String country=tvg.contains(".")?iso(tvg.substring(tvg.lastIndexOf('.')+1)):"";
    if(!feed.isEmpty()&&!feed.matches("(?i)sd|hd|fhd|uhd|4k|default|main|english"))country=iso(feed);
-   addLabel(pool,title,country,"",url,Scout.hint(quality));
+   int hint=Scout.hint(quality);
+   if(!target(pool,title,country,"",url,hint,""))addLabel(pool,title,country,"",url,hint);
    return;
   }
   if(!publicUrl(url))return;

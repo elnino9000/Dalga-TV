@@ -310,6 +310,7 @@ final class BroadcastGuide {
  // Only materialize exact regional matches from the worldwide directory.
  static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup\\s*=\\s*[\"']([^\"']+)[\"']");
  static final java.util.regex.Pattern GROUP_TITLE=java.util.regex.Pattern.compile("(?i)\\bgroup-title\\s*=\\s*[\"']([^\"']+)[\"']");
+ static final java.util.regex.Pattern TVG_NAME=java.util.regex.Pattern.compile("(?i)\\btvg-name\\s*=\\s*[\"']([^\"']+)[\"']");
  void extend(Map<String,Channel> pool,String body){
   extend(pool,body,null);
  }
@@ -317,10 +318,12 @@ final class BroadcastGuide {
   Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
   if(wanted.isEmpty()&&sports==null)return;
-  String label="",region="",id="",backup="",group="";int hint=0;
+  String label="",region="",id="",backup="",group="",tvgName="";int hint=0;
   for(String line:body.split("\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
+    java.util.regex.Matcher displayName=TVG_NAME.matcher(line);
+    tvgName=displayName.find()?displayName.group(1).trim():"";
     java.util.regex.Matcher category=GROUP_TITLE.matcher(line);
     group=category.find()?category.group(1).trim():"";
     java.util.regex.Matcher alt=BACKUP.matcher(line);
@@ -337,11 +340,21 @@ final class BroadcastGuide {
      if(!feed.matches("sd|hd|fhd|uhd|4k|default|main|english"))region=iso(feed);
     }
     label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").replaceAll("[Ⓐ-Ⓩ]+$","").trim();
+    if(label.isEmpty())label=tvgName;
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
     if(sports!=null&&!label.isEmpty()){
      String[] parts=id.split("@",2);
-     if(!sports.names.containsKey(parts[0]))sports.addLabel(pool,label,region,group,line,hint);
+     if(!sports.names.containsKey(parts[0])){
+      String bareId=Directory.ID.matcher(parts[0]).matches()?parts[0].substring(0,parts[0].lastIndexOf('.')):parts[0];
+      if(sports.target(pool,label,region,group,line,hint,backup)||
+        sports.target(pool,tvgName,region,group,line,hint,backup)||
+        sports.target(pool,bareId,region,group,line,hint,backup)){
+       label="";
+       continue;
+      }
+      sports.addLabel(pool,label,region,group,line,hint);
+     }
      else sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
     }
     if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){

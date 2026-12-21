@@ -310,4 +310,27 @@ public class GuideTest {
    assertEquals(0,a.engine.getMediaItemCount());assertFalse(a.engine.getPlayWhenReady());
   }
  }
+
+ @Test public void guideTargetsUseMetadataWithoutCrossingCountries()throws Exception{
+  BroadcastGuide g=new BroadcastGuide();
+  SportsDirectory d=new SportsDirectory("[]");
+  d.includeTargets("[['Sky Sports Main Event','gb ie'],['Viaplay','dk se'],['Diema Sport 2','bg'],['Canal+ Foot','fr','Canal Plus Foot']]");
+  d.rememberTargets(g);
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  String body="#EXTINF:-1 tvg-name=\"Sky Sports Main Event\" tvg-country=\"UK\" tvg-backup=\"https://media.example/alt.m3u8\",Feed\nhttps://media.example/main.m3u8\n"+
+   "#EXTINF:-1,Viaplay\nhttps://media.example/no-region.m3u8\n"+
+   "#EXTINF:-1 tvg-id=\"Viaplay.se\",Network\nhttps://media.example/sweden.m3u8\n"+
+   "#EXTINF:-1,DIEMA SPORT 2 HD\nhttps://media.example/diema.m3u8\n"+
+   "#EXTINF:-1 tvg-name=\"Canal Plus Foot\",\nhttps://media.example/fr.m3u8\n"+
+   "#EXTINF:-1 tvg-name=\"Canal Plus Foot\",Channel\n#EXTVLCOPT:http-referrer=private\nhttps://media.example/skip.m3u8\n";
+  g.extend(pool,body+body,d);
+  assertEquals(5,pool.size());
+  assertEquals(2,pool.get(key("Sky Sports Main Event","gb")).urls.size());
+  assertFalse(pool.containsKey(key("Sky Sports Main Event","ie")));
+  assertTrue(pool.containsKey(key("Viaplay","int")));
+  assertFalse(pool.containsKey(key("Viaplay","dk")));
+  assertEquals(1,pool.get(key("Viaplay","se")).urls.size());
+  assertTrue(pool.containsKey(key("Diema Sport 2","bg")));
+  assertEquals(1,pool.get(key("Canal+ Foot","fr")).urls.size());
+ }
 }

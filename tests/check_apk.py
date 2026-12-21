@@ -14,7 +14,7 @@ with ZipFile(sys.argv[1]) as apk:
     if b'Lapp/dalgatv/izle/MatchScanService;' in code: raise SystemExit("Unexpected background scanner")
     if "assets/teams.json" in apk.namelist(): raise SystemExit("Unexpected static team index")
     if "assets/leagues.txt" in apk.namelist(): raise SystemExit("Unexpected static league index")
-    for name in ['sources.json','tr_national.json']:
+    for name in ['sources.json','tr_national.json','guide_targets.json']:
         if apk.read('assets/'+name)!=Path('assets',name).read_bytes():
             raise SystemExit('Unexpected asset '+name)
     print('APK player, Cast, launch components and bundled indexes OK')
