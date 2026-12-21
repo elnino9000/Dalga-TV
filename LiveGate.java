@@ -8,6 +8,7 @@ final class LiveGate {
  // promote an untested player page or a station name to a playback option.
  static final class Shared {
   final long stamp;
+  final Map<String,Integer> fixtureHints=new HashMap<>();
   final Map<String,String> audit=new LinkedHashMap<>();
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
   org.json.JSONArray air;
@@ -46,6 +47,12 @@ final class LiveGate {
    result.air=root.optJSONArray("air");
    org.json.JSONArray catalog=root.getJSONArray("matches");
    for(int i=0;i<catalog.length();i++){
+    org.json.JSONObject scan=catalog.getJSONObject(i).optJSONObject("fixtureScan");
+    org.json.JSONObject levels=scan==null?null:scan.optJSONObject("measured");
+    if(levels!=null)for(Iterator<String> it=levels.keys();it.hasNext();){
+     String key=it.next();int h=levels.optInt(key);
+     if(h>=1080&&h<=4320&&key.matches("[0-9a-f]{64}"))result.fixtureHints.put(key,h);
+    }
     org.json.JSONObject samples=catalog.getJSONObject(i).optJSONObject("samples");
     if(samples!=null)for(java.util.Iterator<String> it=samples.keys();it.hasNext();){
      String link=it.next(),value=samples.optString(link);

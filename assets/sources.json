@@ -25,6 +25,7 @@
  ],
  "fixtures":{
   "https://raw.githubusercontent.com/tvstreamindonesia/AutoUpdate/HEAD/live_only.m3u": [
+    "live3979.zundrixmediapipeline.com",
     "live200.kravonstreamdelivery.com",
     "live2686.quazrixlivedelivery.com"
   ],
@@ -32,6 +33,8 @@
     "live2.zktsva.app"
   ],
   "https://raw.githubusercontent.com/tvstreamindonesia/AutoUpdate/main/xoilac.m3u": [
+    "live1080.nyxelledgepipeline.com",
+    "live1.zelvarmediatransit.com",
     "live1.quickscoreboardz.com",
     "live200.kravonstreamdelivery.com",
     "live2686.quazrixlivedelivery.com",
@@ -39,6 +42,9 @@
     "live3979.zundrixmediapipeline.com"
   ],
   "https://raw.githubusercontent.com/bang-joe/autoupdate/main/xoilac.m3u": [
+    "live1080.nyxelledgepipeline.com",
+    "live1.zelvarmediatransit.com",
+    "live2.vortexstreamnodecdn.com",
     "live1.quickscoreboardz.com",
     "live200.kravonstreamdelivery.com",
     "live2686.quazrixlivedelivery.com",

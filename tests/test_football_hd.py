@@ -177,3 +177,17 @@ class ExtraCatalog(unittest.TestCase):
             for i,row in enumerate(rows):
                 self.assertNotIn('scheduledUrls',row)
                 self.assertEqual(bool(row['checked']),exact[i] and sum(exact)==1)
+
+    def test_temporary_fixture_measurements(self):
+        import hashlib
+        a = 'https://test.example/a.m3u8?expires=2000000000'
+        b = 'https://test.example/b.m3u8'
+        c = 'https://test.example/c.m3u8'
+        d = 'https://test.example/d.m3u8'
+        with patch.object(streams, 'profile', side_effect=lambda u: (2160 if u == a else 720, 50)) as probe:
+            result = streams.fixture_checks([{}, {'candidates': {d: 'Test'}}], [[a,a,b,c,d], [c]])
+        self.assertEqual(probe.call_count, 2)
+        self.assertEqual(result[0]['measured'], {hashlib.sha256(a.encode()).hexdigest():2160})
+        self.assertEqual(result[0]['below'], 1)
+        self.assertEqual(result[1]['candidates'], 0)
+        self.assertNotIn('https:', json.dumps(result))

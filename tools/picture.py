@@ -131,15 +131,17 @@ def report(rows):
     for row in rows:
         sizes = dict(row.get('videoHeights', {}))
         sizes.update({c['url']:c.get('height',0) for c in row.get('checked',[])})
+        private = row.get('fixtureScan', {})
+        sizes.update(private.get('measured', {}))
         top = max(sizes.values(), default=0)
         if top >= 1080:
             totals['full_hd'] += 1
             totals['uhd'] += int(top >= 2160)
             totals['pitch_or_teams'] += int(any(sizes.get(u,0)>=1080 and tag in ('pitch','teams')
                                                 for u,tag in row.get('picture',{}).items()))
-        elif top:
+        elif top or private.get('below'):
             totals['below_hd'] += 1
-        elif sizes or row.get('scan',{}).get('candidates') or row.get('routes') or row.get('players'):
+        elif sizes or private.get("candidates") or row.get('scan',{}).get('candidates') or row.get('routes') or row.get('players'):
             totals['unmeasured'] += 1
         else:
             totals['no_candidate'] += 1

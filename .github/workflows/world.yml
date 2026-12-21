@@ -60,8 +60,7 @@ jobs:
             git show "$rev:live.json" > "out/history-$i.json" || true
             i=$((i+1))
           done
-          java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
-          python3 tools/streams.py
+          VERIFY_MATCH_FEEDS=1 java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
       - name: Measure live video samples
         if: steps.freshness.outputs.scan == 'true'
         continue-on-error: true

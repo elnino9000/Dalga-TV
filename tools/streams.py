@@ -1,6 +1,7 @@
 """Publish playable station matches only after checking a live media segment."""
 import concurrent.futures as futures
 import json
+import sys
 import hashlib
 import re
 from collections import deque
@@ -105,6 +106,44 @@ def verify(rows, hints=None, diagnostics=False):
     print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')
 
 
+def fixture_checks(rows, offers):
+    """Return only anonymous quality hints. A device still has to match and test the live URL."""
+    if len(rows) != len(offers):
+        raise ValueError("fixture index mismatch")
+    owners = {}
+    for i, links in enumerate(offers):
+        for u in links:
+            if u.startswith("https://"):
+                owners.setdefault(u, set()).add(i)
+    for i, row in enumerate(rows):
+        for u in row.get("candidates", {}):
+            if u in owners:
+                owners[u].add(i)
+    urls = [u for u, ids in owners.items() if len(ids) == 1]
+
+    def measure(url):
+        try:
+            return profile(url)[0]
+        except Exception:
+            return 0
+
+    with futures.ThreadPoolExecutor(6) as pool:
+        sizes = dict(zip(urls, pool.map(measure, urls)))
+        retry = [u for u in urls if not sizes[u]]
+        sizes.update(zip(retry, pool.map(measure, retry)))
+    results = []
+    for links in offers:
+        unique = {u for u in links if u in sizes}
+        measured = {hashlib.sha256(u.encode()).hexdigest(): sizes[u] for u in unique if 1080 <= sizes[u] <= 4320}
+        results.append(dict(candidates=len(unique), measured=measured,
+                            below=sum(0 < sizes[u] < 1080 for u in unique),
+                            failed=sum(not sizes[u] for u in unique)))
+    print("Fixture feeds: distinct", len(urls), "ambiguous", len(owners)-len(urls),
+          "matches", sum(bool(r["candidates"]) for r in results),
+          "1080p+ matches", sum(bool(r["measured"]) for r in results))
+    return results
+
+
 if __name__ == '__main__':
     path = Path('live.json')
     data = json.loads(path.read_text())
@@ -112,5 +151,16 @@ if __name__ == '__main__':
         hints = json.loads(Path("out/scan-hints.json").read_text())
     except (ValueError, OSError):
         hints = {}
-    verify(data["matches"], hints, diagnostics=True)
+    rows = data["matches"]
+    if "--fixtures" in sys.argv:
+        offers = json.load(sys.stdin)
+        # Start normal catalogue checks immediately while the private feeds run.
+        with futures.ThreadPoolExecutor(1) as pool:
+            job = pool.submit(fixture_checks, [{"candidates": list(r.get("candidates", {}))} for r in rows], offers)
+            verify(rows, hints, diagnostics=True)
+            for row, result in zip(rows, job.result()):
+                if result["candidates"]:
+                    row["fixtureScan"] = result
+    else:
+        verify(rows, hints, diagnostics=True)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))

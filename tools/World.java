@@ -144,9 +144,8 @@ public class World {
    return hits;
   }
  }
- // Short-lived playlists are device-local. Export spelling variants only,
- // never their URLs, credentials, or an assumed video resolution.
- static void corroborate(List<Feeds.Match> matches,Scout scout,long stamp)throws Exception{
+ // Match short-lived feeds in memory. Never publish the URLs or credentials.
+ static List<Map<String,List<FixtureFeeds.Item>>> corroborate(List<Feeds.Match> matches,Scout scout,long stamp)throws Exception{
   ScoreBoard.Index index=new ScoreBoard.Index();
   for(Feeds.Match m:matches)if(m.live(stamp)&&"Futbol".equals(m.sport))index.register(m);
   int initial=matches.stream().mapToInt(m->m.left.size()+m.right.size()).sum();
@@ -159,6 +158,7 @@ public class World {
   }
   index.confirm(observations);
   Map<List<String>,Feeds.Match> guides=new LinkedHashMap<>();
+  List<Map<String,List<FixtureFeeds.Item>>> playlists=new ArrayList<>();
   int available=0;
   for(Map.Entry<String,Set<String>> source:scout.fixtures.entrySet()){
    String body=fetch(source.getKey()).get();
@@ -166,6 +166,7 @@ public class World {
    List<FixtureFeeds.Item> entries;
    try{entries=FixtureFeeds.parse(body,source.getValue(),stamp);}
    catch(RuntimeException bad){System.out.println("Unreadable fixture playlist");continue;}
+   playlists.add(FixtureFeeds.index(entries));
    available++;
    for(FixtureFeeds.Item item:entries){
     if(item.times.length!=1)continue; // skip ambiguous DST times
@@ -178,6 +179,7 @@ public class World {
   int learned=matches.stream().mapToInt(m->m.left.size()+m.right.size()).sum()-initial;
   System.out.println("Cross-check observations="+observations.size()+" playlists="+available+"/"+scout.fixtures.size()+
     " fixture pairs="+guides.size()+" extra spellings="+learned);
+  return playlists;
  }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
@@ -201,7 +203,8 @@ public class World {
   for(String url:scout.catalogs)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
   if(!matches.isEmpty())for(String url:scout.guides.keySet())fetch(url);
-  corroborate(matches,scout,stamp);
+  var fixtures=corroborate(matches,scout,stamp);
+  JSONArray privateRows=new JSONArray();
   Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
   Feeds.tr(matches,program.get());
   Feeds.detect(matches,schedule.get(),"");
@@ -411,6 +414,10 @@ public class World {
    row.put("scheduledUrls",new JSONArray(onAir));
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
+   Map<String,String> ephemeral=new LinkedHashMap<>();
+   FixtureFeeds.append(m,fixtures,ephemeral,stamp);
+   ephemeral.values().removeIf(url->!url.startsWith("https://")||NetworkPolicy.expired(url,System.currentTimeMillis()));
+   privateRows.put(new JSONArray(ephemeral.values()));
    output.put(row);web+=m.web.size();
    System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size()+" regional="+regionHits.size()+" candidates="+candidates.size());
   }
@@ -418,6 +425,13 @@ public class World {
   if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
   System.out.println("Total players "+web+" · Directory "+directory.urls.size());
   Files.write(Paths.get("live.json"),new JSONObject().put("updated",stamp).put("air",window).put("matches",output).toString().getBytes("UTF-8"));
+  // Pipe the private inputs directly to the verifier. No temp file or command-line URLs.
+  if("1".equals(System.getenv("VERIFY_MATCH_FEEDS"))){
+   Process process=new ProcessBuilder("python3","tools/streams.py","--fixtures")
+     .redirectOutput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+   try(var input=process.getOutputStream()){input.write(privateRows.toString().getBytes("UTF-8"));}
+   if(process.waitFor()!=0)throw new IllegalStateException("Match verification failed");
+  }
  }
  public static void main(String[] args)throws Exception{try{run();}finally{pool.shutdownNow();}}
 }

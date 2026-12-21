@@ -13,6 +13,20 @@ final class NamesCheck {
   m.league="Super Lig";m.start=1800000000000L;m.evidence.add("LiveScore");return m;
  }
  static void run()throws Exception{
+  {
+  Feeds.Match timed=game("Silver Lakes City","Red Harbour United");
+  String feed="#EXTINF:-1 tvg-name=\"Silver Lakes vs Red Harbour\",LIVE\nhttps://media.example/check.m3u8";
+  List<FixtureFeeds.Item> input=FixtureFeeds.parse(feed,Set.of("media.example"),timed.start);
+  expect(input.size()==1&&input.get(0).home.equals("Silver Lakes"),"alternative title");
+  FixtureFeeds.Item item=new FixtureFeeds.Item("Silver Lakes","Red Harbour",input.get(0).url,new long[]{timed.start});
+  expect(item.matches(timed),"timed two shortened names");
+  expect(!new FixtureFeeds.Item(item.home,item.away,item.url,new long[]{timed.start+300000}).matches(timed),"late double prefix");
+  expect(FixtureFeeds.parse(feed+"?exp=1000000000",Set.of("media.example"),timed.start).isEmpty(),"expired source");
+  expect(FixtureFeeds.clean("⏳ 19:00 [S1] North vs East").equals("North vs East"),"clock and label");
+  Map<String,String> picks=new HashMap<>();
+  FixtureFeeds.append(timed,List.of(FixtureFeeds.index(List.of(item))),picks,timed.start,Map.of(FixtureFeeds.signature(item.url),2160));
+  expect(picks.size()==1&&Scout.hint(picks.keySet().iterator().next())==2160,"private measurement scheduling");
+  }
   Feeds.Match tickerShort=game("Sporting","North Harbour NH");
   List<FixtureFeeds.Item> extraRows=List.of(
    new FixtureFeeds.Item("Spo. Ponte","North Harbour","https://media.example/a.m3u8",Kickoff.UNKNOWN),

@@ -1045,11 +1045,11 @@ public class Main extends LydiaScreen {
    Scout config=scout;
    if(System.currentTimeMillis()-configAt>1800000){
     java.util.concurrent.Future<String> update=read(Scout.CONFIG);
-    try{config=new Scout(update.get(1500,java.util.concurrent.TimeUnit.MILLISECONDS));scout=config;configAt=System.currentTimeMillis();}
+    try{config=new Scout(update.get(1500,java.util.concurrent.TimeUnit.MILLISECONDS));installScout(config,ticket);}
     catch(Exception slow){
      // Use the current configuration immediately and keep the refresh running.
      discovery.execute(()->{
-      try{Scout next=new Scout(update.get());if(ticket==seq){scout=next;configAt=System.currentTimeMillis();}}
+      try{Scout next=new Scout(update.get());installScout(next,ticket);}
       catch(Exception ignored){}
      });
     }
@@ -1175,10 +1175,23 @@ public class Main extends LydiaScreen {
  final java.util.concurrent.ExecutorService samplePool=java.util.concurrent.Executors.newFixedThreadPool(SAMPLE_SLOTS);
  final Map<String,Map<String,List<FixtureFeeds.Item>>> fixtureLists=new LinkedHashMap<>();
  final java.util.concurrent.ExecutorService feedReaders=java.util.concurrent.Executors.newFixedThreadPool(3);
+ void installScout(Scout next,int ticket){
+  if(ticket!=seq)return;
+  Scout old=scout;
+  scout=next;configAt=System.currentTimeMillis();
+  if(old==null||!next.fixtures.equals(old.fixtures))timer.post(()->{
+   if(ticket!=seq||isDestroyed()||!sports||!scanActive())return;
+   fixtureLists.keySet().removeIf(feed->old==null||!Objects.equals(old.fixtures.get(feed),next.fixtures.get(feed)));
+   invalidateAll();debounce();fetchFixtureLists(ticket);
+  });
+ }
+ final Map<String,Integer> fixturePending=new HashMap<>();
  void fetchFixtureLists(int ticket){
   Scout sources=scout;
   if(sources==null)return;
-  sources.fixtures.forEach((feed,hosts)->feedReaders.execute(()->{
+  sources.fixtures.forEach((feed,hosts)->{
+   if(Objects.equals(fixturePending.put(feed,ticket),ticket))return;
+   feedReaders.execute(()->{
    if(ticket!=seq)return;
    try{
     String playlist=Feeds.quick(feed);
@@ -1187,10 +1200,16 @@ public class Main extends LydiaScreen {
       FixtureFeeds.parse(playlist,hosts,System.currentTimeMillis()));
     timer.post(()->{
      if(ticket!=seq||isDestroyed()||!sports)return;
+     if(scout==null||!hosts.equals(scout.fixtures.get(feed)))return;
      fixtureLists.put(feed,index);invalidateAll();debounce();
     });
    }catch(Exception ignored){}
-  }));
+   finally{timer.post(()->{
+    if(fixturePending.remove(feed,ticket)&&ticket==seq&&scanActive()&&sports&&!isDestroyed()
+       &&scout!=null&&scout.fixtures.containsKey(feed)&&!hosts.equals(scout.fixtures.get(feed)))fetchFixtureLists(ticket);
+   });}
+   });
+  });
  }
  void sampleDirect(String url,int owner){
   samplePool.execute(()->{
@@ -1640,6 +1659,7 @@ public class Main extends LydiaScreen {
  }
  // Collections in the snapshot are either copied or replaced as a whole.
  final class Inputs {
+  final LiveGate.Shared snapshot=Main.this.shared;
   final List<String[]> personal=new ArrayList<>(Main.this.personal);
   final List<Catalog.Source> candidatesTR=new ArrayList<>(Main.this.candidatesTR);
   final Set<String> domestic=new HashSet<>(Main.this.domestic);
@@ -1665,7 +1685,7 @@ public class Main extends LydiaScreen {
      if(!opts.containsValue(url))opts.put("▶ "+source.height+"p · TR · "+Catalog.TR1+" · Ek "+(++index),url);
    }
    opts.putAll(m.checked);
-   FixtureFeeds.append(m,fixtureLists.values(),opts,now);
+   FixtureFeeds.append(m,fixtureLists.values(),opts,now,now-snapshot.stamp<=600000?snapshot.fixtureHints:Collections.emptyMap());
    for(Map.Entry<String,String> item:m.ranked().entrySet()){
     String link=item.getValue();
     if(!Feeds.supported(link)||opts.containsValue(link))continue;
@@ -2514,6 +2534,8 @@ public class Main extends LydiaScreen {
       snapshot.bind(copy.get(i),targets.get(i),bound);
      }
      bound.audit.putAll(snapshot.audit);
+     bound.fixtureHints.putAll(snapshot.fixtureHints);
+     if(!bound.fixtureHints.equals(shared.fixtureHints))invalidateAll();
      shared=bound;debounce();
      if(!browsing)considerUpgrade();
     }
