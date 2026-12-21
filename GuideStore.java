@@ -24,9 +24,13 @@ final class GuideStore {
    for(BroadcastGuide.Channel c:incoming){
     if(c.urls.isEmpty())continue;
     BroadcastGuide.Channel target=BroadcastGuide.channel(pool,c.name,c.region);
+    target.nationalOrder=Math.min(target.nationalOrder,c.nationalOrder);
     c.urls.forEach(target::offer);
     BroadcastGuide.Channel station=guide.broadcasters.get(c.id);
-    if(station!=null&&station!=target)c.urls.forEach(station::offer);
+    if(station!=null&&station!=target){
+     station.nationalOrder=Math.min(station.nationalOrder,c.nationalOrder);
+     c.urls.forEach(station::offer);
+    }
    }
   }
  }
@@ -34,18 +38,17 @@ final class GuideStore {
  final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests);
  final Context app;
  final ExecutorService catalogIO=Executors.newFixedThreadPool(3,requests);
- final Map<String,Map<String,BroadcastGuide.Channel>> catalogHits=new LinkedHashMap<>();
- final Map<String,Long> catalogTimes=new HashMap<>();
- int cursor;
- // Keep parsed station matches only. Rotate through every configured list.
- void mergeCatalogs(Result r,Map<String,Future<String>> batch,long limit){
-  for(Map.Entry<String,Future<String>> job:batch.entrySet()){
+ // One bounded pass per opening. Each batch contributes only new candidates.
+ void mergeCatalogs(Result r,Map<String,Future<String>> batch,long limit,
+                    SportsDirectory sports,Consumer<Result> early){
+  Result partial=new Result();
+  for(Future<String> job:batch.values()){
    if(closed)return;
-   String body=done(job.getValue(),limit);
+   String body=done(job,limit);
    if(!body.contains("#EXTINF:")){r.failed++;continue;}
    try{
     Map<String,BroadcastGuide.Channel> found=new LinkedHashMap<>();
-    r.guide.extend(found,body);
+    r.guide.extend(found,body,sports);
     for(BroadcastGuide.Channel c:found.values())c.urls.keySet().removeIf(url->{
      try{
       java.net.URL target=new java.net.URL(url);
@@ -54,17 +57,12 @@ final class GuideStore {
         !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
      }catch(Exception invalid){return true;}
     });
-    catalogHits.put(job.getKey(),found);
-    catalogTimes.put(job.getKey(),System.currentTimeMillis());
+    partial.mergeStations(found.values());
    }catch(RuntimeException ignored){r.failed++;}
   }
-  long now=System.currentTimeMillis();
-  for(Map.Entry<String,Map<String,BroadcastGuide.Channel>> entry:catalogHits.entrySet()){
-   if(now-catalogTimes.get(entry.getKey())>1800000L)continue;
-   for(BroadcastGuide.Channel c:entry.getValue().values()){
-    BroadcastGuide.Channel target=BroadcastGuide.channel(r.pool,c.name,c.region);
-    c.urls.forEach(target::offer);
-   }
+  if(!closed&&partial.hasAddresses()){
+   r.mergeStations(partial.pool.values());
+   early.accept(partial);
   }
  }
  final Map<String,String> saved=new ConcurrentHashMap<>();
@@ -75,7 +73,7 @@ final class GuideStore {
  volatile boolean closed;
  GuideStore(Context c){
   app=c.getApplicationContext();
-  cursor=Math.max(0,app.getSharedPreferences("guide11",0).getInt("catalogCursor",0));
+
  }
  void close(){closed=true;requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
  String get(String url,long ttl,boolean fresh){
@@ -168,20 +166,16 @@ final class GuideStore {
     long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(16);
     Map<String,Future<String>> jobs=new LinkedHashMap<>();
     Map<String,String[]> guides=new LinkedHashMap<>();
-    Map<String,Future<String>> batch=new LinkedHashMap<>();
+    List<String> lists=new ArrayList<>();
     try{
      Scout config=new Scout(read(app.getAssets().open("sources.json")));
      guides.putAll(config.guides);
-     List<String> lists=new ArrayList<>(config.catalogs);
+     lists.addAll(new LinkedHashSet<>(config.catalogs));
      lists.remove("https://iptv-org.github.io/iptv/categories/sports.m3u");
      lists.remove("https://iptv-org.github.io/iptv/index.m3u");
      lists.remove("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8");
      // Process backup-bearing and domestic sports directories on the first round.
      lists.sort(Comparator.comparingInt((String path)->path.endsWith("/spor.m3u")||path.endsWith("/paket.m3u")?0:path.endsWith("/tr.m3u")?1:2));
-     for(int i=0;i<Math.min(5,lists.size());i++){
-      String url=lists.get(cursor%lists.size());cursor=(cursor+1)%lists.size();
-      batch.put(url,catalogIO.submit(()->Feeds.quick(url)));
-     }
     }catch(Exception ignored){r.failed++;}
     String[] directories={"bein.json","channels.json","sports.m3u","tools/football_hd.m3u",
      "https://iptv-org.github.io/iptv/categories/sports.m3u"};
@@ -231,15 +225,16 @@ final class GuideStore {
       r.guide.extend(r.pool,personal);
      }catch(Exception e){r.failed++;}
     }
-    r.guide.extend(r.pool,world);
     String stations=read(app.getAssets().open("stations.json"));
+    SportsDirectory sports=new SportsDirectory(stations);
+    r.guide.extend(r.pool,world,sports);
     try{r.guide.editions(r.pool,world,stations);}catch(Exception bad){r.failed++;}
     try{
      String streams=done(jobs.get("streams"),limit);
      if(!streams.isEmpty()&&streams.trim().endsWith("]")){
       if(!streams.equals(previousFeed)){
        Map<String,BroadcastGuide.Channel> next=new LinkedHashMap<>();
-       new SportsDirectory(stations).read(next,streams);
+       sports.read(next,streams);
        previousFeed=streams;extra=next;
       }
      }else r.failed++;
@@ -249,9 +244,16 @@ final class GuideStore {
      c.urls.forEach(entry::offer);
     }
     if(closed)return;
-    mergeCatalogs(r,batch,limit);
+    Result initial=new Result();
+    initial.mergeStations(r.pool.values());
+    if(initial.hasAddresses())early.accept(initial);
+    for(int start=0;start<lists.size()&&!closed;start+=5){
+     Map<String,Future<String>> batch=new LinkedHashMap<>();
+     for(String url:lists.subList(start,Math.min(start+5,lists.size())))
+      batch.put(url,catalogIO.submit(()->Feeds.quick(url)));
+     mergeCatalogs(r,batch,System.nanoTime()+TimeUnit.SECONDS.toNanos(20),sports,early);
+    }
     if(closed)return;
-    if(!batch.isEmpty())app.getSharedPreferences("guide11",0).edit().putInt("catalogCursor",cursor).apply();
     r.guide.connect(r.pool);
    }catch(Exception ex){r.failed++;}
    r.success=r.hasAddresses();

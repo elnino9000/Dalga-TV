@@ -56,6 +56,8 @@ final class BroadcastGuide {
  }
  static class Channel {
   final String name,region,id;
+  int nationalOrder=Integer.MAX_VALUE;
+  boolean national(){return nationalOrder<Integer.MAX_VALUE;}
   final Set<String> guides=new LinkedHashSet<>();
   final Map<String,Integer> urls=new LinkedHashMap<>();
   Channel(String n,String r){name=n;region=r;id=key(n,r);}
@@ -257,16 +259,23 @@ final class BroadcastGuide {
   for(int i=0;i<list.length();i++){
    JSONObject row=list.getJSONObject(i);String name=row.getString("name");
    if(key(name,"tr").isEmpty())continue;
-   Channel c=channel(pool,name,"tr");JSONArray urls=row.getJSONArray("urls"),h=row.optJSONArray("heights");
+   Channel c=channel(pool,name,"tr");
+   String category=row.optString("category","");
+   if(category.matches("Genel|Haber|Müzik|Kültür|Dizi ve film|Çocuk|İnanç|Ekonomi|Yaşam")&&!FIRST.equals(c.id))
+    c.nationalOrder=Math.min(c.nationalOrder,i);
+   JSONArray urls=row.getJSONArray("urls"),h=row.optJSONArray("heights");
    for(int j=0;j<urls.length();j++)c.offer(urls.getString(j),h==null?0:h.optInt(j));
   }
  }
  // Only materialize exact regional matches from the worldwide directory.
  static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup\\s*=\\s*[\"']([^\"']+)[\"']");
  void extend(Map<String,Channel> pool,String body){
+  extend(pool,body,null);
+ }
+ void extend(Map<String,Channel> pool,String body,SportsDirectory sports){
   Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
-  if(wanted.isEmpty())return;
+  if(wanted.isEmpty()&&sports==null)return;
   String label="",region="",id="",backup="";int hint=0;
   for(String line:body.split("\n")){
    line=line.trim();
@@ -287,6 +296,10 @@ final class BroadcastGuide {
     label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").replaceAll("[Ⓐ-Ⓩ]+$","").trim();
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
+    if(sports!=null&&!label.isEmpty()&&!id.isEmpty()){
+     String[] parts=id.split("@",2);
+     sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
+    }
     if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){
      Channel matched=channel(pool,label,region);
      matched.offer(line,hint);

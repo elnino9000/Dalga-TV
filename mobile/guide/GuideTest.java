@@ -122,6 +122,8 @@ public class GuideTest {
    assertEquals(Arrays.asList(a,d),check.ready(c));
    assertEquals(Arrays.asList(a,d,b),check.allReady(c,Collections.emptySet()));
    check.record(a,0,0);assertEquals(Arrays.asList(d,b),check.ready(c));
+   org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(4));
+   assertEquals(Arrays.asList(d,b),check.ready(c));
    check.pending.add("in-flight");
    check.refresh();
    assertEquals(Arrays.asList(d,b),check.ready(c));
@@ -172,6 +174,24 @@ public class GuideTest {
    assertTrue(total.pool.get(archive.id).urls.containsKey(url));
   }finally{store.close();}
  }
+ @Test public void sportsIdOutsideGuide()throws Exception{
+  BroadcastGuide guide=new BroadcastGuide();
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  SportsDirectory sports=new SportsDirectory("[[\"Goal.de\",\"Goal TV\"]]");
+  String entry="#EXTINF:-1 tvg-id=\"Goal.de@HD\",Goal TV\nhttps://video.example/live.m3u8";
+  guide.extend(pool,entry,sports);
+  assertEquals(1,pool.get(key("Goal TV","de")).urls.size());
+  guide.extend(pool,entry.replace("Goal.de","Unknown.de").replace("live","other"),sports);
+  assertEquals(1,pool.get(key("Goal TV","de")).urls.size());
+ }
+ @Test public void nationalCategories()throws Exception{
+  GuideStore.Result part=new GuideStore.Result(),total=new GuideStore.Result();
+  BroadcastGuide.domestic(part.pool,"[{name:'News TV',category:'Haber',urls:['https://media.example/a.m3u8']},"+
+   "{name:'Sport TV',category:'Spor',urls:['https://media.example/b.m3u8']}]");
+  total.mergeStations(part.pool.values());
+  assertTrue(total.pool.get(key("News TV","tr")).national());
+  assertFalse(total.pool.get(key("Sport TV","tr")).national());
+ }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
  void navigation(){
@@ -211,7 +231,20 @@ public class GuideTest {
    a.check.pending.remove(url);a.check.record(url,1080,0);
    a.render(false);assertEquals(2,a.items.size());assertEquals(FIRST,a.items.get(0).id);
    a.check.record(url,0,0);a.render(false);
-   assertEquals(1,a.items.size());assertFalse(a.visibleChannels.containsKey(FIRST));
+   assertEquals(2,a.items.size());assertTrue(a.visibleChannels.containsKey(FIRST));
+   assertEquals("Tekrar dene",a.items.get(0).tag);
+   a.check.record(url,1080,0);a.render(false);
+   assertEquals("▶ 1080p",a.items.get(0).tag);
+   Channel national=channel(a.data.pool,"Sample TV","tr");
+   national.nationalOrder=0;
+   String local="https://media.example/national.m3u8";
+   national.offer(local,1080);a.check.record(local,1080,0);
+   a.render(false);assertEquals(2,a.items.size());
+   a.nationalTab.performClick();
+   assertEquals(1,a.items.size());assertEquals(national.id,a.items.get(0).id);
+   a.heading.performClick();assertEquals(2,a.items.size());
+   a.data.pool.clear();a.render(false);a.nationalTab.performClick();
+   assertEquals(1,a.items.size());assertEquals(national.id,a.items.get(0).id);
    assertEquals(3,a.data.guide.broadcasters.size());
   }
  }

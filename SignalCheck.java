@@ -59,7 +59,7 @@ final class SignalCheck {
  void close(){closed=true;session++;pending.clear();requests.cancel();threads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
-  return s!=null&&SystemClock.elapsedRealtime()-s.when<(s.height>0?180000:45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
+  return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
  }
  int height(String url){Signal s=valid(url);return s==null||s.height<1080?0:s.height;}
  void scan(Collection<BroadcastGuide.Channel> channels){
@@ -69,19 +69,18 @@ final class SignalCheck {
   if(closed||library&&pending.size()>=8)return;
   int epoch=session;
   Map<String,Integer> tasks=new LinkedHashMap<>();
-  for(BroadcastGuide.Channel c:channels)c.urls.forEach((url,h)->tasks.merge(url,Math.max(h,lastHeight.getOrDefault(url,0)),Math::max));
+  // Only queue each library URL once per session. A channel retry is explicit.
+  for(BroadcastGuide.Channel c:channels)c.urls.forEach((url,h)->{
+   if(!pending.contains(url)&&(!library||!results.containsKey(url)))
+    tasks.merge(url,Math.max(h,lastHeight.getOrDefault(url,0)),Math::max);
+  });
   List<String> sorted=new ArrayList<>(tasks.keySet());
-  // Visit new library entries first, then recheck older measurements fairly.
-  Comparator<String> quality=Comparator.comparingInt(u->-tasks.get(u));
-  sorted.sort(library?Comparator.comparingLong((String u)->{
-   Signal last=results.get(u);
-   return last==null?-1L:last.when;
-  }).thenComparing(quality):quality);
+  sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
   for(String url:sorted){
    if(library&&pending.size()>=8)break;
    Signal old=valid(url);
    if(pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
-   if(old!=null&&(library||old.height<1080||SystemClock.elapsedRealtime()-old.when<135000))continue;
+   if(old!=null)continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
    threads.execute(()->{

@@ -20,11 +20,9 @@ public class BackgroundScanTest {
    Main a=ctrl.create().get();
    GuideStore store=a.store;SignalCheck probes=a.check;
    a.foreground=true;a.loading=true;
-   a.handler.postDelayed(a.cycle,35000);
    probes.pending.add("test");
    a.screenState.onReceive(a,new Intent(Intent.ACTION_SCREEN_OFF));
    assertFalse(a.foreground);assertFalse(a.loading);
-   assertFalse(a.handler.hasCallbacks(a.cycle));
    assertTrue(probes.pending.isEmpty());assertTrue(probes.threads.isShutdown());
    assertTrue(store.closed);assertTrue(store.catalogIO.isShutdown());
    assertTrue(store.worker.isShutdown());assertTrue(store.io.isShutdown());
