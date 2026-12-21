@@ -133,9 +133,12 @@ final class BeinHealth {
   return order;
  }
  List<Catalog.Source> menu(List<Catalog.Source> candidates,long now){
+  return menu(candidates,now,Collections.emptySet());
+ }
+ List<Catalog.Source> menu(List<Catalog.Source> candidates,long now,Set<String> failed){
   Map<String,Catalog.Source> groups=new LinkedHashMap<>();
   for(Catalog.Source src:candidates)for(String url:src.urls){
-   if(!visible(url,now))continue;
+   if(failed.contains(url)||!visible(url,now))continue;
    int actual=metric(url,"height");
    int h=actual>=1080?actual:src.height;
    if(h<1080)continue;

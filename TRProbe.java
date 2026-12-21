@@ -86,8 +86,9 @@ final class TRProbe implements Player.Listener {
     if(fps>0)format=(format==null?new Format.Builder():format.buildUpon()).setFrameRate(fps).build();
    }
    close();
+   host.completedTR(url,ok);
    host.rememberTR(url,ok,score,low,height,format);
-   host.rebuildFixed();host.refresh();host.queueTR(ok||low||host.verifiedNetwork()?400:30000);
+   host.rebuildFixed();host.refresh();
   }
   void close(){
    host.trProbe=null;host.timer.removeCallbacks(poll);

@@ -317,9 +317,21 @@ public class Main extends LydiaScreen {
  BeinHealth health;
  JSONObject reports=new JSONObject();
  List<Catalog.Source> candidatesTR=new ArrayList<>();
- boolean fetchingTR;
- long lastTR;
- final Runnable periodicTR=()->loadFixed();
+ // Each foreground visit gets one report request and one pass over its URLs.
+ // onResume can repeat for a dialog or PiP without a new visit.
+ int trSession;
+ boolean requestedTR;
+ final Set<String> checkedTR=new HashSet<>(),failedTR=new HashSet<>();
+ java.util.concurrent.Future<?> trRequest;
+ NetworkPolicy.ReportReader trReader=Feeds::quick;
+ void endTRSession(){
+  cancelTR();
+  ++trSession;
+  requestedTR=false;
+  if(trRequest!=null)trRequest.cancel(true);
+  trRequest=null;
+  checkedTR.clear();failedTR.clear();
+ }
  void loadFixed(){
   if(health==null){
    health=new BeinHealth(prefs.getString("tr1History","{}"));
@@ -329,34 +341,26 @@ public class Main extends LydiaScreen {
    }catch(Exception ignored){}
    rebuildFixed();
   }
-  timer.removeCallbacks(periodicTR);
-  if(!foreground||isDestroyed())return;
-  timer.postDelayed(periodicTR,BeinHealth.PERIOD);
-  if(fetchingTR||!stopped)return;
-  if(disconnected()){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,15000);return;}
-  if(lastTR>0&&SystemClock.elapsedRealtime()-lastTR<BeinHealth.PERIOD){
-   timer.removeCallbacks(periodicTR);
-   timer.postDelayed(periodicTR,BeinHealth.PERIOD-(SystemClock.elapsedRealtime()-lastTR));return;
-  }
-  fetchingTR=true;
-  catalogPool.execute(()->{
+  if(!windowVisible||!foreground||isDestroyed()||requestedTR||disconnected())return;
+  requestedTR=true;
+  int session=trSession;
+  NetworkPolicy.ReportReader reader=trReader;
+  trRequest=catalogPool.submit(()->{
    JSONObject rules=null,result=null;
-   try{rules=new JSONObject(Feeds.quick(Feeds.RULES));}catch(Exception ignored){}
-   try{result=new JSONObject(Feeds.quick(Feeds.RULES.replace("events.json","bein.json")));}catch(Exception ignored){}
+   try{rules=new JSONObject(reader.get(Feeds.RULES));}catch(Exception ignored){}
+   if(Thread.currentThread().isInterrupted())return;
+   try{result=new JSONObject(reader.get(Feeds.RULES.replace("events.json","bein.json")));}catch(Exception ignored){}
    final JSONObject fresh=rules,measured=result;
    timer.post(()->{
-    fetchingTR=false;
-    if(isDestroyed())return;
-    boolean complete=fresh!=null&&fresh.optJSONArray("sports")!=null&&measured!=null&&measured.optJSONArray("sources")!=null;
+    if(isDestroyed()||session!=trSession)return;
     if(fresh!=null&&fresh.optJSONArray("sports")!=null){
-     tvRules=fresh;if(complete)lastTR=SystemClock.elapsedRealtime();
+     tvRules=fresh;
      prefs.edit().putString("tvRules",fresh.toString()).apply();
     }
     if(measured!=null&&measured.optJSONArray("sources")!=null){
      reports=measured;prefs.edit().putString("tr1Report",reports.toString()).apply();
     }
     if(stopped){rebuildFixed();refresh();}
-    if(!complete&&foreground){timer.removeCallbacks(periodicTR);timer.postDelayed(periodicTR,60000);}
    });
   });
  }
@@ -364,9 +368,9 @@ public class Main extends LydiaScreen {
   if(health==null)return;
   try{
    candidatesTR=Catalog.sources(health.merge(tvRules,reports,System.currentTimeMillis()),personal);
-   fixedGroups=health.menu(candidatesTR,System.currentTimeMillis());
+   fixedGroups=health.menu(candidatesTR,System.currentTimeMillis(),failedTR);
    invalidateAll();
-   if(!sports&&foreground&&stopped)queueTR(200);
+   if(!sports&&foreground&&stopped&&trProbe==null&&nextTR()!=null)queueTR(200);
   }catch(JSONException ignored){}
  }
  void rememberTR(String url,boolean success,int score,boolean low){
@@ -375,6 +379,7 @@ public class Main extends LydiaScreen {
  void rememberTR(String url,boolean success,int score,boolean low,int height,androidx.media3.common.Format format){
   if(health==null||disconnected()||!success&&!low&&!verifiedNetwork())return;
   long now=System.currentTimeMillis();
+  if(success)failedTR.remove(url);
   if(low)health.low(url,now);else health.observe(url,success,score,now);
   if(success&&height>=1080)health.measured(url,height,format==null?0:Math.round(format.frameRate),format==null?0:format.bitrate);
   prefs.edit().putString("tr1History",health.history.toString()).apply();
@@ -391,19 +396,26 @@ public class Main extends LydiaScreen {
  }
  void auditNext(){
   if(trProbe!=null||sports||!foreground||!stopped||isDestroyed()||health==null)return;
-  if(disconnected()){queueTR(10000);return;}
-  long now=System.currentTimeMillis();
+  if(disconnected())return;
+  String best=nextTR();
+  if(best==null)return;
+  trProbe=new TRProbe(this,best,1080);
+  trProbe.open();
+ }
+ void completedTR(String url,boolean success){
+  checkedTR.add(url);
+  if(success)failedTR.remove(url);else failedTR.add(url);
+ }
+ String nextTR(){
   String best=null;int rank=-1;
   for(Catalog.Source source:candidatesTR)for(String url:source.urls){
-   if(!health.due(url,now))continue;
+   if(checkedTR.contains(url))continue;
    int h=health.metric(url,"height");
    if(h<1080)h=source.height;
    int score=(Math.min(h,4320)*241+health.fps(url,h))*101+health.score(url);
    if(score>rank){best=url;rank=score;}
   }
-  if(best==null){queueTR(15000);return;}
-  trProbe=new TRProbe(this,best,1080);
-  trProbe.open();
+  return best;
  }
  void rebuildFixed(){
   all.removeIf(row->row.length>4||row[1].equals("Kişisel • M3U"));
@@ -926,6 +938,7 @@ public class Main extends LydiaScreen {
   updateScreen(engine.getPlaybackState(),engine.getPlayWhenReady());
  }
  @Override protected void onStop(){
+  endTRSession();
   windowVisible=false;updateScreen(Player.STATE_IDLE,false);
   // Some TV launchers switch apps without delivering onUserLeaveHint.
   leaveTv();
@@ -2851,7 +2864,7 @@ public class Main extends LydiaScreen {
  }
  protected void onPause(){
   if(frameSync!=null)frameSync.visible(false);
-  foreground=false;stopScores();timer.removeCallbacks(periodicTR);quiet();
+  foreground=false;stopScores();quiet();
   if(!stopped&&!PlaybackService.active)halt();
   super.onPause();
  }
