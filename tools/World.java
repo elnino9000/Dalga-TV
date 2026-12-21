@@ -144,6 +144,41 @@ public class World {
    return hits;
   }
  }
+ // Short-lived playlists are device-local. Export spelling variants only,
+ // never their URLs, credentials, or an assumed video resolution.
+ static void corroborate(List<Feeds.Match> matches,Scout scout,long stamp)throws Exception{
+  ScoreBoard.Index index=new ScoreBoard.Index();
+  for(Feeds.Match m:matches)if(m.live(stamp)&&"Futbol".equals(m.sport))index.register(m);
+  int initial=matches.stream().mapToInt(m->m.left.size()+m.right.size()).sum();
+  List<Feeds.Match> observations=new ArrayList<>();
+  for(int i=0;i<LiveResults.EXTRA.length;i++){
+   String data=fetch(LiveResults.EXTRA[i]).get();
+   if(data.isBlank())continue;
+   try{observations.addAll(new LiveResults(LiveResults.NAMES.length+i,stamp).parse(data));}
+   catch(Exception bad){System.out.println(LiveResults.EXTRA_NAMES[i]+" unreadable");}
+  }
+  index.confirm(observations);
+  Map<List<String>,Feeds.Match> guides=new LinkedHashMap<>();
+  int available=0;
+  for(Map.Entry<String,Set<String>> source:scout.fixtures.entrySet()){
+   String body=fetch(source.getKey()).get();
+   if(!body.contains("#EXTINF:"))continue;
+   List<FixtureFeeds.Item> entries;
+   try{entries=FixtureFeeds.parse(body,source.getValue(),stamp);}
+   catch(RuntimeException bad){System.out.println("Unreadable fixture playlist");continue;}
+   available++;
+   for(FixtureFeeds.Item item:entries){
+    if(item.times.length!=1)continue; // skip ambiguous DST times
+    Feeds.Match g=new Feeds.Match();
+    g.home=item.home;g.away=item.away;g.start=item.times[0];g.league="";
+    guides.putIfAbsent(List.of(g.home,g.away,Long.toString(g.start)),g);
+   }
+  }
+  index.learn(new ArrayList<>(guides.values()));
+  int learned=matches.stream().mapToInt(m->m.left.size()+m.right.size()).sum()-initial;
+  System.out.println("Cross-check observations="+observations.size()+" playlists="+available+"/"+scout.fixtures.size()+
+    " fixture pairs="+guides.size()+" extra spellings="+learned);
+ }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
@@ -161,9 +196,12 @@ public class World {
    translations.add(fetch(Scout.dated(stamp,0).replace("/schedules/","/"+lang+"/schedules/")));
   Future<String> sports=fetch(Feeds.SPORTS),nowPage=fetch(Feeds.NOW);
   Future<String> tr=fetch(Feeds.TURKISH),program=fetch("https://www.sporekrani.com/");
+  for(String url:LiveResults.EXTRA)fetch(url);
+  for(String url:scout.fixtures.keySet())fetch(url);
   for(String url:scout.catalogs)fetch(url);
   Future<String> events=fetch(Feeds.INDEX),schedule=fetch(Feeds.TV+"/schedules/"),ru=fetch(Feeds.RUSSIAN);
   if(!matches.isEmpty())for(String url:scout.guides.keySet())fetch(url);
+  corroborate(matches,scout,stamp);
   Feeds.events(matches,events.get());Feeds.events(matches,tr.get());Feeds.events(matches,ru.get());
   Feeds.tr(matches,program.get());
   Feeds.detect(matches,schedule.get(),"");

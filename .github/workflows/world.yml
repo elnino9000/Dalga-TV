@@ -8,7 +8,7 @@ on:
     types: [completed]
     branches: [main]
   push:
-    paths: ['ScoreBoard.java', 'LiveResults.java', 'tests/test_air.py', 'Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tests/ProgrammeCheck.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/picture.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'MatchNames.java', 'Kickoff.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['FixtureFeeds.java', 'ScoreBoard.java', 'LiveResults.java', 'tests/test_air.py', 'Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tests/ProgrammeCheck.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/picture.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'MatchNames.java', 'Kickoff.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
         run: |
           echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  tools/json-20240303.jar" | sha256sum -c -
           mkdir -p out/index "$MATCH_SAMPLES"
-          javac -cp jsoup.jar:tools/json-20240303.jar -d out/index Competitions.java Scout.java Directory.java NetworkPolicy.java TeamNames.java MatchNames.java Kickoff.java TeamIndex.java StationId.java StreamOptions.java Feeds.java LiveResults.java ScoreBoard.java tools/World.java tests/ProgrammeCheck.java
+          javac -cp jsoup.jar:tools/json-20240303.jar -d out/index Competitions.java Scout.java Directory.java NetworkPolicy.java TeamNames.java MatchNames.java Kickoff.java TeamIndex.java StationId.java StreamOptions.java Feeds.java FixtureFeeds.java LiveResults.java ScoreBoard.java tools/World.java tests/ProgrammeCheck.java
           java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.ProgrammeCheck
           command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
           python3 -m unittest discover -s tests -p test_football_hd.py
