@@ -17,7 +17,7 @@ import static app.dalgatv.izle.BroadcastGuide.*;
 public class Main extends androidx.fragment.app.FragmentActivity implements Player.Listener {
  static final int BG=0xff101019,PANEL=0xff202031,TEXT=0xfff7f6ff,MUTED=0xffb5b4c9,LILAC=0xffc2acff,GREEN=0xff71f2c4;
  final Handler handler=new Handler(Looper.getMainLooper());
- boolean resumed;
+ boolean resumed,visitingGuide;
  GuideStore store;
  GuideStore.Result data=new GuideStore.Result();
  SignalCheck check;
@@ -140,7 +140,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    loading=false;refresh.setText("↻");
    if(freshEntry&&foreground){load(true);return;}
    error=result.success?"":"Veri alınamadı";
-   if(result.success||data.date==0||!result.guide.broadcasters.isEmpty()){
+   if(result.success||data.date==0){
     if(result.pool.isEmpty()&&!refreshSources)result.pool.putAll(data.pool);
     data=result;
     scanStations();
@@ -182,7 +182,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    .setNeutralButton("Temizle",(d,w)->{query="";render(true);}).show();
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.4").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.5").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -237,15 +237,42 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    TextView title=txt(r.title,tv?20:17,TEXT,true);title.setLineSpacing(dp(3),1);left.addView(title);
    card.addView(left,new LinearLayout.LayoutParams(0,-2,1));
    TextView tag=txt(r.tag,13,r.color,true);tag.setGravity(17);tag.setBackground(pill(0xff151523,12));tag.setPadding(dp(8),dp(10),dp(8),dp(10));
-   card.addView(tag);wrap.addView(card,-1,-2);return wrap;
+   LinearLayout badge=box(false);badge.setBackground(pill(0xff151523,12));
+   badge.setPadding(dp(10),0,0,0);
+   View dot=new View(Main.this){
+    @Override protected void onDraw(Canvas canvas){
+     long now=SystemClock.uptimeMillis();
+     boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled()&&hasWindowFocus()&&isShown();
+     float strength=animate?(float)(.5+.5*Math.cos(now*Math.PI/900)):1f;
+     paint.setColor(GREEN);
+     float center=getWidth()/2f;
+     paint.setAlpha((int)(22+42*strength));
+     canvas.drawCircle(center,center,center*(.7f+.3f*strength),paint);
+     paint.setAlpha((int)(106+149*strength));
+     canvas.drawCircle(center,center,center*.54f,paint);
+     if(animate)postInvalidateDelayed(50);
+    }
+    final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    @Override public void onWindowFocusChanged(boolean focus){
+     super.onWindowFocusChanged(focus);if(focus)invalidate();
+    }
+   };
+   dot.setContentDescription("Canlı");
+   badge.addView(dot,dp(14),dp(14));badge.addView(tag);
+   card.addView(badge);wrap.addView(card,-1,-2);return wrap;
   }
  };
  boolean matches(String s){return query.isEmpty()||Feeds.norm(s).contains(Feeds.norm(query));}
  void site(String name,String url){
   TextView link=button(name+" ↗",()->{
+   if(resumed&&foreground&&stopped){
+    visitingGuide=true;
+    GuideVisitService.begin(this);
+   }
    try{
     startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
    }catch(ActivityNotFoundException|SecurityException unavailable){
+    endGuideVisit();
     dialog().setTitle(name).setMessage("Bu cihazda bağlantı açılamadı. Tarayıcıdan ziyaret edebilirsiniz.\n\n"+url)
      .setPositiveButton("Tamam",null).show();
    }
@@ -257,6 +284,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  void render(boolean reset){
   if(!stopped||isDestroyed())return;
+  if(visitingGuide&&!resumed){
+   if(foreground&&!loading)check.scan(data.pool.values(),true);
+   return;
+  }
   int first=list.getFirstVisiblePosition(),y=list.getChildCount()>0?list.getChildAt(0).getTop():0;
   String anchor=first>=0&&first<items.size()?items.get(first).id:"";
   int focus=list.getSelectedItemPosition();String active=focus>=0&&focus<items.size()?items.get(focus).id:"";
@@ -584,7 +615,13 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   check=new SignalCheck(()->{if(foreground){render(false);updatePicker();resumeRecovery();}});
   check.history=new Availability(getSharedPreferences("stream_hours",0));
  }
+ void endGuideVisit(){
+  if(!visitingGuide)return;
+  visitingGuide=false;
+  GuideVisitService.end(this);
+ }
  void pauseScanning(){
+  endGuideVisit();
   foreground=false;loading=false;freshEntry=true;
   handler.removeCallbacks(cycle);
   closePicker();
@@ -601,7 +638,11 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   load(false);
  }
  @Override protected void onResume(){
-  super.onResume();resumed=true;frameSync.visible(true);resumeScanning();
+  super.onResume();resumed=true;frameSync.visible(true);
+  boolean returning=visitingGuide;
+  endGuideVisit();
+  resumeScanning();
+  if(returning&&foreground)render(false);
   if(!stopped)reveal();
  }
  @Override protected void onUserLeaveHint(){
@@ -615,10 +656,13 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(enabled){pauseScanning();controls.setVisibility(View.GONE);}else{resumeScanning();if(!stopped)reveal();}
  }
  @Override protected void onPause(){
-  resumed=false;pauseScanning();super.onPause();
+  resumed=false;
+  if(!visitingGuide||isFinishing())pauseScanning();
+  super.onPause();
  }
  @Override protected void onStop(){
-  resumed=false;pauseScanning();
+  resumed=false;
+  if(!visitingGuide||isFinishing())pauseScanning();
   if(!stopped)stopVideo();
   frameSync.visible(false);super.onStop();
  }

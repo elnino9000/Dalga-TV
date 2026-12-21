@@ -33,6 +33,33 @@ public class BackgroundScanTest {
    a.load(true);assertFalse(a.loading);
   }
  }
+ @Test public void guideVisitPhone(){guideVisit();}
+ @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void guideVisitTv(){guideVisit();}
+ void guideVisit(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   a.foreground=true;a.loading=true;a.freshEntry=false;
+   ctrl.start().resume();
+   GuideStore store=a.store;SignalCheck probes=a.check;
+   BroadcastGuide.Channel station=BroadcastGuide.channel(a.data.guide.broadcasters,"Test TV","tr");
+   String url="https://video.example/live.m3u8";
+   station.offer(url,1080);probes.record(url,1080,0);
+   a.render(false);assertEquals(1,a.items.size());
+   for(int i=0;i<3;i++){
+    a.sites.getChildAt(i).performClick();
+    assertTrue(a.visitingGuide);
+    ctrl.pause().stop();
+    assertTrue(a.foreground);assertTrue(a.loading);
+    assertFalse(store.closed);assertFalse(probes.closed);
+    probes.record(url,2160,0);
+    ctrl.restart().start().resume();
+    assertFalse(a.visitingGuide);assertSame(store,a.store);assertSame(probes,a.check);
+    assertEquals(1,a.items.size());assertTrue(a.items.get(0).tag.contains("2160p"));
+   }
+   ctrl.pause().stop();
+   assertTrue(store.closed);assertTrue(probes.closed);
+  }
+ }
  @Test public void cancelsOpenConnectionAndRejectsNext()throws Exception{
   Feeds.ScanScope scope=new Feeds.ScanScope();
   CountDownLatch disconnected=new CountDownLatch(1);

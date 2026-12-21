@@ -13,7 +13,9 @@ Telefon ve Google TV için Android 8 ve üzeri gerekir.
 
 ## Otomatik yenileme
 
-Tarama yalnızca uygulama ön planda ve ekran açıkken çalışır. Ana ekrana dönmek, uygulama değiştirmek, ekranı kapatmak veya küçük pencereye geçmek taramayı durdurur. Küçük penceredeki oynatma kendi bağlantısını kullanır. Uygulama yeniden ön plana geldiğinde yeni bir tarama başlar.
+Üstteki üç bağlantıdan birini açtığınızda mevcut tarama rehber ziyaretiniz boyunca sürer. Bildirimden veya tarayıcının geri tuşuyla listeye dönebilirsiniz. Kanal kartındaki yeşil ışık doğrulanmış yayını belirtir. Geçerliliğini yitiren adresler listeden düşebilir.
+
+Lydia Live içinden doğrudan ana ekrana dönmek, başka bir uygulamaya geçmek, ekranı kapatmak, küçük pencereye geçmek veya Lydia Live’ı son uygulamalardan kaldırmak taramayı durdurur. Tarayıcıdan başka bir uygulamaya geçildiğini Android Lydia Live’a bildirmez. Bu durumda rehber taraması siz dönene veya ekranı kapatana kadar sürebilir. Android işlemi sonlandırırsa bir sonraki açılışta yeni tarama başlar.
 
 Uygulama ön plandayken liste taraması tamamlandıktan yaklaşık 35 saniye sonra yeni tur başlar. Her turda ana kaynaklara ek olarak en fazla beş adres dizini sırayla okunur. Tamamlanan turun ardından sıradaki dizinin konumu cihazda saklanır. Ana dizinler önbellekten yararlanır. Oynatma sırasında tur aralığı 90 saniyeye çıkar ve görüntü kontrolü izlenen kanalın yedeklerine odaklanır. Video başarısız olursa önce mevcut seçenekler denenir. Seçenekler tükenirse uygulama dizinleri yeniler ve en fazla 45 saniye yeni bir kaynak bekler.
 

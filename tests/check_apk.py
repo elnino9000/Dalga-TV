@@ -6,7 +6,7 @@ import sys
 with ZipFile(sys.argv[1]) as apk:
     code=b''.join(apk.read(name) for name in apk.namelist() if name.endswith('.dex'))
     for cls in ['app/dalgatv/izle/Main','app/dalgatv/izle/PlaybackService',
-                'app/dalgatv/izle/LydiaCastOptions',
+                'app/dalgatv/izle/LydiaCastOptions','app/dalgatv/izle/GuideVisitService',
                 'androidx/media3/exoplayer/hls/HlsMediaSource$Factory',
                 'androidx/media3/exoplayer/dash/DashMediaSource$Factory']:
         if ('L'+cls+';').encode() not in code:
