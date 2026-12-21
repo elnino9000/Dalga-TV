@@ -8,8 +8,18 @@ import org.jsoup.nodes.Element;
 
 // An edition is a channel in one territory. Never match a bare name across countries.
 final class BroadcastGuide {
+ static final String FIRST="tr/beinsports1";
  static final String ODD="https://www.oddalerts.com/tv-guide";
  static final Locale TR=new Locale("tr");
+ static final Map<String,String> countryNames=localizedCountries();
+ static Map<String,String> localizedCountries(){
+  Map<String,String> codes=new HashMap<>();
+  for(String code:Locale.getISOCountries()){
+   Locale place=new Locale("",code);
+   codes.put(Feeds.norm(place.getDisplayCountry(TR)),code.toLowerCase(Locale.ROOT));
+  }
+  return codes;
+ }
  static String iso(String name){
   String k=Feeds.norm(name);
   if(k.matches("uk|england|scotland|wales|northernireland"))return "gb";
@@ -17,24 +27,31 @@ final class BroadcastGuide {
   if(k.equals("southkorea"))return "kr";
   if(k.equals("russia"))return "ru";
   if(k.equals("bosniaandherzegovina")||k.equals("bosniaherzegovina"))return "ba";
+  if(k.equals("britishvirginislands"))return "vg";
+  if(k.equals("czechrepublic"))return "cz";
+  if(k.equals("palestine"))return "ps";
   if(k.equals("kosovo"))return "xk";
   if(k.equals("international"))return "int";
   if(k.equals("uae"))return "ae";
   if(k.length()==2&&Directory.countries.containsValue(k))return k;
-  return Directory.countries.getOrDefault(k,"");
+  return Directory.countries.getOrDefault(k,countryNames.getOrDefault(k,""));
  }
  static String key(String name,String region){
   String cleaned=name.replace("+"," Plus ").replaceAll("(?i)\\s*\\((?:[0-9]{3,4}p|HD|FHD)\\)$","").trim();
   int tail=cleaned.lastIndexOf(' ');
   if(tail>2&&region.length()==2){
    String suffix=cleaned.substring(tail+1);
-   if(region.equals(iso(suffix))&&(suffix.length()>2||suffix.equalsIgnoreCase(region)))cleaned=cleaned.substring(0,tail);
+   if(region.equals(iso(suffix))&&(suffix.length()>2||suffix.equalsIgnoreCase(region)||suffix.equalsIgnoreCase("UK")))cleaned=cleaned.substring(0,tail);
   }
   // Move edition qualifiers past the number, never drop a number or tier.
   cleaned=cleaned.replaceAll("(?i)\\b(Premium|Extra|Max) +([0-9]{1,2})$","$2 $1");
   StationId id=StationId.parse(cleaned);
   if(id!=null&&!id.region.isEmpty()&&!id.region.equals(region))return "";
   String title=Directory.key(cleaned);
+  if(region.equals("il")){
+   if(title.equals("sport5"))title="5sport";
+   if(title.equals("sport5stars"))title="5stars";
+  }
   return title.isEmpty()?"":region+"/"+title;
  }
  static class Channel {
@@ -42,6 +59,10 @@ final class BroadcastGuide {
   final Set<String> guides=new LinkedHashSet<>();
   final Map<String,Integer> urls=new LinkedHashMap<>();
   Channel(String n,String r){name=n;region=r;id=key(n,r);}
+  String searchText(){
+   String names=region.equals("gb")?" UK England İngiltere Birleşik Krallık":"";
+   return name+" "+country()+" "+region+" "+new Locale("",region).getDisplayCountry(Locale.ENGLISH)+names;
+  }
   String country(){return region.equals("int")?"Uluslararası":region.isEmpty()?"Bölge belirtilmedi":new Locale("",region).getDisplayCountry(TR);}
   void offer(String url,int hint){
    try{if(!NetworkPolicy.media(url).isEmpty()&&!NetworkPolicy.expired(url,System.currentTimeMillis()))urls.merge(url,hint,Math::max);}catch(Exception ignored){}
@@ -53,9 +74,13 @@ final class BroadcastGuide {
   final Channel backup=new Channel("Maça özel yayın","");
   Game(Feeds.Match m){match=m;}
   void add(String name,String country,String source){
-   String r=iso(country),k=key(name,r);
+   String r=iso(country);
+   StationId parsed=StationId.parse(name);
+   if(r.isEmpty()&&parsed!=null&&parsed.region.length()==2)r=parsed.region;
+   final String edition=r;
+   String k=key(name,r);
    if(k.isEmpty()||name.isEmpty()||name.length()>100||name.toLowerCase(Locale.ROOT).contains("radio"))return;
-   channels.computeIfAbsent(k,x->new Channel(name,r)).guides.add(source);
+   channels.computeIfAbsent(k,x->new Channel(name,edition)).guides.add(source);
   }
   void station(String station,String source){
    String[] fields=station.split(" · ",2);
@@ -82,7 +107,16 @@ final class BroadcastGuide {
   Game g=new Game(m);games.add(g);matches.add(m);lookup.put(m,g);index.register(m);
  }
  void odd(String html,long now){
-  for(Element row:Jsoup.parse(html).select(".tvg-row[data-row]")){
+  org.jsoup.nodes.Document doc=Jsoup.parse(html);
+  for(Element chip:doc.select(".tvg-channels .tvg-chip[title]")){
+   String title=chip.attr("title");int sep=title.lastIndexOf(": ");
+   if(sep<1)continue;
+   String name=title.substring(0,sep).trim();
+   if(name.length()>100||Feeds.norm(name).contains("radio"))continue;
+   for(String country:title.substring(sep+2).replaceFirst(" and [0-9]+ more$","").split(", *"))
+    remember(name,iso(country));
+  }
+  for(Element row:doc.select(".tvg-row[data-row]")){
    if(row.hasClass("tvg-row--finished"))continue;
    String h=row.select(".tvg-team .tvg-row__link span:not(.tvg-sr)").first()!=null?
     row.select(".tvg-team .tvg-row__link span:not(.tvg-sr)").first().text():"";
@@ -110,7 +144,7 @@ final class BroadcastGuide {
     String title=chip.attr("title");
     if(title.contains(": "))name=title.substring(0,title.lastIndexOf(": "));
     String regions=title.startsWith(name+":")?title.substring(name.length()+1):chip.select("small").text();
-    for(String country:regions.split(", *"))g.add(name,country.trim(),"OddAlerts");
+    for(String country:regions.replaceFirst(" and [0-9]+ more$","").split(", *"))g.add(name,country.trim(),"OddAlerts");
    }
   }
  }
@@ -128,6 +162,17 @@ final class BroadcastGuide {
    if(hit==null)continue;
    Game g=lookup.get(hit);
    for(String s:row.stations.keySet())g.station(s,"Yayın rehberi");
+   // A measured station may only supplement the named regional edition.
+   for(Map.Entry<String,String> e:row.checked.entrySet()){
+    String u=e.getValue();int h=row.checkedSizes.getOrDefault(u,0);
+    if(h<1080||!row.stationOnly.contains(u))continue;
+    String[] fields=e.getKey().split(" · ");
+    if(fields.length!=4)continue;
+    String region=iso(fields[2]);
+    if(region.isEmpty())continue;
+    Channel c=g.channels.get(key(fields[1],region));
+    if(c!=null)c.offer(u,h);
+   }
    for(String url:row.checked.values())if(!row.stationOnly.contains(url)&&row.checkedSizes.getOrDefault(url,0)>=1080)
      g.backup.offer(url,row.checkedSizes.get(url));
   }
@@ -135,9 +180,23 @@ final class BroadcastGuide {
  void regional(String[] spec,String html){
   List<Feeds.Match> copies=new ArrayList<>();
   for(Feeds.Match m:matches){Feeds.Match copy=m.copy();copy.stations.clear();copies.add(copy);}
-  Scout.guide(copies,spec,html);
+  String region=iso(spec[1]);
+  Scout.guide(copies,spec,html,label->remember(label,region));
   for(int i=0;i<games.size();i++)for(String s:copies.get(i).stations.keySet())games.get(i).station(s,spec[3]);
  }
+ // Identity only. No signed URL or old event is promoted to current evidence.
+ void seed(JSONArray rows){
+  for(int i=0;i<rows.length();i++){
+   JSONArray row=rows.optJSONArray(i);
+   if(row!=null)remember(row.optString(0),row.optString(1));
+  }
+ }
+ final Map<String,Channel> learned=new LinkedHashMap<>();
+ void remember(String name,String region){
+  if((region.length()==2||region.equals("int"))&&!name.isEmpty()&&!key(name,region).isEmpty())
+   channel(learned,name,region);
+ }
+ final Map<String,Channel> broadcasters=new LinkedHashMap<>();
  final Map<String,Channel> liveStations=new LinkedHashMap<>();
  List<Channel> liveChannels(){
   List<Channel> active=new ArrayList<>(liveStations.values());
@@ -145,11 +204,17 @@ final class BroadcastGuide {
   return active;
  }
  void connect(Map<String,Channel> pool){
-  liveStations.clear();
+  liveStations.clear();broadcasters.clear();
+  remember("beIN SPORTS 1 TR","tr");
   Map<String,Game> owner=new HashMap<>();
   Set<String> ambiguous=new HashSet<>();
   for(Game g:games){
    g.attach(pool);
+   for(Channel c:g.channels.values())if(c!=g.backup){
+    Channel known=channel(broadcasters,c.name,c.region);
+    known.guides.addAll(c.guides);
+    known.urls.putAll(c.urls);
+   }
    if(g.match.scheduled||!g.match.live(System.currentTimeMillis()))continue;
    // A simulcast conflict prevents assigning the event. Keep the channel
    // itself accessible without making a claim about the current match.
@@ -163,9 +228,24 @@ final class BroadcastGuide {
    }
   }
   for(Game g:games)if(!g.match.scheduled)for(Channel c:g.channels.values())c.urls.keySet().removeAll(ambiguous);
+  for(Channel saved:learned.values()){
+   Channel c=channel(broadcasters,saved.name,saved.region);
+   Channel found=pool.get(c.id);
+   if(found!=null)found.urls.forEach(c::offer);
+  }
  }
  static Channel channel(Map<String,Channel> result,String name,String r){
   return result.computeIfAbsent(key(name,r),k->new Channel(name,r));
+ }
+ static void primary(Map<String,Channel> pool,String raw)throws Exception{
+  JSONArray entries=new JSONObject(raw).getJSONArray("sources");
+  Channel c=channel(pool,"beIN SPORTS 1 TR","tr");
+  for(int i=0;i<entries.length();i++){
+   JSONObject entry=entries.optJSONObject(i);
+   if(entry==null||!entry.optString("region","tr").equalsIgnoreCase("tr"))continue;
+   String url=entry.optString("url","");
+   if(Feeds.validSport(url))c.offer(url,entry.optInt("height"));
+  }
  }
  static void domestic(Map<String,Channel> pool,String raw)throws Exception{
   JSONArray list=new JSONArray(raw);
@@ -178,7 +258,7 @@ final class BroadcastGuide {
  }
  // Only materialize exact regional matches from the worldwide directory.
  void extend(Map<String,Channel> pool,String body){
-  Set<String> wanted=new HashSet<>();
+  Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
   if(wanted.isEmpty())return;
   String label="",region="",id="";
@@ -188,12 +268,17 @@ final class BroadcastGuide {
     id=Directory.channelId(line);
     java.util.regex.Matcher m=Directory.ID.matcher(id);
     region=m.matches()?m.group(2):"";
+    java.util.regex.Matcher country=Directory.COUNTRY.matcher(line);
+    if(region.isEmpty()&&country.find())region=iso(country.group(1));
     if(region.equals("uk"))region="gb";
-    if(id.endsWith("@france"))region="fr";
-    label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").trim();
+    if(id.contains("@")){
+     String feed=id.substring(id.indexOf('@')+1);
+     if(!feed.matches("sd|hd|fhd|uhd|4k|default|main|english"))region=iso(feed);
+    }
+    label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").replaceAll("[Ⓐ-Ⓩ]+$","").trim();
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
-    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region)))
+    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))&&!key(label,region).isEmpty())
      channel(pool,label,region).offer(line,Scout.hint(label));
     label="";
    }
@@ -202,7 +287,7 @@ final class BroadcastGuide {
  // Resolve a stable TVG identifier as well as the display title. Only unique
  // aliases from the corresponding country may contribute an address.
  void editions(Map<String,Channel> pool,String m3u,String raw)throws Exception{
-  Set<String> wanted=new HashSet<>();
+  Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)for(Channel c:g.channels.values())if(!c.region.isEmpty())wanted.add(c.id);
   Map<String,String> ids=new HashMap<>();
   Set<String> collisions=new HashSet<>();
@@ -212,7 +297,7 @@ final class BroadcastGuide {
    String tvg=row.getString(0).toLowerCase(Locale.ROOT);
    int pos=tvg.lastIndexOf('.');
    if(pos<1)continue;
-   String territory=tvg.substring(pos+1);
+   String territory=iso(tvg.substring(pos+1));
    for(int j=1;j<row.length();j++){
     String name=key(row.getString(j),territory);
     if(!wanted.contains(name))continue;
@@ -225,6 +310,8 @@ final class BroadcastGuide {
   Map<String,Channel> hits=new HashMap<>();
   for(Game g:games)for(Channel c:g.channels.values())if(ids.containsKey(c.id)&&!collisions.contains(c.id))
    hits.put(c.id,channel(pool,c.name,c.region));
+  for(Channel c:learned.values())if(ids.containsKey(c.id)&&!collisions.contains(c.id))
+   hits.putIfAbsent(c.id,channel(pool,c.name,c.region));
   Set<String> selected=Collections.emptySet();int hint=0;
   for(String line:m3u.split("\n")){
    line=line.trim();

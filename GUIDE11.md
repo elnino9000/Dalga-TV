@@ -1,13 +1,20 @@
-# Lydia Live 11.0
+# Lydia Live 11.1
 
-Android 8 ve sonrası için hazırlanan telefon ve Google TV sürümü `lydia/11` dalında. Önceki Android sürümü v10.6 etiketinde kalır. Sunucudaki rehber ve kanal verileri main dalından güncellenmeye devam eder.
+Telefon ve Google TV için Android 8 ve üzeri gerekir.
 
-- **Canlı** ekranı devam eden maçları gösterir. İlk skor verisi gelir gelmez liste açılır. Yayıncılar yüklenirken görünüm güncellenir.
-- **Takvim** OddAlerts üzerinde gelecek 24 saat içinde başlama saati bulunan etkinlikleri cihaz saatinde gösterir.
-- **Kanallar** ekranında ülke ve kanal adıyla arama yapılabilir. Arama en fazla 12 satıra indiğinde video ölçümü başlar.
-- **Rehber** etiketi için eşleşen bir medya adresi yoktur. **Dene** seçeneğinde kaynak vardır ancak çözünürlük ön kontrolde doğrulanmamıştır. Oynatıcı görüntüyü ve sesi ancak en az 1080p video algıladığında açar. Maç başlamadan gösterilen yayıncılar değişebilir.
-- **•••** menüsünden bir kişisel M3U dosyası seçilebilir. Kanal adının yanı sıra doğru ülke bilgisi gerekir. Örnek satır biçimi `#EXTINF:-1 tvg-id="Example.tr",Example`. Sonraki satır sağlayıcının kişisel kullanımınıza açtığı HLS adresidir. Özel erişim bilgisi isteyen veya korumalı yayınlar desteklenmez.
-- Yayıncı adı ve ülkesi kanal eşleştirmesi için kullanılır. Birbiriyle çakışan maçlarda aynı bağlantı otomatik atanmaz. Bir rehber veya çözünürlük ölçümü video içeriğinin o anda doğru karşılaşmayı gösterdiğini garanti etmez.
+- **Rehber** devam eden maçları listeler. Maça dokununca yayıncılar ülke bilgileriyle görünür. Birbiriyle çakışan iki maçta aynı adres otomatik olarak iki maça atanmaz.
+- **Takvim** gelecek 24 saat içindeki karşılaşmaları cihazın saat diliminde gösterir.
+- **Canlı TV → Yayıncılar** güncel rehberdeki yayıncıları ve arşivde doğrulanan kanalları gösterir. Yalnızca en az 1080p ölçülen seçeneklerde oynatma simgesi görünür. Ölçüm sürerken dokunursanız doğrulama tamamlandığında kanal açılır. Dokunarak en yüksek çözünürlükteki kaynağı açın. Diğer kaynaklar için kanalın üzerine uzun basın. Eşit çözünürlükte tahmini bit hızı yüksek olan kaynak önceliklidir. Aynı medya sunucusunun alternatif adresleri tek seçenek olarak sayılır.
+- **Canlı TV → Arşiv** bölgesi belirlenmiş yayıncıları maç bitse bile saklar. Kanal adı ve bölge cihazda tutulur. Geçici yayın adresleri arşive yazılmaz. Uygulamayı kaldırmak veya verilerini temizlemek arşivi silebilir. Telefon ve TV arşivleri bağımsızdır.
+- **Canlı TV → Tüm TV** diğer kanalları da kademeli denetler. Her açılışta ve elle yenilemede rehberler ve dizinler yeniden istenir. İlk sırada beIN Sports 1 TR bulunur. Ardından devam eden maçların kanalları ve diğer yayıncılar taranır. Bir dizin yanıt vermezse kısa süreli önbellekteki adresler de yeniden ölçülür.
+- **••• → M3U listesi ekle** ile birden fazla kişisel liste seçilebilir. Örnek satır `#EXTINF:-1 tvg-id="Example.tr",Example`. Alt satıra sağlayıcının erişime açtığı HLS adresi gelir. **Rehber durumu** eşleşen ve doğrulanan kanal sayılarını gösterir.
+- Rehberde bir kanalın yer alması izleme erişimi sağlamaz. Video örneği bağlantı ve çözünürlük hakkında bilgi verir. Maç içeriği, kesintisiz oynatma ve her bölgede erişim garanti edilemez.
+
+## Otomatik yenileme
+
+Uygulama ön plandayken liste taraması tamamlandıktan yaklaşık 35 saniye sonra yeni tur başlar. Her turda ana kaynaklara ek olarak en fazla beş adres dizini sırayla okunur. Ana dizinler önbellekten yararlanır. Oynatma sırasında tur aralığı 90 saniyeye çıkar ve görüntü kontrolü izlenen kanalın yedeklerine odaklanır. Video başarısız olursa önce mevcut seçenekler denenir. Seçenekler tükenirse uygulama dizinleri yeniler ve en fazla 45 saniye yeni bir kaynak bekler.
+
+Arşivdeki kanal ve platform adları erişim veya yayın kalitesi garantisi vermez. Kaynak ölçümü video yüksekliğini kontrol eder. Bu ölçüm tek başına tarama biçimini veya maç içeriğini doğrulamaz.
 
 ## Geliştirme
 

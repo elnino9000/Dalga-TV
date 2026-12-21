@@ -62,6 +62,67 @@ public class GuideTest {
   g.editions(pool,body,"[[\"Alpha.tr\",\"Sport 1\"],[\"Beta.tr\",\"Sport 1\"]]");
   assertTrue(pool.isEmpty());
  }
+ @Test public void archiveSurvivesEmptyGuide(){
+  android.content.SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("testMemory",0);
+  BroadcastGuide a=new BroadcastGuide();a.odd(sample,0);GuideStore.learn(prefs,a);
+  BroadcastGuide b=new BroadcastGuide();GuideStore.learn(prefs,b);
+  assertEquals(3,b.learned.size());
+  Map<String,Channel> pool=new HashMap<>();
+  b.extend(pool,"#EXTINF:-1 tvg-country=\"TR\",Sport 1\nhttps://video.example/new.m3u8");
+  b.connect(pool);
+  assertTrue(b.games.isEmpty());assertTrue(b.liveStations.isEmpty());
+  assertEquals(1,b.broadcasters.get("tr/sport1").urls.size());
+  assertTrue(b.broadcasters.get("es/sport1").urls.isEmpty());
+  b.odd(sample.replace("Sport 2","Sport 3"),0);GuideStore.learn(prefs,b);
+  assertEquals(new HashSet<>(Arrays.asList("tr/sport1","es/sport1","tr/sport2","tr/sport3",FIRST)),b.learned.keySet());
+  assertFalse(prefs.getAll().toString().contains("m3u8"));
+ }
+ @Test public void guideSeedAndRegionalNames()throws Exception{
+  BroadcastGuide g=new BroadcastGuide();
+  g.seed(new org.json.JSONArray("[[\"Sport 5 HD\",\"il\"],[\"5Sport\",\"il\"]]"));
+  assertEquals(1,g.learned.size());
+  assertNotEquals(key("Sport 5","il"),key("Sport 5","fr"));
+  Map<String,Channel> pool=new HashMap<>();
+  SportsDirectory d=new SportsDirectory("[[\"Network.uk\",\"Network\"]]");
+  d.add(pool,"Network.uk","Spain","Network 1 Spain","http://video.example/play.m3u8","1080p");
+  assertTrue(pool.containsKey(key("Network 1","es")));
+  assertFalse(pool.containsKey(key("Network 1","gb")));
+  assertTrue(Feeds.normalPort(new java.net.URL("http://video.example:8808/main.m3u8")));
+ }
+ @Test public void discoverUnmatchedChannel(){
+  BroadcastGuide g=new BroadcastGuide();
+  g.regional(new String[]{"es","Spain","Europe/Madrid","demo.example"},
+    "<table><tr><td class=local>A</td><td class=visitante>B</td><td><ul class=listaCanales><li title='Demo Sport 4 (HD)'>Demo</li></ul></td></tr></table>");
+  assertTrue(g.games.isEmpty());assertTrue(g.learned.containsKey("es/demosport4"));
+ }
+ @Test public void primarySources()throws Exception{
+  Map<String,Channel> pool=new HashMap<>();
+  BroadcastGuide.primary(pool,"{\"sources\":[{\"url\":\"https://media.example/live.m3u8\"},{\"url\":\"https://media.example/programme.html\"}]}");
+  assertEquals(1,pool.get(FIRST).urls.size());
+  assertEquals(FIRST,key("beIN Sports 1 Turk","tr"));
+  assertNotEquals(FIRST,key("beIN Sports 1","fr"));
+ }
+ @Test public void hostsAndFreshness(){
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   Channel c=new Channel("Sport 1","tr");
+   String a="https://a.example/top.m3u8",b="https://b.example/second.m3u8",d="https://d.example/other.m3u8";
+   for(String u:Arrays.asList(a,b,d))c.offer(u,720);
+   check.results.put(a,new SignalCheck.Signal(2160,8000,"one.example"));
+   check.results.put(b,new SignalCheck.Signal(1080,5000,"one.example"));
+   check.results.put(d,new SignalCheck.Signal(1440,7000,"other.example"));
+   assertEquals(Arrays.asList(a,d),check.ready(c));
+   check.record(a,0,0);assertEquals(Arrays.asList(d,b),check.ready(c));
+   check.restart();assertTrue(check.ready(c).isEmpty());
+  }finally{check.close();}
+ }
+ @Test public void streamMetadata()throws Exception{
+  Map<String,Channel> pool=new HashMap<>();
+  SportsDirectory directory=new SportsDirectory("[[\"Goal.uk\",\"Goal TV\"]]");
+  String item="{\"channel\":\"Goal.uk\",\"feed\":\"SD\",\"url\":\"https://media.example/top.m3u8\"}";
+  directory.read(pool,"["+item+","+item.replace("top","alternate").replace("{","{\"referrer\":\"private\",")+"]");
+  assertEquals(1,pool.get("gb/goaltv").urls.size());
+ }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
  void navigation(){
@@ -70,11 +131,11 @@ public class GuideTest {
    assertEquals(1,a.items.size());a.items.get(0).action.run();assertEquals(3,a.items.size());
    Channel c=a.selected.channels.get("tr/sport1");
    for(int h:new int[]{720,1080,2160,1440}){
-    String url="https://media.example/"+h+".m3u8";
+    String url="https://h"+h+".example/live.m3u8";
     c.offer(url,720);a.check.results.put(url,new SignalCheck.Signal(h,1200));
    }
    assertEquals(3,a.check.ready(c).size());assertEquals(2160,a.check.best(c));
-   a.render(false);assertEquals("▶ 2160p",a.items.get(0).tag);
+   a.render(false);assertEquals("▶ 2160p\n3 kaynak",a.items.get(0).tag);
    a.stopVideo();a.onBackPressed();assertNull(a.selected);
    a.data.guide.liveStations.put(c.id,c);
    Channel low=new Channel("Low","de");String l="https://media.example/sl.m3u8";
@@ -83,7 +144,14 @@ public class GuideTest {
    assertEquals(1,a.quick.getChildCount());assertEquals(0,a.rail.getVisibility());
    assertTrue(a.items.get(0).tag.contains("2160p"));
    assertTrue(((android.widget.TextView)a.quick.getChildAt(0)).getText().toString().contains("2160p"));
+   a.data.guide.broadcasters.put(c.id,c);a.data.guide.broadcasters.put(low.id,low);
    a.nav.getChildAt(2).performClick();assertEquals(2,a.tab);assertEquals(8,a.rail.getVisibility());
+   assertEquals(1,a.items.size());
+   low.guides.add("OddAlerts");a.render(false);assertEquals(2,a.items.size());
+   assertFalse(a.items.get(1).tag.contains("▶"));
+   a.scope.getChildAt(2).performClick();assertEquals(2,a.items.size());
+   channel(a.data.guide.broadcasters,"beIN SPORTS 1 TR","tr");
+   a.render(false);assertEquals(FIRST,a.items.get(0).id);
   }
  }
 }

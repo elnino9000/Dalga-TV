@@ -262,7 +262,10 @@ final class Scout {
   return Feeds.team(name).replaceFirst("^(fc|afc|fk|cf)(?=.{5})","").replaceFirst("(?<=.{5})(fc|afc|fk|cf)$","");
  }
  static int guide(List<Feeds.Match> games,String[] spec,String html){
-  if(games.isEmpty()||html.isEmpty())return 0;
+  return guide(games,spec,html,x->{});
+ }
+ static int guide(List<Feeds.Match> games,String[] spec,String html,java.util.function.Consumer<String> discovered){
+  if(html.isEmpty())return 0;
   String mode=spec[0],region=spec[1],selector;
   switch(mode){
    case "es":selector="tr:has(td.local)";break;
@@ -302,7 +305,13 @@ final class Scout {
      }catch(Exception ignored){}
    }
    if(teams.length!=2||teams[0].isEmpty()||teams[1].isEmpty())continue;
-   if(times.length==0)continue;
+   Set<String> labels=new LinkedHashSet<>();
+   for(Element channel:row.select(field)){
+    String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();
+    if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(stake|bet365|radio).*"))continue;
+    if(labels.add(label))discovered.accept(label);
+   }
+   if(games.isEmpty()||times.length==0)continue;
    long kickoff=times[0];
    Set<Feeds.Match> subset=new LinkedHashSet<>();
    for(String side:teams)subset.addAll(index.getOrDefault(guideKey(side),Collections.emptySet()));
@@ -325,9 +334,7 @@ final class Scout {
    if(kickoff>0&&m.start>0){
     if(m.names().direction(new MatchNames(teams[0],teams[1]),true)<0)m.alias(teams[1],teams[0]);else m.alias(teams[0],teams[1]);
    }
-   for(Element channel:row.select(field)){
-    String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();
-    if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(stake|bet365).*"))continue;
+   for(String label:labels){
     if(m.stations.putIfAbsent(label+" · "+region,"")==null)n++;
    }
   }

@@ -640,7 +640,7 @@ class Feeds {
   final int kbps;
   boolean fromMaster;
   int decoderTarget;
-  String standalone="";
+  String standalone="",deliveryHost="";
   Sample(byte[] bytes,long length,double seconds){
    data=bytes;
    double rate=seconds>0?length*0.008/seconds:0;
@@ -656,7 +656,7 @@ class Feeds {
  static boolean normalPort(URL url){
   int port=url.getPort();
   if("https".equals(url.getProtocol()))return port==-1||port==443;
-  return "http".equals(url.getProtocol())&&(port==-1||port==80||port==8000||port==8001||port==8008||port==8080||port==8888);
+  return "http".equals(url.getProtocol())&&(port==-1||port==80||port==8000||port==8001||port==8008||port==8080||port==8808||port==8888);
  }
  static boolean sameOrigin(URL root,URL child){
   return child.getUserInfo()==null&&normalPort(root)&&normalPort(child)&&
@@ -817,8 +817,10 @@ class Feeds {
   for(int lag:new int[]{2,1,3}){
    if(lag>segments.size()||Thread.currentThread().isInterrupted())break;
    try{
-    Sample sample=readPart(root,new URL(root,segments.get(segments.size()-lag)),lag==3?older:lag==2?previous:seconds,init);
+    URL segment=new URL(root,segments.get(segments.size()-lag));
+    Sample sample=readPart(root,segment,lag==3?older:lag==2?previous:seconds,init);
     if(sample!=null){
+     sample.deliveryHost=segment.getHost();
      if(measure.applyAsInt(sample.data)>0)return sample;
      // The first transport packets may contain no parameter set.
      fallback=sample;
