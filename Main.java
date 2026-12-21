@@ -182,7 +182,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    .setNeutralButton("Temizle",(d,w)->{query="";render(true);}).show();
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.3").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.4").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -264,31 +264,33 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   Map<String,Channel> source=new LinkedHashMap<>(data.guide.broadcasters);
   for(Channel c:data.pool.values())if(!c.urls.isEmpty())source.putIfAbsent(c.id,c);
   ArrayList<Channel> channels=new ArrayList<>(source.values());
-  if(!query.isEmpty())channels.removeIf(c->!matches(c.searchText()));
+  // Keep discovery independent of the visible list, including during a search.
   if(foreground&&!loading&&!data.pool.isEmpty())check.scan(channels,true);
-  Map<String,Integer> heights=new HashMap<>();
-  for(Channel c:channels)heights.put(c.id,check.best(c));
-  channels.removeIf(c->!data.guide.broadcasters.containsKey(c.id)&&heights.get(c.id)<1080&&query.isEmpty());
-  channels.sort(Comparator.comparingInt((Channel c)->FIRST.equals(c.id)?0:1)
-   .thenComparingInt(c->-heights.get(c.id))
-   .thenComparingInt(c->c.urls.isEmpty()?2:c.region.equals("tr")?0:1)
-   .thenComparingInt(c->-c.guides.size()).thenComparing(c->c.name));
-  int playable=0,measuring=0;
+  Map<String,List<String>> options=new HashMap<>();
   for(Channel c:channels){
-   int height=heights.get(c.id);
-   boolean pending=!Collections.disjoint(c.urls.keySet(),check.pending);
-   if(pending)measuring++;
-   if(height>=1080)playable++;
-   int count=height>=1080?check.allReady(c,Collections.emptySet()).size():0;
-   String tag=height>=1080?"▶ "+height+"p"+(count>1?"\n"+count+" bağlantı":""):pending?"Ölçülüyor":c.urls.isEmpty()?"Adres yok":"Teyitsiz";
+   if(c.urls.isEmpty())continue;
+   List<String> links=check.allReady(c,Collections.emptySet());
+   if(!links.isEmpty()&&(query.isEmpty()||matches(c.searchText())))options.put(c.id,links);
+  }
+  channels.removeIf(c->!options.containsKey(c.id));
+  channels.sort(Comparator.comparingInt((Channel c)->FIRST.equals(c.id)?0:1)
+   .thenComparingInt(c->-check.results.get(options.get(c.id).get(0)).height)
+   .thenComparingInt(c->c.region.equals("tr")?0:1)
+   .thenComparingInt(c->-c.guides.size()).thenComparing(c->c.name));
+  for(Channel c:channels){
+   List<String> links=options.get(c.id);
+   int height=check.results.get(links.get(0)).height;
+   String tag="▶ "+height+"p"+(links.size()>1?"\n"+links.size()+" bağlantı":"");
    visibleChannels.put(c.id,c);
    String meta=c.country();
    if(!c.guides.isEmpty())meta+="  ·  "+String.join(" • ",c.guides);
-   items.add(new Row(c.id,meta,c.name,tag,height>=1080?GREEN:c.urls.isEmpty()?MUTED:LILAC,()->showAlternatives(c)));
+   items.add(new Row(c.id,meta,c.name,tag,GREEN,()->showAlternatives(c)));
   }
-  sub.setText(items.size()+" kanal · "+playable+" izlenebilir"+(measuring>0?" · "+measuring+" ölçülüyor":loading?" · Taranıyor…":"")
+  boolean scanning=loading||!check.pending.isEmpty()||data.date==0&&error.isEmpty();
+  sub.setText(items.size()+" izlenebilir kanal"+(scanning?" · Taranıyor…":"")
    +(query.isEmpty()?"":"  ·  "+query)+(error.isEmpty()?"":"  ·  "+error));
-  empty.setText(!query.isEmpty()?"Aramayla eşleşen kanal yok":loading||data.date==0&&error.isEmpty()?"Kanallar hazırlanıyor…":!error.isEmpty()?error:"Kayıtlı kanal yok");
+  empty.setText(!query.isEmpty()?"Aramayla eşleşen izlenebilir kanal yok":
+   scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:"Şu an 1080p ve üzeri yayın doğrulanamadı");
   adapter.notifyDataSetChanged();
   if(reset)list.setSelection(0);
   else for(int i=0;i<items.size();i++){

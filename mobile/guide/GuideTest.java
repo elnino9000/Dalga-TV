@@ -171,17 +171,24 @@ public class GuideTest {
    a.render(false);assertEquals("▶ 2160p\n3 bağlantı",a.items.get(0).tag);
    a.items.get(0).action.run();assertTrue(a.picker.isShowing());
    assertEquals("https://h2160.example/live.m3u8",a.choices.getChildAt(2).getTag());
+   assertEquals("https://h1440.example/live.m3u8",a.choices.getChildAt(3).getTag());
+   assertEquals("https://h1080.example/live.m3u8",a.choices.getChildAt(4).getTag());
    a.closePicker();
    Channel low=channel(a.data.guide.broadcasters,"Low","de");
    String l="https://media.example/sl.m3u8";
    low.offer(l,2160);a.check.record(l,720,0);
-   a.render(false);assertEquals(2,a.items.size());
-   assertFalse(a.items.get(1).tag.contains("▶"));
-   channel(a.data.guide.broadcasters,"beIN SPORTS 1 TR","tr");
-   a.render(false);assertEquals(FIRST,a.items.get(0).id);
-   a.query="sport 1";a.render(true);
-   assertEquals(c.id,a.items.get(0).id);
-   a.onBackPressed();assertEquals(3,a.items.size());assertEquals(FIRST,a.items.get(0).id);
+   Channel first=channel(a.data.guide.broadcasters,"beIN SPORTS 1 TR","tr");
+   a.render(false);assertEquals(1,a.items.size());assertEquals(c.id,a.items.get(0).id);
+   a.query="low";a.render(true);assertTrue(a.items.isEmpty());
+   a.onBackPressed();
+   String url="https://media.example/first.m3u8";
+   first.offer(url,2160);a.check.pending.add(url);
+   a.render(false);assertEquals(1,a.items.size());
+   a.check.pending.remove(url);a.check.record(url,1080,0);
+   a.render(false);assertEquals(2,a.items.size());assertEquals(FIRST,a.items.get(0).id);
+   a.check.record(url,0,0);a.render(false);
+   assertEquals(1,a.items.size());assertFalse(a.visibleChannels.containsKey(FIRST));
+   assertEquals(3,a.data.guide.broadcasters.size());
   }
  }
 }
