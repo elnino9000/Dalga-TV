@@ -1,6 +1,7 @@
 """Select current programme titles from public regional XMLTV feeds for match lookup."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from functools import lru_cache
 import gzip
 import io
 import json
@@ -28,7 +29,7 @@ REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'CY1':'Cyprus', 'CZ1':'Czechia', 'DO1':'Dominican Republic', 'FI1':'Finland',
            'HR1':'Croatia', 'HU1':'Hungary', 'LT1':'Lithuania', 'LU1':'Luxembourg',
            'LV1':'Latvia', 'MT1':'Malta', 'RO2':'Romania', 'RS1':'Serbia',
-           'CA1':'Canada', 'EG1':'Egypt', 'SA1':'Saudi Arabia', 'ZA1':'South Africa',
+           'ZA1':'South Africa',
            'NG1':'Nigeria', 'NZ1':'New Zealand', 'PA1':'Panama', 'SV1':'El Salvador',
            'KE1':'Kenya', 'JP1':'Japan', 'JP2':'Japan', 'KR1':'South Korea',
            'SPORTKLUB1':'Serbia', 'SK1':'Slovakia', 'UA1':'Ukraine',
@@ -41,6 +42,7 @@ FOOTBALL = re.compile(r'\b(?:football|soccer|futbol|fútbol|futebol|calcio|fußb
 REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|repriza|repríza|ismétlés|повтор|VT|a venir|reprise|repetición)\b', re.I)
 
 
+@lru_cache(maxsize=32768)
 def timestamp(value):
     # XMLTV uses UTC in the absence of a zone.
     match = re.fullmatch(r'(\d{12}(?:\d{2})?)\s*(Z|UTC|[+-]\d{2}:?\d{2})?', value.strip())
@@ -51,13 +53,31 @@ def timestamp(value):
                                  '%Y%m%d%H%M%S%z').timestamp())
 
 
-def parse(data, region, now, with_id=False, lookahead=0):
+def elements(data, limit):
+    # Parse bounded chunks so national listings can be processed without
+    # materializing hundreds of MB of XML or retaining prior programme nodes.
+    parser = ET.XMLPullParser(events=('start','end'))
+    root = None
+    tail = b''
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
-        xml = stream.read(80_000_001)
-    if len(xml)>80_000_000 or b'<!ENTITY' in xml:
-        raise ValueError('XML limit')
+        while chunk := stream.read(65536):
+            limit -= len(chunk)
+            if limit < 0 or b'<!ENTITY' in tail+chunk or b'\0' in chunk:
+                raise ValueError('XML limit')
+            tail = chunk[-10:]
+            parser.feed(chunk)
+            for event, node in parser.read_events():
+                if root is None:
+                    root = node
+                elif event == 'end' and node.tag in ('channel','programme'):
+                    yield node
+                    root.remove(node)
+    parser.close()
+
+
+def parse(data, region, now, with_id=False, lookahead=0, limit=80_000_000):
     names = {}
-    for _, node in ET.iterparse(io.BytesIO(xml)):
+    for node in elements(data,limit):
         if node.tag == 'channel':
             name = node.findtext('display-name','').strip()
             if node.get('id') == 'Beinsports.tr':
@@ -74,7 +94,8 @@ def parse(data, region, now, with_id=False, lookahead=0):
             # Prefer the match subtitle to a competition with a hyphen.
             title = ''
             for t in reversed(titles):
-                cleaned = re.sub(r'(?i)\s+[-–—]\s+(?:ao vivo|live|en direct)$', '', t)
+                cleaned = re.sub(r'(?i)\s+[-–—]\s+(?:ao vivo|live|en direct|canlı|canli|directo|diretta)$', '', t)
+                cleaned = re.sub(r'(?i)^.*?\b\d{1,2}[.]?\s*hafta\s+', '', cleaned)
                 if FIXTURE.search(cleaned):
                     title = cleaned
                     break
@@ -104,8 +125,65 @@ def feed(key):
         return []
 
 
+OPEN = 'https://www.open-epg.com/'
+CACHE = Path('out/open-index')
+
+
+def guide_list(page):
+    # Only locally constructed filenames are used. Never follow embedded URLs.
+    slugs = re.findall(r'data-copy="https://www[.]open-epg[.]com/files/([a-z]{2,32})[.]xml[.]gz"', page)
+    titles = dict((slug, title) for title,slug in re.findall(
+        r'data-title="([A-Za-z ]{2,44})" href="https://www[.]open-epg[.]com/merged/([a-z]+)[.]xml[.]txt"',page))
+    aliases = {'korea':'South Korea', 'uae':'United Arab Emirates', 'czech':'Czechia',
+               'dominican':'Dominican Republic','bosnia':'Bosnia and Herzegovina'}
+    return {key:aliases.get(key,titles.get(key,key.title())) for key in slugs}
+
+
+def supplemental(item):
+    key,region = item
+    path = CACHE / (key+'.json')
+    now = time.time()
+    try:
+        large = key in ('russia','unitedstates')
+        if path.is_file() and 0 <= now-path.stat().st_mtime < 14400:
+            rows = json.loads(path.read_text())
+        else:
+            body = read(OPEN+'files/'+key+'.xml.gz', 55_000_000 if large else 10_000_000)[1]
+            rows = list(parse(body,region,now,with_id=True,lookahead=16200,
+                              limit=500_000_000 if large else 80_000_000))
+            path.write_text(json.dumps(rows,ensure_ascii=False))
+        rows = [r for r in rows if r[0] <= (now+1800)*1000 and r[1] > now*1000]
+        for row in rows:
+            # Open-EPG display names often include a country extension.
+            row[2] = re.sub(r'[.][a-z]{2}$','',row[2],flags=re.I)
+            row[5] = re.sub(r'\s+', '',row[5])
+        return rows
+    except Exception as err:
+        print('Open-EPG',key,type(err).__name__)
+        return []
+
+
+def supplemental_rows():
+    try:
+        CACHE.mkdir(parents=True,exist_ok=True)
+        regions = guide_list(read(OPEN+'app/guides.php',1_000_000)[1].decode())
+        with ThreadPoolExecutor(3) as pool:
+            rows = [r for group in pool.map(supplemental,regions.items()) for r in group]
+        print('Open-EPG regions',len(regions),'programme rows',len(rows))
+        return rows
+    except Exception as err:
+        print('Open-EPG unavailable',type(err).__name__)
+        return []
+
+
 if __name__=='__main__':
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(1) as background, ThreadPoolExecutor(3) as pool:
+        extra = background.submit(supplemental_rows)
         items = [row for rows in pool.map(feed,REGIONS) for row in rows]
+        seen = {tuple(r) for r in items}
+        for row in extra.result():
+            if tuple(row) not in seen:
+                items.append(row)
+                seen.add(tuple(row))
     print('Current XMLTV event candidates',len(items))
     Path('out/air.json').write_text(json.dumps(items,ensure_ascii=False))

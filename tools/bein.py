@@ -195,7 +195,7 @@ def quality(row):
     return row.get('height',0),row.get('fps',0),row.get('score',0)
 
 
-def inspect(url):
+def inspect(url,*,report_root=False):
     start=time.monotonic()
     best={}
     try:
@@ -207,7 +207,8 @@ def inspect(url):
             except Exception:
                 continue
     except Exception:
-        pass
+        if report_root:
+            raise
     return best
 
 

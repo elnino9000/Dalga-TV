@@ -44,3 +44,36 @@ class AirTest(unittest.TestCase):
         self.assertTrue(parse('<title>Football</title><desc>North vs East</desc>'))
         self.assertFalse(parse('<title>Football</title><desc>Replay North vs East</desc>'))
         self.assertFalse(parse('<title>News</title><desc>North vs East</desc>'))
+
+    def test_additional_guide(self):
+        page = ('data-copy="https://www.open-epg.com/files/turkey.xml.gz" '
+                'data-copy="https://www.open-epg.com/files/../other.xml.gz" '
+                'data-copy="https://test.example/files/unknown.xml.gz"')
+        self.assertEqual(air.guide_list(page),{'turkey':'Turkey'})
+        xml = '''<tv><channel id="a"><display-name>Test</display-name></channel>
+        <programme start="20261218200000 +0300" stop="20261218220000 +0300" channel="a">
+        <title>Test 19. HAFTA North - East - CANLI</title></programme></tv>'''
+        self.assertEqual(list(air.parse(gzip.compress(xml.encode()),'Turkey',1797613200))[0][4],'North - East')
+        with self.assertRaises(ValueError):
+            list(air.elements(gzip.compress(xml.encode()),16))
+        with self.assertRaises(ValueError):
+            list(air.elements(gzip.compress(b'<!ENTITY x "bad">'),100))
+
+    def test_cached_guide_rolls_forward(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        xml = '''<tv><channel id="test.tr"><display-name>Test.tr</display-name></channel>
+        <programme start="20261218200000 +0300" stop="20261218220000 +0300" channel="test.tr">
+        <title>North - East</title></programme></tv>'''
+        with TemporaryDirectory() as folder, patch.object(air,'CACHE',Path(folder)), \
+                patch.object(air,'read',return_value=('',gzip.compress(xml.encode()))) as read, \
+                patch.object(air.time,'time',return_value=1797609600) as now:
+            import os
+            self.assertEqual(air.supplemental(('turkey','Turkey')),[])
+            os.utime(Path(folder)/'turkey.json',(1797609600,1797609600))
+            now.return_value=1797613200
+            self.assertEqual(air.supplemental(('turkey','Turkey'))[0][2],'Test')
+            now.return_value=1797620400
+            self.assertFalse(air.supplemental(('turkey','Turkey')))
+            self.assertEqual(read.call_count,1)

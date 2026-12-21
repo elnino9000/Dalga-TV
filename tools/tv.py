@@ -1,5 +1,6 @@
 """Measure the video inside live HLS segments, without giving ffprobe a network URL."""
 from fractions import Fraction
+from urllib.error import HTTPError, URLError
 import re, subprocess, json, time
 from urllib.parse import urljoin
 if __package__:
@@ -21,7 +22,7 @@ def frame(data):
         return 0
     return max(((min(s.get('height',0),s.get('width',0)),fps(s)) for s in streams),default=(0,0))
 
-def profile(url,depth=0,*,match=False,budget=None,root=None):
+def profile(url,depth=0,*,match=False,budget=None,root=None,report_root=False):
     try:
         if match:
             if root is None:root=url
@@ -75,6 +76,10 @@ def profile(url,depth=0,*,match=False,budget=None,root=None):
                     save(root,h[0],data)
                 if h[0]:return h
             except Exception:continue
+    except (HTTPError, URLError, TimeoutError):
+        # A denied child variant must never block the next variant.
+        if report_root and depth == 0:
+            raise
     except Exception:pass
     return (0,0)
 

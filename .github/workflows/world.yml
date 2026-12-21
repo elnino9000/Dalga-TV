@@ -38,7 +38,14 @@ jobs:
           print(f"Index age {age:.0f}s, scan={scan}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print("scan=" + str(scan).lower(), file=out)
+              print("guide_bucket=" + str(int(time.time()//14400)), file=out)
           PY
+      - uses: actions/cache@v4
+        if: steps.freshness.outputs.scan == 'true'
+        continue-on-error: true
+        with:
+          path: out/open-index
+          key: open-xmltv-v1-${{ steps.freshness.outputs.guide_bucket }}
       - uses: actions/setup-java@v5
         if: steps.freshness.outputs.scan == 'true'
         with:

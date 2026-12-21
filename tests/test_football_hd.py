@@ -191,3 +191,50 @@ class ExtraCatalog(unittest.TestCase):
         self.assertEqual(result[0]['below'], 1)
         self.assertEqual(result[1]['candidates'], 0)
         self.assertNotIn('https:', json.dumps(result))
+
+    def test_denied_origin_and_timeout(self):
+        from urllib.error import HTTPError
+        from collections import Counter
+        a,b,c = ['https://media.example/'+x+'.m3u8' for x in 'abc']
+        calls = Counter()
+        def sample(u):
+            calls[u] += 1
+            if u == a:
+                raise HTTPError(a,403,'denied',{},None)
+            if u == b and calls[u] == 1:
+                raise TimeoutError()
+            return 1080,50
+        with patch.object(streams,'profile',side_effect=sample):
+            out = streams.fixture_checks([{}],[[a,b,c]])
+        self.assertEqual(calls,{a:1,b:2,c:1})
+        self.assertEqual(out[0]['reasons'],{'http_403':1})
+        self.assertEqual(len(out[0]['measured']),2)
+        self.assertNotIn('media.example',json.dumps(out))
+
+    def test_denied_child_keeps_alternate(self):
+        from tools import tv
+        from urllib.error import HTTPError
+        url = 'https://test.example/master.m3u8'
+        def read(u,*args):
+            if u == url:
+                return u,b'#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=3840x2160\nblocked.m3u8\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080\nok.m3u8'
+            if u.endswith('blocked.m3u8'):
+                raise HTTPError(u,403,'denied',{},None)
+            if u.endswith('ok.m3u8'):
+                return u,b'#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:3,\n1.ts'
+            return u,b'media'
+        with patch.object(tv,'read',read), patch.object(tv,'frame',return_value=(1080,50)):
+            self.assertEqual(streams.profile(url),(1080,50))
+            with self.assertRaises(HTTPError):
+                streams.profile('https://test.example/blocked.m3u8')
+
+    def test_fair_order_and_transport(self):
+        a,b,c,d=['https://'+v+'.example/media.m3u8' for v in ('a','a2','c','d')]
+        b=a.replace('media','media2')
+        self.assertEqual(streams.diverse([a,b,c,d],{a:0,b:0,c:0,d:1},{},set()),[a,d,c,b])
+        channel = dict(id='Example.qa',name='Example Network',country='QA',categories=['sports'],
+                       website='https://example.org/live?ch=network')
+        row = dict(channel='Example.qa',url='http://media.example/test.m3u8',quality='1080p')
+        self.assertEqual(len(list(hd.regional([channel],[row]))),2)
+        for changes in [dict(labels=['Geo-blocked']),dict(quality='720p'),dict(url=row['url']+'?token=x'),dict(referrer='test')]:
+            self.assertFalse(list(hd.regional([channel],[dict(row,**changes)])))

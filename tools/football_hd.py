@@ -71,6 +71,16 @@ def sportschau(page, now):
             continue
 
 
+def sports_transport(channel, row):
+    """Additional public sports feeds on the legacy transport supported by the player."""
+    url = row.get('url')
+    return (isinstance(url,str) and 'sports' in channel.get('categories', [])
+            and not row.get('labels') and row.get('quality') in (None,'1080p','1080i','1440p','2160p','4320p')
+            and re.fullmatch(r'http://[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}(?::(?:80|8000|8008|8080|8888))?/[a-zA-Z0-9_./-]+[.]m3u8',url)
+            and not re.search(r'/live/[^/]+/[^/]+/[0-9]+[.]m3u8|[.]local/|/token/',url,re.I)
+            and all(len(x)<=60 and x!='..' and not x.startswith('eyJ') for x in urlsplit(url).path.split('/')))
+
+
 def regional(channels, records, feeds=()):
     """Country-qualified channel aliases. Directory metadata never proves quality."""
     active = {c['id']: c for c in channels if isinstance(c, dict) and
@@ -86,7 +96,7 @@ def regional(channels, records, feeds=()):
             continue
         c = active.get(row.get('channel'))
         u = row.get('url')
-        if not c or not stable(u) or row.get('referrer') or row.get('user_agent'):
+        if not c or not (stable(u) or sports_transport(c,row)) or row.get('referrer') or row.get('user_agent'):
             continue
         if re.search(r'/live/[^/]+/[^/]+/[0-9]+[.]m3u8|[.]local/|/token/', u, re.I):
             continue
@@ -100,6 +110,14 @@ def regional(channels, records, feeds=()):
             continue
         hint = f' scan-height="{max(heights)}"' if heights else ''
         names = [c.get('name'), *(c.get('alt_names') or [])]
+        # The broadcaster's own channel selector can provide a short guide name.
+        # Accept only literal suffixes of the channel name, never a generic station.
+        website = c.get('website')
+        if isinstance(website,str) and 'sports' in c.get('categories',[]):
+            match = re.search(r'[?&](?:ch|channel)=([a-zA-Z0-9]{5,30})(?:&|$)',website)
+            if match and (c.get('name') or '').lower().endswith(' '+match[1].lower()) and not re.fullmatch(
+                    'sport[s]?|channel|television|football|[0-9]+',match[1],re.I):
+                names.append(match[1])
         for alias in [edition.get('name'), *(edition.get('alt_names') or [])]:
             if isinstance(alias, str) and re.search(r'\w{4}', alias) and not re.fullmatch(
                     r'main|default|east|west|north|south|international|national|local|backup|world|feed.*|[0-9]+[pi]?', alias, re.I):
