@@ -42,7 +42,7 @@ public class BackgroundScanTest {
    BroadcastGuide.Channel station=BroadcastGuide.channel(a.data.guide.broadcasters,"Test TV","tr");
    String url="https://video.example/live.m3u8";
    station.offer(url,1080);probes.record(url,1080,0);
-   a.render(false);assertEquals(1,a.items.size());
+   a.nationalTab.performClick();assertEquals(1,a.items.size());
    for(int i=0;i<3;i++){
     a.sites.getChildAt(i).performClick();
     assertTrue(a.visitingGuide);

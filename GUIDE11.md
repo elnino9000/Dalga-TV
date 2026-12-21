@@ -1,8 +1,9 @@
-# Lydia Live • Canlı TV
+# Lydia Live • Spor Uluslararası ve TR ULUSAL
 
 Telefon ve Google TV için Android 8 ve üzeri gerekir.
 
-- **Canlı TV** spor kanallarını ve diğer yayınları gösterir. **TR ULUSAL** Türkiye’nin ulusal kanallarına ayrılmıştır. TRT Spor, TRT Spor Yıldız, A Spor ve HT Spor gibi Türk spor kanalları iki menüde de görünür. Kanallar yayın ülkesine göre gruplanır. Türkiye ilk sıradadır. Diğer ülkeler Türkçe adlarına göre sıralanır. Numaralar her menüde ve arama sonucunda 01’den başlar. Üstteki [Spor Ekranı](https://www.sporekrani.com/), [OddAlerts](https://www.oddalerts.com/tv-guide) ve [Live Soccer TV](https://www.livesoccertv.com/) düğmeleri ilgili siteyi açar. Tarayıcı bulunmazsa adres ekranda görünür. Kanal veya ülke adına göre arama yapabilirsiniz.
+- **Spor Uluslararası** açılış sekmesidir. Yabancı yayınlar ülkeye göre gruplanır. **TR ULUSAL** tüm Türkiye kanallarını içerir. TRT kanalları, A Spor, HT Spor ve beIN Sports 1 TR yalnızca bu sekmede görünür. Numaralar her menüde ve arama sonucunda 01’den başlar. Üstteki [Spor Ekranı](https://www.sporekrani.com/), [OddAlerts](https://www.oddalerts.com/tv-guide) ve [Live Soccer TV](https://www.livesoccertv.com/) düğmeleri ilgili siteyi açar. Tarayıcı bulunmazsa adres ekranda görünür. Kanal veya ülke adına göre arama yapabilirsiniz.
+- TR ULUSAL sıralamasında beIN Sports 1 TR sabit ilk sıradadır. Sonrasında [TİAK Kasım 2026 aylık raporu](https://tiak.com.tr/tablolar#aylik-tablolar) tüm kişiler, tüm gün izlenme payı kullanılır. Koza TV verisi 4–30 Kasım günlerini kapsar. Eşit paylarda ve rapor dışında kalan kanallarda katalog sırası korunur. Sıralama bu sürümle gelir.
 - Sekmelerin altındaki arama satırına kanal veya ülke yazdıkça liste daralır. Metni silmek tüm sonuçları geri getirir. Arama sırasında tarama aynı şekilde devam eder.
 - Bir kanal ilk kez 1080p veya üzeri bir yayın doğrulandığında listeye eklenir. Son bağlantı koparsa kart oturum boyunca **Tekrar dene** etiketiyle kalır. Diğer yayıncılar arşivde kalır ve taranmaya devam eder. Kanala dokunduğunuzda tüm doğrulanmış bağlantılar kalite sırasıyla açılır. Aynı sunucunun ek adresleri yedek olarak görünür. Ön ölçüm başarısız olduğunda 1080p veya üstü bildiren uygun akışlar için **Oynatıcıyla ölç** seçeneği sunulur. Oynatıcı görüntüyü doğrulayana kadar ekran ve ses kapalı kalır.
 - Media3 ExoPlayer üzerinde **■** veya kumandanın durdurma tuşu sesi ve görüntüyü kapatıp listeye döner. Duraklatma tuşu oynatıcıyı açık tutar.
@@ -12,7 +13,7 @@ Telefon ve Google TV için Android 8 ve üzeri gerekir.
 - **Kaynaklar** oynatma sırasında bağlantı seçimini açar. **Sığdır** görüntünün tümünü gösterir. **Doldur** ekranı kaplamak için kenarları kırpabilir.
 - Her bağlantı için son 24 saatte kontrol edilen ve sorun görülen saat dilimleri cihazda tutulur. Tek bir başarısız ölçüm bile saati sorunlu işaretler. Uygulama kapalıyken ölçüm yapılmaz. Bu gösterge kesintisiz yayın garantisi vermez.
 - **Kanal arşivi** bölgesi belirlenmiş yayıncıları maç bitse bile saklar. Kanal adı ve bölge cihazda tutulur. Geçici yayın adresleri arşive yazılmaz. Uygulamayı kaldırmak veya verilerini temizlemek arşivi silebilir. Telefon ve TV arşivleri bağımsızdır.
-- **Tarama** uygulama açıldığında başlar. beIN Sports 1 TR doğrulandığında ilk sırada görünür. Yeni bir tam tarama için uygulamayı tamamen kapatıp tekrar açın.
+- **Tarama** uygulama açıldığında başlar. beIN Sports 1 TR doğrulandığında TR ULUSAL sekmesinde ilk sırada görünür. Yeni bir tam tarama için uygulamayı tamamen kapatıp tekrar açın.
 - **••• → M3U listesi ekle** ile birden fazla kişisel liste seçilebilir. Örnek satır `#EXTINF:-1 tvg-id="Example.tr",Example`. Alt satıra sağlayıcının erişime açtığı HLS adresi gelir. **Tarama durumu** eşleşen ve doğrulanan kanal sayılarını gösterir.
 - Rehberde bir kanalın yer alması izleme erişimi sağlamaz. Video örneği bağlantı ve çözünürlük hakkında bilgi verir. Maç içeriği, kesintisiz oynatma ve her bölgede erişim garanti edilemez.
 
@@ -26,7 +27,7 @@ Ana dizinlerden sonra ek dizinler beşerli gruplar hâlinde birer kez işlenir. 
 
 Arşivdeki kanal ve platform adları erişim veya yayın kalitesi garantisi vermez. Kaynak ölçümü video yüksekliğini kontrol eder. Bu ölçüm tek başına tarama biçimini veya maç içeriğini doğrulamaz.
 
-Ülke bayrağı kanalın yayın bölgesini gösterir. Uluslararası yayınlarda veya bölge belirtilmediğinde dünya simgesi kullanılır. Ek Türk kanal kimlikleri iptv-org kanal ve yayın bölgesi verilerinden seçilmiştir. `assets/tr_national.json` kanal kimliğini, görünen adı ve Canlı TV’de de gösterilip gösterilmeyeceğini saklar. Yayın bağlantıları bu dosyada tutulmaz.
+Ülke bayrağı kanalın yayın bölgesini gösterir. Uluslararası yayınlarda veya bölge belirtilmediğinde dünya simgesi kullanılır. Ek Türk kanal kimlikleri iptv-org kanal ve yayın bölgesi verilerinden seçilmiştir. `assets/tr_national.json` kanal kimliğini ve görünen adı saklar. Yayın bağlantıları bu dosyada tutulmaz.
 
 ## Geliştirme
 

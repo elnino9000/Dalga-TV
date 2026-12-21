@@ -195,7 +195,7 @@ public class GuideTest {
   assertFalse(total.pool.get(key("News TV","tr")).inMenu(false));
   for(String name:Arrays.asList("TRT Spor","A Spor")){
    Channel sport=total.pool.get(key(name,"tr"));
-   assertTrue(sport.inMenu(false));assertTrue(sport.inMenu(true));
+   assertFalse(sport.inMenu(false));assertTrue(sport.inMenu(true));
   }
   assertTrue(total.pool.get(key("ZDF","de")).territory().startsWith("🇩🇪"));
   assertFalse(total.pool.containsKey(key("ZDF","tr")));
@@ -211,9 +211,11 @@ public class GuideTest {
    }
    List<String> regions=new ArrayList<>();
    for(Channel c:a.visibleChannels.values())regions.add(c.region);
-   assertEquals(Arrays.asList("tr","de","de","es","es"),regions);
+   assertEquals(Arrays.asList("de","de","es","es"),regions);
+   assertTrue(a.items.get(3).meta.startsWith("🇪🇸"));
+   a.nationalTab.performClick();
+   assertEquals(1,a.items.size());
    assertTrue(a.items.get(0).meta.startsWith("🇹🇷"));
-   assertTrue(a.items.get(4).meta.startsWith("🇪🇸"));
    assertTrue(new Channel("World","int").territory().startsWith("🌐"));
   }
  }
@@ -226,14 +228,14 @@ public class GuideTest {
   assertTrue(pool.get(key("Demo","tr")).national());
   assertFalse(pool.get(key("Demo","tr")).inMenu(false));
   assertTrue(pool.get(key("Demo Sport","tr")).inMenu(true));
-  assertTrue(pool.get(key("Demo Sport","tr")).inMenu(false));
+  assertFalse(pool.get(key("Demo Sport","tr")).inMenu(false));
  }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
  void navigation(){
   try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
    Main a=ctrl.create().get();
-   assertEquals("Canlı TV",a.heading.getText().toString());
+   assertEquals("Spor Uluslararası",a.heading.getText().toString());
    String[] sites={"https://www.sporekrani.com/","https://www.oddalerts.com/tv-guide","https://www.livesoccertv.com/"};
    assertEquals(sites.length,a.sites.getChildCount());
    for(int i=0;i<sites.length;i++){
@@ -247,6 +249,8 @@ public class GuideTest {
     String url="https://h"+h+".example/live.m3u8";
     c.offer(url,720);a.check.results.put(url,new SignalCheck.Signal(h,1200));
    }
+   a.render(false);assertTrue(a.items.isEmpty());
+   a.nationalTab.performClick();
    assertEquals(3,a.check.ready(c).size());assertEquals(2160,a.check.best(c));
    a.render(false);assertEquals("▶ 2160p\n3 bağlantı",a.items.get(0).tag);
    a.items.get(0).action.run();assertTrue(a.picker.isShowing());
@@ -289,12 +293,12 @@ public class GuideTest {
    national.nationalOrder=0;
    String local="https://media.example/national.m3u8";
    national.offer(local,1080);a.check.record(local,1080,0);
-   a.render(false);assertEquals(2,a.items.size());
-   a.nationalTab.performClick();
-   assertEquals(1,a.items.size());assertEquals(national.id,a.items.get(0).id);
-   a.heading.performClick();assertEquals(2,a.items.size());
+   a.render(false);assertEquals(3,a.items.size());
+   assertEquals(FIRST,a.items.get(0).id);
+   assertEquals(national.id,a.items.get(1).id);
+   a.heading.performClick();assertTrue(a.items.isEmpty());
    a.data.pool.clear();a.render(false);a.nationalTab.performClick();
-   assertEquals(1,a.items.size());assertEquals(national.id,a.items.get(0).id);
+   assertEquals(3,a.items.size());assertTrue(a.visibleChannels.containsKey(national.id));
    assertEquals(3,a.data.guide.broadcasters.size());
   }
  }
@@ -386,6 +390,55 @@ public class GuideTest {
    a.tried.add(other);
    assertEquals(Collections.singletonList(mirror),a.alternatives());
    a.tried.add(mirror);assertTrue(a.alternatives().isEmpty());
+  }
+ }
+
+ @Test public void untaggedDomesticNamesStayNational()throws Exception{
+  SportsDirectory d=new SportsDirectory("[]");
+  d.includeNational("[['TRT1.tr','TRT 1'],['ASpor.tr','A Spor'],['TRTSpor.tr','TRT Spor']]");
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  for(String name:Arrays.asList("TRT 1","A Spor","TRT Spor")){
+   d.addLabel(pool,name,"","","https://media.example/live.m3u8",1080);
+   assertTrue(pool.get(key(name,"tr")).inMenu(true));
+   assertFalse(pool.get(key(name,"tr")).inMenu(false));
+  }
+  d.addLabel(pool,"A Spor","de","","https://other.example/live.m3u8",1080);
+  assertTrue(pool.get(key("A Spor","de")).inMenu(false));
+ }
+ @Test public void primaryMenuCombinesBothSources(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   Channel guide=channel(a.data.guide.broadcasters,"beIN Sports 1 TR","tr");
+   Channel pool=channel(a.data.pool,"beIN Sports 1 TR","tr");
+   String one="https://media.example/a.m3u8",two="https://backup.example/b.m3u8";
+   guide.offer(one,1080);pool.offer(one,1080);pool.offer(two,1080);
+   a.check.record(one,1080,1000);a.check.record(two,1080,1500);
+   a.render(false);assertTrue(a.items.isEmpty());
+   a.nationalTab.performClick();
+   assertEquals(1,a.items.size());assertEquals(FIRST,a.items.get(0).id);
+   assertEquals(2,a.check.ready(a.visibleChannels.get(FIRST)).size());
+   a.items.get(0).action.run();
+   String status=((android.widget.TextView)a.choices.getChildAt(1)).getText().toString();
+   assertTrue(status.contains("2 aday"));assertTrue(status.contains("2 doğrulandı"));
+   a.closePicker();
+  }
+ }
+
+ @Test public void nationalAudienceOrder(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();a.nationalTab.performClick();
+   int i=0;
+   for(String name:Arrays.asList("Yerel","TRT 1","A Spor","NOW","Kanal D","ATV","beIN Sports 1 TR")){
+    Channel c=channel(a.data.pool,name,"tr");c.nationalOrder=i++;
+    String u="https://media.example/channel"+i+".m3u8";
+    c.offer(u,1080);a.check.record(u,1080,0);a.render(false);
+   }
+   List<String> names=new ArrayList<>();
+   for(Channel c:a.visibleChannels.values())names.add(c.name);
+   assertEquals(Arrays.asList("beIN Sports 1 TR","ATV","Kanal D","NOW","TRT 1","A Spor","Yerel"),names);
+   assertEquals(Integer.valueOf(67),a.audience.get(key("A Spor","tr")));
+   a.searchField.setText("TV");assertEquals("ATV",a.items.get(0).title);
+   a.heading.performClick();assertTrue(a.items.isEmpty());
   }
  }
 }

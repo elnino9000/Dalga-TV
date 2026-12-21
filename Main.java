@@ -50,6 +50,17 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  final ArrayList<Row> items=new ArrayList<>();
  boolean national,loaded;
  final java.text.Collator countryOrder=java.text.Collator.getInstance(BroadcastGuide.TR);
+ final Map<String,Integer> audience=new HashMap<>();
+ void readAudience(){
+  try{
+   org.json.JSONArray rows=new org.json.JSONObject(GuideStore.read(getAssets().open("tr_audience.json"))).getJSONArray("channels");
+   for(int i=0;i<rows.length();i++){
+    org.json.JSONArray row=rows.getJSONArray(i);
+    int points=(int)Math.round(row.getDouble(0)*100);
+    for(int j=1;j<row.length();j++)audience.put(key(row.getString(j),"tr"),points);
+   }
+  }catch(java.io.IOException|org.json.JSONException unavailable){audience.clear();}
+ }
  final Map<String,String> countryLabels=new HashMap<>();
  final Map<String,Channel> sessionChannels=new LinkedHashMap<>();
  final Runnable hide=()->{if(ready&&picker==null&&engine.isPlaying())controls.setVisibility(View.GONE);};
@@ -83,6 +94,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  @Override protected void onCreate(Bundle state){
   super.onCreate(state);
+  readAudience();
   display=Typeface.createFromAsset(getAssets(),"anton.ttf");
   tv=(getResources().getConfiguration().uiMode&15)==Configuration.UI_MODE_TYPE_TELEVISION;
   prefs=getSharedPreferences("guide11",0);
@@ -110,7 +122,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   site("OddAlerts",ODD);
   site("Live Soccer TV","https://www.livesoccertv.com/");
   LinearLayout tabs=box(false);
-  heading=button("Canlı TV",()->selectMenu(false));
+  heading=button("Spor Uluslararası",()->selectMenu(false));
+  heading.setMaxLines(1);
+  heading.setAutoSizeTextTypeUniformWithConfiguration(10,tv?16:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   nationalTab=button("TR ULUSAL",()->selectMenu(true));
   flex(tabs,heading,46);flex(tabs,nationalTab,46);page.addView(tabs,-1,dp(54));
   styleMenu();
@@ -240,7 +254,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.11").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.12").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -367,7 +381,14 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    return;
   }
   Map<String,Channel> source=new LinkedHashMap<>(data.guide.broadcasters);
-  for(Channel c:data.pool.values())if(!c.urls.isEmpty())source.putIfAbsent(c.id,c);
+  for(Channel c:data.pool.values()){
+   if(c.urls.isEmpty())continue;
+   Channel existing=source.putIfAbsent(c.id,c);
+   if(existing!=null&&existing!=c){
+    c.urls.forEach((url,h)->existing.urls.merge(url,h,Math::max));
+    existing.inheritMenu(c);
+   }
+  }
   ArrayList<Channel> channels=new ArrayList<>(source.values());
   // Keep discovery independent of the visible list, including during a search.
   if(foreground)check.scan(channels,true);
@@ -387,11 +408,16 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   channels=new ArrayList<>(sessionChannels.values());
   channels.removeIf(c->!c.inMenu(national));
   menuRows.clear();
-  // Sort by country, keeping the order of discovery inside each country.
-  channels.sort(Comparator.comparingInt((Channel c)->c.region.equals("tr")?0:c.region.length()==2?1:2)
-   .thenComparing(c->countryLabels.computeIfAbsent(c.region,k->c.country()),countryOrder)
-   .thenComparing(c->c.region)
-   .thenComparingInt(c->FIRST.equals(c.id)?-1:national?c.nationalOrder:Integer.MAX_VALUE));
+  if(national){
+   // Pin the requested channel. Unreported stations retain their catalog order.
+   channels.sort(Comparator.comparingInt((Channel c)->FIRST.equals(c.id)?0:1)
+    .thenComparingInt(c->-audience.getOrDefault(c.id,-1))
+    .thenComparingInt(c->c.nationalOrder));
+  }else{
+   channels.sort(Comparator.comparingInt((Channel c)->c.region.length()==2?0:1)
+    .thenComparing(c->countryLabels.computeIfAbsent(c.region,k->c.country()),countryOrder)
+    .thenComparing(c->c.region));
+  }
   for(Channel c:channels){
    List<String> links=check.allReady(c,Collections.emptySet());
    String tag=links.isEmpty()?(!Collections.disjoint(c.urls.keySet(),check.pending)?"Ölçülüyor":"Tekrar dene")
@@ -480,6 +506,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    if(check.pending.contains(url))pending++;
    else if(check.canMeasure(url))probes.add(url);
    else if(signal==null||signal.height<1080){
+    if(signal==null)signal=check.results.get(url);
     String reason=NetworkPolicy.expired(url,System.currentTimeMillis())?"Adres süresi doldu":signal==null?"Ölçüm bekliyor":signal.reason;
     failed.merge(reason,1,Integer::sum);
    }
@@ -497,6 +524,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   choices.removeAllViews();
   TextView heading=txt(c.name,tv?24:21,TEXT,true);choices.addView(heading);
   String status=links.size()+" bağlantı  ·  "+check.ready(c).size()+" sunucu";
+  if(FIRST.equals(c.id))status=c.urls.size()+" aday  ·  "+links.size()+" doğrulandı  ·  "+check.ready(c).size()+" sunucu";
   if(pending>0)status+="  ·  "+pending+" ölçülüyor";
   TextView summary=txt(c.territory()+"  ·  "+status,13,ACCENT,true);
   summary.setPadding(0,dp(6),0,dp(14));choices.addView(summary);

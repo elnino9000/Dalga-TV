@@ -57,12 +57,10 @@ final class BroadcastGuide {
  static class Channel {
   final String name,region,id;
   int nationalOrder=Integer.MAX_VALUE;
-  boolean alsoLive;
-  boolean national(){return nationalOrder<Integer.MAX_VALUE;}
-  boolean inMenu(boolean nationalMenu){return nationalMenu?national():!national()||alsoLive;}
+  boolean national(){return "tr".equals(region);}
+  boolean inMenu(boolean nationalMenu){return nationalMenu==national();}
   void inheritMenu(Channel from){
    nationalOrder=Math.min(nationalOrder,from.nationalOrder);
-   alsoLive|=from.alsoLive;
   }
   String territory(){
    if(!region.matches("[a-z]{2}"))return "🌐 "+country();
@@ -310,7 +308,6 @@ final class BroadcastGuide {
    String category=row.optString("category","");
    if(region.equals("tr")&&category.matches("Genel|Haber|Müzik|Kültür|Dizi ve film|Çocuk|İnanç|Ekonomi|Yaşam|Spor")&&!FIRST.equals(c.id)){
     c.nationalOrder=Math.min(c.nationalOrder,i);
-    c.alsoLive|=category.equals("Spor");
    }
    JSONArray urls=row.getJSONArray("urls"),h=row.optJSONArray("heights");
    for(int j=0;j<urls.length();j++)c.offer(urls.getString(j),h==null?0:h.optInt(j));

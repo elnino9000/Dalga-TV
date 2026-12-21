@@ -13,7 +13,6 @@ import static app.dalgatv.izle.BroadcastGuide.*;
 final class SportsDirectory {
  static final String FEED="https://iptv-org.github.io/api/streams.json";
  final Map<String,Integer> nationalIds=new HashMap<>();
- final Set<String> sharedIds=new HashSet<>();
  final Map<String,Channel> nationalNames=new HashMap<>();
  void classify(Collection<Channel> channels){
   for(Channel c:channels){
@@ -29,11 +28,9 @@ final class SportsDirectory {
    if(!id.endsWith(".tr"))continue;
    names.put(id,row.getString(1));
    nationalIds.put(id,10000+i);
-   if(row.optBoolean(2))sharedIds.add(id);
    Channel known=new Channel(row.getString(1),"tr");
    if(!known.id.isEmpty()){
     known.nationalOrder=10000+i;
-    known.alsoLive=row.optBoolean(2);
     nationalNames.put(known.id,known);
    }
   }
@@ -101,9 +98,16 @@ final class SportsDirectory {
  static final Pattern SPORTS=Pattern.compile("(?iu)(?<![\\p{L}\\p{N}])(?:sports?|sporttv|sporting|deportes?|esportes?|spor|calcio|f[uú]tbol|futebol|fußball|football|soccer|tennis|basketball|motorsport|cricket|rugby|golf|спорт|футбол|الرياضية|رياضة|体育|體育|スポーツ|스포츠)(?!\\p{L})");
  static final Pattern EVENT=Pattern.compile("(?iu)\\d{1,2}:\\d{2}|\\b(?:highlights|replay|schedule|offline|promo|trailer|event|test)\\b");
  void addLabel(Map<String,Channel> pool,String title,String region,String group,String url,int hint){
-  if(title.isEmpty()||title.length()>100||(!SPORTS.matcher(group).find()&&!SPORTS.matcher(title).find()))return;
-  if(EVENT.matcher(title).find()||Directory.VERSUS.matcher(title).find()||!publicUrl(url))return;
+  if(title.isEmpty()||title.length()>100)return;
+  boolean sport=SPORTS.matcher(group).find()||SPORTS.matcher(title).find();
+  if(!sport&&!region.isEmpty()&&!region.equals("tr"))return;
+  boolean known=!nationalNames.isEmpty()&&(region.isEmpty()||region.equals("tr"))&&nationalNames.containsKey(key(title,"tr"));
+  if(!sport&&!known)return;
   if(region.isEmpty())region=iso(group);
+  // Resolve untagged national channels before treating them as international.
+  if(region.isEmpty()&&known)region="tr";
+  if(!sport&&!region.equals("tr"))return;
+  if(EVENT.matcher(title).find()||Directory.VERSUS.matcher(title).find()||!publicUrl(url))return;
   if(region.isEmpty())region="int";
   String id=key(title,region);
   if(id.isEmpty())return;
@@ -138,7 +142,6 @@ final class SportsDirectory {
   Channel c=channel(pool,title,region);
   if(domestic){
    c.nationalOrder=Math.min(c.nationalOrder,nationalIds.get(tvg));
-   c.alsoLive|=sharedIds.contains(tvg);
   }
   c.offer(url,h);
   if(c.urls.isEmpty())pool.remove(id);
