@@ -44,6 +44,8 @@ public class GuideTest {
   assertEquals(1,guide.liveChannels().size());
  }
  @Test public void networkBoundary()throws Exception{
+  assertTrue(Feeds.normalPort(new java.net.URL("http://video.example:8001/live.m3u8")));
+  assertFalse(Feeds.normalPort(new java.net.URL("http://video.example:22/live.m3u8")));
   java.net.URL url=new java.net.URL("https://trt.daioncdn.net/a.m3u8");
   assertTrue(Feeds.delivery(url,new java.net.URL("https://tv.medya.trt.com.tr/a.ts")));
   assertFalse(Feeds.delivery(url,new java.net.URL("https://tv.medya.trt.com.tr.other.org/a.ts")));

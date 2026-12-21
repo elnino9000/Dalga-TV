@@ -656,7 +656,7 @@ class Feeds {
  static boolean normalPort(URL url){
   int port=url.getPort();
   if("https".equals(url.getProtocol()))return port==-1||port==443;
-  return "http".equals(url.getProtocol())&&(port==-1||port==80||port==8000||port==8008||port==8080||port==8888);
+  return "http".equals(url.getProtocol())&&(port==-1||port==80||port==8000||port==8001||port==8008||port==8080||port==8888);
  }
  static boolean sameOrigin(URL root,URL child){
   return child.getUserInfo()==null&&normalPort(root)&&normalPort(child)&&
