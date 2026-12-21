@@ -34,6 +34,9 @@ def codes(names):
         words = [w for w in tokens(name) if w not in ('fc', 'fk', 'ac', 'cf', 'sc', 'sk', 'club', 'de')]
         if not words:
             continue
+        # Some scoreboards omit a leading article common to both sides.
+        if len(words)>1 and words[0] in ('al','el','la','le','the'):
+            result.update(codes([' '.join(words[1:])]))
         word = words[0]
         if len(word) >= 3:
             result.add(word[:3])

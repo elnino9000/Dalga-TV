@@ -68,7 +68,7 @@ public class Main extends LydiaScreen {
   }
   if(id<0||id>=fixtures.size())return;
   Feeds.Match game=fixtures.get(id);Map<String,String> opts=watchOptions(game);
-  if(vlcMode?matchLinks.options(game,opts).isEmpty():opts.isEmpty()){
+  if(vlcMode?matchLinks.options(game,opts).isEmpty():opts.isEmpty()&&optionsFor(game,true).isEmpty()){
    if(tv)Toast.makeText(this,looking(game)?"Yayın aranıyor…":"Bu maç için TV’de yayın doğrulanamadı.",Toast.LENGTH_SHORT).show();
    return;
   }
@@ -106,6 +106,10 @@ public class Main extends LydiaScreen {
     status.setText("▶ "+quality+"\n"+count+" yayın"+(count<links.size()?"\n+"+(links.size()-count)+" yedek":""));
     status.setContentDescription(status.getText()+" · Kaynaklar");
    }else{
+    if(!optionsFor(game,true).isEmpty()){
+     status.setText("Teyitsiz\nkanallar ›");status.setClickable(!tv);
+     status.setContentDescription(status.getText());return;
+    }
     status.setText(looking(game)?"Aranıyor…":"Yayın yok");
     status.setContentDescription(null);
    }
@@ -980,7 +984,7 @@ public class Main extends LydiaScreen {
     if(vlcMode){
      if(matchLinks.failures.containsKey(m)&&!matchLinks.options(m).isEmpty())shown.add(row);
     }else if(!require||((hasStream(m)||!sharedOptions(m).isEmpty())&&
-       (!matchLinks.failures.containsKey(m)||!watchOptions(m).isEmpty())))shown.add(row);
+       (!matchLinks.failures.containsKey(m)||!watchOptions(m).isEmpty()||!optionsFor(m,true).isEmpty())))shown.add(row);
     else hidden++;
    }
    // A TV verifies sources independently. Keep live fixtures accessible
@@ -1534,7 +1538,8 @@ public class Main extends LydiaScreen {
   });
   return safe;
  }
- LinkedHashMap<String,String> watchOptions(Feeds.Match m){
+ LinkedHashMap<String,String> watchOptions(Feeds.Match m){return optionsFor(m,false);}
+ LinkedHashMap<String,String> optionsFor(Feeds.Match m,boolean guesses){
   LinkedHashMap<String,String> local=direct(m);
   Map<String,String> extra=sharedOptions(m);
 
@@ -1553,6 +1558,7 @@ public class Main extends LydiaScreen {
    while(local.containsKey(key))key+=" +";
    local.put(key,url);labels.put(route,key);
   }
+  local.values().removeIf(url->stationGuess(m,url)!=guesses);
   LinkedHashMap<String,String> ordered=Scout.order(local,domestic,false);
   // A single close-up is inconclusive. Use picture evidence within a resolution tier.
   if(ordered.size()>1){
@@ -1569,7 +1575,8 @@ public class Main extends LydiaScreen {
     rate.put(key,Math.max(Scout.rate(key),bitrates.getOrDefault(media,0)));
    }
    List<String> keys=new ArrayList<>(ordered.keySet());
-   keys.sort(Comparator.<String>comparingInt(k->-Scout.height(k))
+   keys.sort(Comparator.<String>comparingInt(k->signals.get(k)==3?0:1)
+      .thenComparingInt(k->-Scout.height(k))
       .thenComparingInt(k->history.get(k)<0?1:0)
       .thenComparingInt(access::get).thenComparingInt(k->-signals.get(k)).thenComparingInt(k->-history.get(k))
       .thenComparingInt(k->-fps.get(k)).thenComparingInt(k->-rate.get(k)));
@@ -1650,6 +1657,8 @@ public class Main extends LydiaScreen {
    String label=entry.getKey();
    while(links.containsKey(label))label+=" +";
    links.put(label,url);
+   if(prior instanceof MatchCandidates&&links instanceof MatchCandidates&&((MatchCandidates)prior).specific.contains(url))
+    ((MatchCandidates)links).specific.add(url);
   }
  }
  void updateCandidates(){
@@ -1684,6 +1693,20 @@ public class Main extends LydiaScreen {
   });
  }
  // Collections in the snapshot are either copied or replaced as a whole.
+ static final class MatchCandidates extends LinkedHashMap<String,String>{
+  final Set<String> specific=new HashSet<>();
+ }
+ // Transport checks establish video quality, never the identity of a match.
+ boolean stationGuess(Feeds.Match m,String url){
+  String route=playbackLink(m,url);
+  if(m.web.containsValue(route))return false;
+  long age=System.currentTimeMillis()-shared.stamp;
+  boolean reported=age>=-120000&&age<=1500000&&shared.rows.getOrDefault(m,Collections.emptyMap()).containsValue(url);
+  if(reported&&(shared.evidence(route,url)==3||!shared.stationOnly.contains(url)))return false;
+  Map<String,String> row=cachedStreams.get(m);
+  if(row instanceof MatchCandidates&&row.containsValue(url))return !((MatchCandidates)row).specific.contains(url);
+  return reported||m.stationOnly.contains(url);
+ }
  final class Inputs {
   final LiveGate.Shared snapshot=Main.this.shared;
   final List<String[]> personal=new ArrayList<>(Main.this.personal);
@@ -1695,7 +1718,11 @@ public class Main extends LydiaScreen {
   final Directory directory=Main.this.directory;
   final JSONObject sportsCatalog=Main.this.sportsCatalog;
   LinkedHashMap<String,String> build(Feeds.Match m){
-  LinkedHashMap<String,String> opts=new LinkedHashMap<>();
+  MatchCandidates opts=new MatchCandidates();
+   long checkTime=System.currentTimeMillis();
+   for(String[] row:personal)if((row.length>2&&m.airIds.getOrDefault(row[2],0L)>checkTime)
+      ||Directory.matches(m,row[0])&&Directory.VERSUS.matcher(row[0]).find()||m.inTitle(Feeds.norm(row[0])))opts.specific.add(row[1]);
+   for(String url:m.checked.values())if(!m.stationOnly.contains(url))opts.specific.add(url);
    int slot=0;
    long now=System.currentTimeMillis();
    for(String[] row:personal)if(Feeds.listed(m,row,now)&&!opts.containsValue(row[1]))opts.put("▶ Listem "+(++slot)+" · "+row[0],row[1]);
@@ -1711,7 +1738,14 @@ public class Main extends LydiaScreen {
      if(!opts.containsValue(url))opts.put("▶ "+source.height+"p · TR · "+Catalog.TR1+" · Ek "+(++index),url);
    }
    opts.putAll(m.checked);
-   FixtureFeeds.append(m,fixtureLists.values(),opts,now,now-snapshot.stamp<=600000?snapshot.fixtureHints:Collections.emptyMap());
+   Map<String,String> events=new LinkedHashMap<>();
+   FixtureFeeds.append(m,fixtureLists.values(),events,now,now-snapshot.stamp<=600000?snapshot.fixtureHints:Collections.emptyMap());
+   opts.specific.addAll(events.values());
+   events.forEach((label,url)->{
+    if(opts.containsValue(url))return;
+    while(opts.containsKey(label))label+=" +";
+    opts.put(label,url);
+   });
    for(Map.Entry<String,String> item:m.ranked().entrySet()){
     String link=item.getValue();
     if(!Feeds.supported(link)||opts.containsValue(link))continue;
@@ -1730,11 +1764,12 @@ public class Main extends LydiaScreen {
     for(String[] src:byChannel.getOrDefault(k,Collections.emptyList()))if(StationId.compatible(src[0],channel)&&(!domestic.contains(src[1])||Feeds.localStation(channel))&&!opts.containsValue(src[1]))opts.put("▶ "+src[0]+" · "+(++j),src[1]);
    }
    int n=0;
+   opts.specific.addAll(directory.programme(m).keySet());
    for(Directory.Entry e:directory.find(m).values())if(!opts.containsValue(e.url))opts.put("▶ "+(e.height>0?e.height+"p · ":"")+e.label+(e.iso.isEmpty()?"":" · "+e.iso.toUpperCase(Locale.ROOT))+" · "+(++n),e.url);
 
    opts.values().removeIf(url->NetworkPolicy.expired(url,now));
    LinkedHashMap<String,String> ordered=Scout.order(opts,domestic,false);
-   return ordered;
+   opts.clear();opts.putAll(ordered);return opts;
   }
  }
  final Set<String> failedSources=new HashSet<>();
@@ -1815,6 +1850,7 @@ public class Main extends LydiaScreen {
    String next=playbackLink(current,e.getValue());
    int h=Scout.height(e.getKey());
    if(!LiveGate.fullHd(h))continue;
+   if(shared.evidence(playing,preparedStream)==3&&shared.evidence(next,e.getValue())!=3)continue;
    if(unstable.getOrDefault(next,0L)>SystemClock.elapsedRealtime()||next.equals(playing)||e.getValue().equals(preparedStream)||failedSources.contains(next)
        ||triedUpgrades.contains(next)||!LiveScan.upgrade(1,height,h))continue;
    return new String[]{e.getKey(),next};
@@ -1931,7 +1967,7 @@ public class Main extends LydiaScreen {
  boolean canSwitch(String route,String title){
   String media=resolved.getOrDefault(route,route);
   long now=System.currentTimeMillis();
-  return LiveGate.fullHd(Scout.height(title))&&!failedSources.contains(route)&&!failedSources.contains(media)
+  return !stationGuess(selectedGame,route)&&LiveGate.fullHd(Scout.height(title))&&!failedSources.contains(route)&&!failedSources.contains(media)
    &&!gate.unavailable.contains(route)&&!gate.unavailable.contains(media)&&gate.allowed(selectedGame,route)
    &&gate.allowed(selectedGame,media)&&!NetworkPolicy.expired(route,now)&&!NetworkPolicy.expired(media,now)
    &&!matchLinks.failed(selectedGame,route,media);
@@ -2951,18 +2987,40 @@ public class Main extends LydiaScreen {
    }
    display.add(label);
   }
-  if(!vlcMode)return;
+  if(!vlcMode){
+   int count=optionsFor(game,true).size();
+   if(count>0){urls.add("");display.add("Maç eşleşmesi teyitsiz kanallar ("+count+")  ›");}
+   return;
+  }
   Map<String,String> transfer=matchLinks.options(game,options);
   exportable.addAll(transfer.keySet());
   for(Map.Entry<String,String> saved:transfer.entrySet())if(!urls.contains(saved.getKey())){
    urls.add(saved.getKey());display.add(saved.getValue());
   }
  }
+ String captionFor(List<String> urls){
+  int count=urls.size()-(urls.contains("")?1:0);
+  return count==0?"MAÇ YAYINI TEYİT EDİLEMEDİ":"YAYIN SEÇ  ·  "+count+" BAĞLANTI";
+ }
+ void manualStations(Feeds.Match game){
+  Map<String,String> guesses=optionsFor(game,true);
+  List<String> media=new ArrayList<>(guesses.values());
+  sourceSheet(game.name(),"KANAL TAHMİNLERİ  ·  FARKLI PROGRAM OLABİLİR",new ArrayList<>(guesses.keySet()),i->{
+   if(!matchLinks.current(game)||i<0||i>=media.size())return;
+   String url=media.get(i);
+   for(boolean manual:new boolean[]{false,true})
+    for(Map.Entry<String,String> e:optionsFor(game,manual).entrySet())if(url.equals(e.getValue())){
+     playMatch(game,e.getKey(),Collections.singletonMap(e.getKey(),url));return;
+    }
+   Toast.makeText(this,"Kanal değişti, yeniden seçin",0).show();
+  });
+ }
  void showSources(Feeds.Match game,List<String> display,List<String> urls,Set<String> exportable){
   boolean external=vlcMode;
-  sourceSheet(game.name(),"YAYIN SEÇ  ·  "+urls.size()+" BAĞLANTI",display,i->{
+  sourceSheet(game.name(),captionFor(urls),display,i->{
    if(i<0||i>=urls.size())return;
    if(external){matchLinks.check(game,urls.get(i));return;}
+   if(urls.get(i).isEmpty()){manualStations(game);return;}
    if(fixtures.contains(game)){
     LinkedHashMap<String,String> latest=watchOptions(game);
     for(Map.Entry<String,String> e:latest.entrySet())if(urls.get(i).equals(playbackLink(game,e.getValue()))){
@@ -2988,13 +3046,14 @@ public class Main extends LydiaScreen {
    List<String> ordered=new ArrayList<>(urls);
    ordered.retainAll(routes);
    for(String route:routes)if(!ordered.contains(route))ordered.add(route);
+   if(ordered.remove(""))ordered.add("");
    List<String> stable=new ArrayList<>();
    for(String route:ordered)stable.add(labels.get(routes.indexOf(route)));
    if(display.equals(stable)&&urls.equals(ordered)&&exportable.equals(allowed))return;
    display.clear();display.addAll(stable);urls.clear();urls.addAll(ordered);
    exportable.clear();exportable.addAll(allowed);
    TextView count=root.findViewWithTag("sourceCaption");
-   count.setText("YAYIN SEÇ  ·  "+urls.size()+" BAĞLANTI");
+   count.setText(captionFor(urls));
    ListView choices=root.findViewWithTag("sourceList");
    ((BaseAdapter)choices.getAdapter()).notifyDataSetChanged();
    android.util.DisplayMetrics dm=getResources().getDisplayMetrics();

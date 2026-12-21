@@ -109,12 +109,16 @@ final class Directory {
    }
   }
  }
- Map<String,Entry> find(Feeds.Match game){
+ Map<String,Entry> programme(Feeds.Match game){
   Map<String,Entry> result=new LinkedHashMap<>();
   long now=System.currentTimeMillis();
   for(Map.Entry<String,Long> slot:game.airIds.entrySet())if(slot.getValue()>now)
    for(Entry e:channels.getOrDefault(slot.getKey(),Collections.emptyList()))result.put(e.url,e);
   for(Entry entry:events)if(game.names().broadcast(entry.fixture))result.put(entry.url,entry);
+  return result;
+ }
+ Map<String,Entry> find(Feeds.Match game){
+  Map<String,Entry> result=programme(game);
   Map<String,Set<String>> regions=new HashMap<>();
   for(String station:game.stations.keySet()){
    String[] fields=station.split(" · ",2);String name=key(fields[0]);

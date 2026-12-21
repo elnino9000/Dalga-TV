@@ -29,7 +29,7 @@ final class MatchLinks {
   return host.sports&&host.fixtures.contains(game)&&game.live(System.currentTimeMillis());
  }
  boolean blocked(Feeds.Match game,String route,String media){
-  return !host.gate.allowed(game,route)||!host.gate.allowed(game,media)
+  return host.stationGuess(game,route)||!host.gate.allowed(game,route)||!host.gate.allowed(game,media)
       ||host.gate.unavailable.contains(route)||host.gate.unavailable.contains(media)
       ||"ambiguous".equals(host.shared.audit.get(route))||"ambiguous".equals(host.shared.audit.get(media));
  }

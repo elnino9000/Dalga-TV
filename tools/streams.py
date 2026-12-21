@@ -147,7 +147,9 @@ def verify(rows, hints=None, diagnostics=False):
                            for u in candidates))
             if not row["scan"]["reasons"]:
                 del row["scan"]["reasons"]
-        row['checked'] = [{'name': candidates[u], 'url': u, **good[u]}
+        specific = set(row.pop('fixtureUrls', [])) | scheduled[index]
+        row['checked'] = [{'name': candidates[u], 'url': u, **good[u],
+                           **({'association': 'fixture' if u in specific else 'station'} if 'home' in row else {})}
                           for u in sorted((u for u in candidates if u in good and resolved.get(u,index)==index),
                                key=lambda u:(-good[u].get('height',0),-good[u].get('fps',0),len(u)))]
     print(f'{len(good)} of {len(urls)} distinct HLS sources returned media')

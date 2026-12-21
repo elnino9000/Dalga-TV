@@ -81,6 +81,9 @@ final class Competitions {
   a.alias(b.home,b.away);a.left.addAll(b.left);a.right.addAll(b.right);
   a.airIds.putAll(b.airIds);a.evidence.addAll(b.evidence);a.stations.putAll(b.stations);
   b.checkedSizes.forEach((k,v)->a.checkedSizes.merge(k,v,Math::max));b.checkedFps.forEach((k,v)->a.checkedFps.merge(k,v,Math::max));
+  for(String link:b.checked.values()){
+   if(b.stationOnly.contains(link))a.stationOnly.add(link);else a.stationOnly.remove(link);
+  }
   append(a.web,b.web);append(a.checked,b.checked);a.routes.putAll(b.routes);b.videoHeights.forEach((k,v)->a.videoHeights.merge(k,v,Math::max));a.alternatePages.putAll(b.alternatePages);
   if(a.start==0)a.start=b.start;
   if(a.eventId.isEmpty())a.eventId=b.eventId;

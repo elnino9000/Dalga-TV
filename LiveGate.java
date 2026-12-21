@@ -13,6 +13,7 @@ final class LiveGate {
   final Map<Feeds.Match,Map<String,String>> rows=new IdentityHashMap<>();
   org.json.JSONArray air;
   final Map<String,String> samples=new HashMap<>();
+  final Set<String> stationOnly=new HashSet<>();
   final Map<String,String> picture=new HashMap<>();
   int evidence(String route,String media){
    String value=picture.getOrDefault(route,picture.get(media));
@@ -31,6 +32,7 @@ final class LiveGate {
    }
    for(String link:options.values())if(picture.containsKey(link))bound.picture.put(link,picture.get(link));
    for(String link:options.values())if(samples.containsKey(link))bound.samples.put(link,samples.get(link));
+   for(String link:options.values())if(stationOnly.contains(link))bound.stationOnly.add(link);
    bound.rows.put(target,options);
   }
   Shared(long stamp){this.stamp=stamp;}
@@ -76,6 +78,7 @@ final class LiveGate {
     Map<String,Integer> verified=new LinkedHashMap<>();
     for(String url:guide.checked.values())if(Feeds.validSport(url))
      verified.put(url,guide.checkedSizes.getOrDefault(url,0));
+    result.stationOnly.addAll(guide.stationOnly);
     Feeds.correct(guide,rules);
     for(String url:guide.videoHeights.keySet())if(guide.routes.containsKey(url)&&guide.web.containsValue(url)){
      result.routes.put(url,guide.routes.get(url));

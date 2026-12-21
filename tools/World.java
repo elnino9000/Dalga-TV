@@ -412,6 +412,10 @@ public class World {
    Set<String> onAir=new HashSet<>(scheduled.keySet());
    onAir.retainAll(candidates.keySet());
    row.put("scheduledUrls",new JSONArray(onAir));
+   Set<String> specific=new HashSet<>(m.checked.values());
+   specific.addAll(directory.programme(m).keySet());
+   specific.retainAll(candidates.keySet());
+   row.put("fixtureUrls",new JSONArray(specific));
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    Map<String,String> ephemeral=new LinkedHashMap<>();

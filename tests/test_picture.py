@@ -14,6 +14,21 @@ class PictureTests(TestCase):
         row['away']="North Park"
         self.assertFalse(picture.scoreboard(row,"NOR 2-0 NOR"))
 
+    def test_scoreboard_omits_article(self):
+        row = dict(home="Al North",away="Al East")
+        self.assertTrue(picture.scoreboard(row,"NOR 0 0 EAS 04:19"))
+        self.assertFalse(picture.scoreboard(row,"NOR 0 0 WES 04:19"))
+
+    def test_station_measurement_is_not_fixture_evidence(self):
+        a,b,c = ['https://media.example/'+k+'.m3u8' for k in 'abc']
+        row=dict(home='North',away='East',candidates=dict.fromkeys([a,b,c],'Sport'),
+                 scheduledUrls=[b],fixtureUrls=[c])
+        with patch.object(streams,'profile',return_value=(1080,50)):
+            streams.verify([row])
+        self.assertEqual({r['url']:r['association'] for r in row['checked']},
+                         {a:'station',b:'fixture',c:'fixture'})
+        self.assertNotIn('fixtureUrls',row)
+
     def test_sample_key_and_missing_picture(self):
         url='https://media.example/master.m3u8'
         row=dict(checked=[dict(url=url,height=2160)], picture={url:'teams'})

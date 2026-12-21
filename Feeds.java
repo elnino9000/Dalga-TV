@@ -73,8 +73,9 @@ class Feeds {
   Match copy(){
    Match m=new Match();m.multi=multi;m.sport=sport;m.home=home;m.away=away;m.league=league;m.time=time;m.score=score;m.path=path;m.country=country;m.url=url;m.event=event;m.eventId=eventId;m.competition=competition;m.scheduled=scheduled;m.guideReversed=guideReversed;m.start=start;
    m.homeCode=homeCode;m.awayCode=awayCode;
-   m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.checkedSizes.putAll(checkedSizes);m.checkedFps.putAll(checkedFps);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
+   m.stationOnly.addAll(stationOnly);m.airIds.putAll(airIds);m.evidence.addAll(evidence);m.routes.putAll(routes);m.videoHeights.putAll(videoHeights);m.checkedSizes.putAll(checkedSizes);m.checkedFps.putAll(checkedFps);m.alternatePages.putAll(alternatePages);m.checked.putAll(checked);m.left.addAll(left);m.right.addAll(right);m.stations.putAll(stations);m.web.putAll(web);return m;
   }
+  final Set<String> stationOnly=new HashSet<>();
   final Map<String,Long> airIds=new LinkedHashMap<>();
   Map<String,String> alternatePages=new HashMap<>();
   final Map<String,Integer> checkedSizes=new HashMap<>(),checkedFps=new HashMap<>();
@@ -154,6 +155,8 @@ class Feeds {
    if(verified!=null)for(int j=0;j<verified.length();j++){
     JSONObject entry=verified.getJSONObject(j);
     String u=entry.optString("url"),label=entry.optString("name");
+    if("station".equals(entry.optString("association",stations.length()>0?"station":"fixture")))m.stationOnly.add(u);
+    else m.stationOnly.remove(u);
     int fps=(int)Math.round(entry.optDouble("fps",0));
     if(fps>=10&&fps<=120)m.checkedFps.put(u,fps);
     int size=entry.optInt("height");
