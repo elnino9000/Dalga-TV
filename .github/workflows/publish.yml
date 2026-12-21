@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 10.6
+on:
+  push:
+    branches: ['distribution/v10.6']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "5169b225bea8e437b8e68539e9ca012498cde7005125739b811f2aa7864a6993  Lydia-Live-10.6.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-10.6.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.6 Lydia-Live-10.6.apk SHA256SUMS --target d4a2e8ea341cf93ad803f9d7d4503d81ba59e96b --title 'Lydia Live 10.6' --notes 'Android ve Google TV için Lydia-Live-10.6.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Maça özel bağlantılar ile yalnızca kanal adına dayanan tahminler ayrıldı. Teyitsiz kanallar ayrı menüden elle açılabilir, otomatik geçişte kullanılmaz. Görüntüde iki takımın da tanındığı kaynaklar önce gösterilir. Eşleşme her zaman garanti edilemez.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50828009463) mevcut uygulama anahtarıyla yerelde imzalandı.'
