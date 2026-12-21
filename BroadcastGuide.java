@@ -16,6 +16,8 @@ final class BroadcastGuide {
   if(k.equals("republicofireland"))return "ie";
   if(k.equals("southkorea"))return "kr";
   if(k.equals("russia"))return "ru";
+  if(k.equals("bosniaandherzegovina")||k.equals("bosniaherzegovina"))return "ba";
+  if(k.equals("kosovo"))return "xk";
   if(k.equals("international"))return "int";
   if(k.equals("uae"))return "ae";
   if(k.length()==2&&Directory.countries.containsValue(k))return k;
@@ -28,6 +30,8 @@ final class BroadcastGuide {
    String suffix=cleaned.substring(tail+1);
    if(region.equals(iso(suffix))&&(suffix.length()>2||suffix.equalsIgnoreCase(region)))cleaned=cleaned.substring(0,tail);
   }
+  // Move edition qualifiers past the number, never drop a number or tier.
+  cleaned=cleaned.replaceAll("(?i)\\b(Premium|Extra|Max) +([0-9]{1,2})$","$2 $1");
   StationId id=StationId.parse(cleaned);
   if(id!=null&&!id.region.isEmpty()&&!id.region.equals(region))return "";
   String title=Directory.key(cleaned);
@@ -134,12 +138,25 @@ final class BroadcastGuide {
   Scout.guide(copies,spec,html);
   for(int i=0;i<games.size();i++)for(String s:copies.get(i).stations.keySet())games.get(i).station(s,spec[3]);
  }
+ final Map<String,Channel> liveStations=new LinkedHashMap<>();
+ List<Channel> liveChannels(){
+  List<Channel> active=new ArrayList<>(liveStations.values());
+  for(Game g:games)if(!g.match.scheduled&&!g.backup.urls.isEmpty())active.add(g.backup);
+  return active;
+ }
  void connect(Map<String,Channel> pool){
+  liveStations.clear();
   Map<String,Game> owner=new HashMap<>();
   Set<String> ambiguous=new HashSet<>();
   for(Game g:games){
    g.attach(pool);
-   if(g.match.scheduled)continue;
+   if(g.match.scheduled||!g.match.live(System.currentTimeMillis()))continue;
+   // A simulcast conflict prevents assigning the event. Keep the channel
+   // itself accessible without making a claim about the current match.
+   for(Channel c:g.channels.values())if(c!=g.backup&&!c.urls.isEmpty()){
+    Channel station=channel(liveStations,c.name,c.region);
+    station.guides.addAll(c.guides);station.urls.putAll(c.urls);
+   }
    for(Channel c:g.channels.values())for(String url:c.urls.keySet()){
     Game first=owner.putIfAbsent(url,g);
     if(first!=null&&first!=g)ambiguous.add(url);
@@ -179,6 +196,46 @@ final class BroadcastGuide {
     if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region)))
      channel(pool,label,region).offer(line,Scout.hint(label));
     label="";
+   }
+  }
+ }
+ // Resolve a stable TVG identifier as well as the display title. Only unique
+ // aliases from the corresponding country may contribute an address.
+ void editions(Map<String,Channel> pool,String m3u,String raw)throws Exception{
+  Set<String> wanted=new HashSet<>();
+  for(Game g:games)for(Channel c:g.channels.values())if(!c.region.isEmpty())wanted.add(c.id);
+  Map<String,String> ids=new HashMap<>();
+  Set<String> collisions=new HashSet<>();
+  JSONArray records=new JSONArray(raw);
+  for(int i=0;i<records.length();i++){
+   JSONArray row=records.getJSONArray(i);
+   String tvg=row.getString(0).toLowerCase(Locale.ROOT);
+   int pos=tvg.lastIndexOf('.');
+   if(pos<1)continue;
+   String territory=tvg.substring(pos+1);
+   for(int j=1;j<row.length();j++){
+    String name=key(row.getString(j),territory);
+    if(!wanted.contains(name))continue;
+    String existing=ids.putIfAbsent(name,tvg);
+    if(existing!=null&&!existing.equals(tvg))collisions.add(name);
+   }
+  }
+  Map<String,Set<String>> keys=new HashMap<>();
+  ids.forEach((name,tvg)->{if(!collisions.contains(name))keys.computeIfAbsent(tvg,x->new HashSet<>()).add(name);});
+  Map<String,Channel> hits=new HashMap<>();
+  for(Game g:games)for(Channel c:g.channels.values())if(ids.containsKey(c.id)&&!collisions.contains(c.id))
+   hits.put(c.id,channel(pool,c.name,c.region));
+  Set<String> selected=Collections.emptySet();int hint=0;
+  for(String line:m3u.split("\n")){
+   line=line.trim();
+   if(line.startsWith("#EXTINF:")){
+    String[] parts=Directory.channelId(line).split("@",2);
+    selected=parts.length>1&&!parts[1].matches("sd|hd|fhd|uhd|4k")?Collections.emptySet():keys.getOrDefault(parts[0],Collections.emptySet());
+    if(!selected.isEmpty())hint=Scout.hint(line.substring(line.lastIndexOf(',')+1));
+   }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))selected=Collections.emptySet();
+   else if(!line.isEmpty()&&!line.startsWith("#")){
+    for(String id:selected)hits.get(id).offer(line,hint);
+    selected=Collections.emptySet();
    }
   }
  }

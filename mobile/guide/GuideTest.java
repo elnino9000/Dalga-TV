@@ -40,6 +40,25 @@ public class GuideTest {
   guide.connect(pool);
   for(Game g:guide.games)assertTrue(g.channels.get("tr/sport1").urls.isEmpty());
   assertEquals(1,pool.get("tr/sport1").urls.size());
+  assertEquals(1,guide.liveStations.size());
+  assertEquals(1,guide.liveChannels().size());
+ }
+ @Test public void networkBoundary()throws Exception{
+  java.net.URL url=new java.net.URL("https://trt.daioncdn.net/a.m3u8");
+  assertTrue(Feeds.delivery(url,new java.net.URL("https://tv.medya.trt.com.tr/a.ts")));
+  assertFalse(Feeds.delivery(url,new java.net.URL("https://tv.medya.trt.com.tr.other.org/a.ts")));
+  assertFalse(Feeds.delivery(url,new java.net.URL("http://tv.medya.trt.com.tr/a.ts")));
+  assertFalse(Feeds.delivery(url,new java.net.URL("https://127.0.0.1/a.ts")));
+ }
+ @Test public void countryScopedAlias()throws Exception{
+  BroadcastGuide g=new BroadcastGuide();g.odd(sample,0);
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  String body="#EXTINF:-1 tvg-id=\"Alpha.tr@HD\",Other Title\nhttps://media.example/a.m3u8";
+  g.editions(pool,body,"[[\"Alpha.tr\",\"Sport 1\"]]");
+  assertEquals(1,pool.get("tr/sport1").urls.size());assertNull(pool.get("es/sport1"));
+  pool.clear();
+  g.editions(pool,body,"[[\"Alpha.tr\",\"Sport 1\"],[\"Beta.tr\",\"Sport 1\"]]");
+  assertTrue(pool.isEmpty());
  }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
@@ -55,7 +74,14 @@ public class GuideTest {
    assertEquals(3,a.check.ready(c).size());assertEquals(2160,a.check.best(c));
    a.render(false);assertEquals("▶ 2160p",a.items.get(0).tag);
    a.stopVideo();a.onBackPressed();assertNull(a.selected);
-   a.nav.getChildAt(2).performClick();assertEquals(2,a.tab);
+   a.data.guide.liveStations.put(c.id,c);
+   Channel low=new Channel("Low","de");String l="https://media.example/sl.m3u8";
+   low.offer(l,2160);a.data.guide.liveStations.put(low.id,low);a.check.record(l,720,0);
+   a.render(true);
+   assertEquals(1,a.quick.getChildCount());assertEquals(0,a.rail.getVisibility());
+   assertTrue(a.items.get(0).tag.contains("2160p"));
+   assertTrue(((android.widget.TextView)a.quick.getChildAt(0)).getText().toString().contains("2160p"));
+   a.nav.getChildAt(2).performClick();assertEquals(2,a.tab);assertEquals(8,a.rail.getVisibility());
   }
  }
 }

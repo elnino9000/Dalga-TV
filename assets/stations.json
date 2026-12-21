@@ -1,0 +1,10246 @@
+[
+ [
+  "1BaseballNetwork.ve",
+  "1 Baseball Network"
+ ],
+ [
+  "30AGolfKingdom.us",
+  "30A Golf Kingdom"
+ ],
+ [
+  "360Bundesliga.vn",
+  "360 Bundesliga"
+ ],
+ [
+  "360Golf.vn",
+  "360 Golf"
+ ],
+ [
+  "360Tennis.vn",
+  "360 Tennis"
+ ],
+ [
+  "4Sports.fr",
+  "4 Sports"
+ ],
+ [
+  "5Gold.il",
+  "5Gold",
+  "Sports5"
+ ],
+ [
+  "5Live.il",
+  "5Live"
+ ],
+ [
+  "5Max.il",
+  "5Max"
+ ],
+ [
+  "5Plus.il",
+  "5Plus"
+ ],
+ [
+  "5Sport.il",
+  "5Sport",
+  "ספורט 5"
+ ],
+ [
+  "5Sport4K.il",
+  "5Sport 4K"
+ ],
+ [
+  "5Stars.il",
+  "5Stars"
+ ],
+ [
+  "ABEMAFighting.jp",
+  "ABEMA Fighting",
+  "ABEMA格闘"
+ ],
+ [
+  "ABEMAFishing.jp",
+  "ABEMA Fishing"
+ ],
+ [
+  "ABEMAKeirinAutoRacing.jp",
+  "ABEMA Keirin & Auto Racing",
+  "ABEMA競輪・オートレース"
+ ],
+ [
+  "ABEMAMahjong.jp",
+  "ABEMA Mahjong",
+  "ABEMA麻雀"
+ ],
+ [
+  "ABEMAShogi.jp",
+  "ABEMA Shogi",
+  "ABEMA将棋"
+ ],
+ [
+  "ABEMASports.jp",
+  "ABEMA Sports"
+ ],
+ [
+  "ABSCBNSportsPlusActionGlobal.ph",
+  "ABS-CBN Sports+Action Global"
+ ],
+ [
+  "ABolaTV.pt",
+  "A Bola TV"
+ ],
+ [
+  "ACCDigitalNetwork.us",
+  "ACC Digital Network",
+  "ACCDN"
+ ],
+ [
+  "ACCNetwork.us",
+  "ACC Network",
+  "ACCN"
+ ],
+ [
+  "ACISportTV.it",
+  "ACI Sport TV"
+ ],
+ [
+  "ACLCornholeTV.us",
+  "ACL Cornhole TV"
+ ],
+ [
+  "AEKSuperLeaguePass.gr",
+  "AEK Super League Pass"
+ ],
+ [
+  "AFNSports.us",
+  "AFN Sports"
+ ],
+ [
+  "AFNSports2.us",
+  "AFN Sports 2"
+ ],
+ [
+  "AHSAATVNetwork.us",
+  "AHSAA TV Network"
+ ],
+ [
+  "AS3SportTV.ve",
+  "AS3 Sport TV"
+ ],
+ [
+  "ASpor.tr",
+  "A Spor"
+ ],
+ [
+  "ASports.pk",
+  "A Sports"
+ ],
+ [
+  "ATG.se",
+  "ATG"
+ ],
+ [
+  "ATGLive.se",
+  "ATG Live"
+ ],
+ [
+  "ATNCricketPlus.ca",
+  "ATN Cricket Plus"
+ ],
+ [
+  "ATNDDSports.ca",
+  "ATN DD Sports",
+  "ATN Sports"
+ ],
+ [
+  "AWSN.us",
+  "AWSN",
+  "All Women's Sports Network"
+ ],
+ [
+  "AbuDhabiSports1.ae",
+  "Abu Dhabi Sports 1",
+  "AD Sports 1",
+  "أبو ظبي الرياضية 1"
+ ],
+ [
+  "AbuDhabiSports2.ae",
+  "Abu Dhabi Sports 2",
+  "AD Sports 2",
+  "أبو ظبي الرياضية 2"
+ ],
+ [
+  "AbuDhabiSports3.ae",
+  "Abu Dhabi Sports 3",
+  "أبوظبي الرياضيّة"
+ ],
+ [
+  "AbuDhabiSports4.ae",
+  "Abu Dhabi Sports 4",
+  "أبوظبي الرياضيّة"
+ ],
+ [
+  "AccessBet.ng",
+  "AccessBet"
+ ],
+ [
+  "AccessBetLeague.ng",
+  "AccessBet League"
+ ],
+ [
+  "ActionSports.us",
+  "Action Sports"
+ ],
+ [
+  "Adjarasport1.ge",
+  "Adjarasport 1"
+ ],
+ [
+  "Adjarasport2.ge",
+  "Adjarasport 2"
+ ],
+ [
+  "AdrenalinaSportsNetwork.us",
+  "Adrenalina Sports Network"
+ ],
+ [
+  "AdriaticSport1.ba",
+  "Adriatic Sport 1"
+ ],
+ [
+  "AdriaticSport2.ba",
+  "Adriatic Sport 2"
+ ],
+ [
+  "AdriaticSport3.ba",
+  "Adriatic Sport 3"
+ ],
+ [
+  "AdventureSportsNetwork.us",
+  "Adventure Sports Network"
+ ],
+ [
+  "AdventureSportsTV.us",
+  "Adventure Sports TV"
+ ],
+ [
+  "Africa24Sport.fr",
+  "Africa 24 Sport"
+ ],
+ [
+  "AfricaSportsTV.fr",
+  "Africa Sports TV"
+ ],
+ [
+  "AfricasportTV.gn",
+  "Africasport TV"
+ ],
+ [
+  "AfroSportNigeria.ng",
+  "AfroSport Nigeria"
+ ],
+ [
+  "AioSport1.ir",
+  "Aio Sport 1",
+  "آیواسپرت"
+ ],
+ [
+  "AioSport2.ir",
+  "Aio Sport 2",
+  "آیواسپرت"
+ ],
+ [
+  "AlAhlyTV.eg",
+  "Al Ahly TV"
+ ],
+ [
+  "AlIraqiaSport.iq",
+  "Al Iraqia Sport"
+ ],
+ [
+  "AlMerrikhTV.sd",
+  "Al-Merrikh TV"
+ ],
+ [
+  "AlfaSport.cy",
+  "Alfa Sport"
+ ],
+ [
+  "AlkassEight.qa",
+  "Alkass Eight",
+  "الكأس 8"
+ ],
+ [
+  "AlkassEleven.qa",
+  "Alkass Eleven",
+  "الكأس 11"
+ ],
+ [
+  "AlkassFive.qa",
+  "Alkass Five",
+  "الكأس 5"
+ ],
+ [
+  "AlkassFour.qa",
+  "Alkass Four",
+  "الكأس 4"
+ ],
+ [
+  "AlkassNine.qa",
+  "Alkass Nine",
+  "الكأس 9"
+ ],
+ [
+  "AlkassOne.qa",
+  "Alkass One",
+  "الكأس 1"
+ ],
+ [
+  "AlkassSHOOF.qa",
+  "Alkass SHOOF"
+ ],
+ [
+  "AlkassSHOOF2.qa",
+  "Alkass SHOOF 2"
+ ],
+ [
+  "AlkassSHOOF3.qa",
+  "Alkass SHOOF 3"
+ ],
+ [
+  "AlkassSeven.qa",
+  "Alkass Seven",
+  "الكأس 7"
+ ],
+ [
+  "AlkassSix.qa",
+  "Alkass Six",
+  "الكأس 6"
+ ],
+ [
+  "AlkassTen.qa",
+  "Alkass Ten",
+  "الكأس 10"
+ ],
+ [
+  "AlkassThree.qa",
+  "Alkass Three",
+  "الكأس 3"
+ ],
+ [
+  "AlkassTwo.qa",
+  "Alkass Two",
+  "الكأس 2"
+ ],
+ [
+  "AllEliteWrestling.us",
+  "All Elite Wrestling"
+ ],
+ [
+  "AllSports.br",
+  "All Sports"
+ ],
+ [
+  "AllSportsTVNetwork.us",
+  "All Sports TV Network"
+ ],
+ [
+  "Altitude2.us",
+  "Altitude 2"
+ ],
+ [
+  "AltitudeSports.us",
+  "Altitude Sports"
+ ],
+ [
+  "AmericaSports.ar",
+  "America Sports"
+ ],
+ [
+  "AmericanNinjaWarrior.us",
+  "American Ninja Warrior"
+ ],
+ [
+  "AngelsBroadcastTelevision.us",
+  "Angels Broadcast Television",
+  "ABTV",
+  "Angels TV"
+ ],
+ [
+  "AnhuiVarietyChannel.cn",
+  "Anhui Variety Channel",
+  "安徽综艺"
+ ],
+ [
+  "AntelTVInternacional.uy",
+  "Antel TV Internacional"
+ ],
+ [
+  "AntelTVInternacional2.uy",
+  "Antel TV Internacional 2"
+ ],
+ [
+  "AntenaPlayEvents.ro",
+  "AntenaPlay Events"
+ ],
+ [
+  "AntenaSport.ro",
+  "AntenaSport"
+ ],
+ [
+  "Arena.id",
+  "Arena"
+ ],
+ [
+  "Arena4.hu",
+  "Arena4"
+ ],
+ [
+  "ArenaEsport.rs",
+  "Arena Esport",
+  "Arena Esport Srbija"
+ ],
+ [
+  "ArenaEsport.si",
+  "Arena Esport"
+ ],
+ [
+  "ArenaFight.rs",
+  "Arena Fight",
+  "Arena Fight Srbija"
+ ],
+ [
+  "ArenaFight.si",
+  "Arena Fight"
+ ],
+ [
+  "ArenaHDBaltic.lt",
+  "Arena HD Baltic"
+ ],
+ [
+  "ArenaSport1.ba",
+  "Arena Sport 1",
+  "Arena Sport 1 Bosna i Hercegovina"
+ ],
+ [
+  "ArenaSport1.hr",
+  "Arena Sport 1",
+  "Arena Sport 1 Hrvatska"
+ ],
+ [
+  "ArenaSport1.me",
+  "Arena Sport 1",
+  "Arena Sport 1 Crna Gora"
+ ],
+ [
+  "ArenaSport1.rs",
+  "Arena Sport 1",
+  "Arena Sport 1 Srbija"
+ ],
+ [
+  "ArenaSport1.si",
+  "Arena Sport 1",
+  "Arena Sport 1 Slovenija"
+ ],
+ [
+  "ArenaSport1.sk",
+  "Arena Sport 1"
+ ],
+ [
+  "ArenaSport10.hr",
+  "Arena Sport 10",
+  "Arena Sport 10 Hrvatska"
+ ],
+ [
+  "ArenaSport10.rs",
+  "Arena Sport 10",
+  "Arena Sport 10 Srbija"
+ ],
+ [
+  "ArenaSport1Premium.rs",
+  "Arena Sport 1 Premium",
+  "Arena Sport 1 Premium Srbija"
+ ],
+ [
+  "ArenaSport1Premium.si",
+  "Arena Sport 1 Premium",
+  "Arena Sport 1 Premium Slovenija"
+ ],
+ [
+  "ArenaSport1x2.rs",
+  "Arena Sport 1x2",
+  "Arena Sport 1x2 Srbija"
+ ],
+ [
+  "ArenaSport2.ba",
+  "Arena Sport 2",
+  "Arena Sport 2 Bosna i Hercegovina"
+ ],
+ [
+  "ArenaSport2.hr",
+  "Arena Sport 2",
+  "Arena Sport 2 Hrvatska"
+ ],
+ [
+  "ArenaSport2.me",
+  "Arena Sport 2",
+  "Arena Sport 2 Crna Gora"
+ ],
+ [
+  "ArenaSport2.rs",
+  "Arena Sport 2",
+  "Arena Sport 2 Srbija"
+ ],
+ [
+  "ArenaSport2.si",
+  "Arena Sport 2",
+  "Arena Sport 2 Slovenija"
+ ],
+ [
+  "ArenaSport2.sk",
+  "Arena Sport 2"
+ ],
+ [
+  "ArenaSport2Premium.rs",
+  "Arena Sport 2 Premium",
+  "Arena Sport 2 Premium Srbija"
+ ],
+ [
+  "ArenaSport3.ba",
+  "Arena Sport 3",
+  "Arena Sport 3 Bosna i Hercegovina"
+ ],
+ [
+  "ArenaSport3.hr",
+  "Arena Sport 3",
+  "Arena Sport 3 Hrvatska"
+ ],
+ [
+  "ArenaSport3.me",
+  "Arena Sport 3",
+  "Arena Sport 3 Crna Gora"
+ ],
+ [
+  "ArenaSport3.rs",
+  "Arena Sport 3",
+  "Arena Sport 3 Srbija"
+ ],
+ [
+  "ArenaSport3.si",
+  "Arena Sport 3",
+  "Arena Sport 3 Slovenija"
+ ],
+ [
+  "ArenaSport3Premium.rs",
+  "Arena Sport 3 Premium",
+  "Arena Sport 3 Premium Srbija"
+ ],
+ [
+  "ArenaSport4.ba",
+  "Arena Sport 4",
+  "Arena Sport 4 Bosna i Hercegovina"
+ ],
+ [
+  "ArenaSport4.hr",
+  "Arena Sport 4",
+  "Arena Sport 4 Hrvatska"
+ ],
+ [
+  "ArenaSport4.me",
+  "Arena Sport 4",
+  "Arena Sport 4 Crna Gora"
+ ],
+ [
+  "ArenaSport4.rs",
+  "Arena Sport 4",
+  "Arena Sport 4 Srbija"
+ ],
+ [
+  "ArenaSport4.si",
+  "Arena Sport 4",
+  "Arena Sport 4 Slovenija"
+ ],
+ [
+  "ArenaSport4Premium.rs",
+  "Arena Sport 4 Premium",
+  "Arena Sport 4 Premium Srbija"
+ ],
+ [
+  "ArenaSport5.hr",
+  "Arena Sport 5",
+  "Arena Sport 5 Hrvatska"
+ ],
+ [
+  "ArenaSport5.me",
+  "Arena Sport 5",
+  "Arena Sport 5 Crna Gora"
+ ],
+ [
+  "ArenaSport5.rs",
+  "Arena Sport 5",
+  "Arena Sport 5 Srbija"
+ ],
+ [
+  "ArenaSport5BH.ba",
+  "Arena Sport 5 BH"
+ ],
+ [
+  "ArenaSport5Premium.rs",
+  "Arena Sport 5 Premium",
+  "Arena Sport 5 Premium Srbija"
+ ],
+ [
+  "ArenaSport6.hr",
+  "Arena Sport 6",
+  "Arena Sport 6 Hrvatska"
+ ],
+ [
+  "ArenaSport6.rs",
+  "Arena Sport 6",
+  "Arena Sport 6 Srbija"
+ ],
+ [
+  "ArenaSport6BH.ba",
+  "Arena Sport 6 BH"
+ ],
+ [
+  "ArenaSport7.hr",
+  "Arena Sport 7",
+  "Arena Sport 7 Hrvatska"
+ ],
+ [
+  "ArenaSport7.rs",
+  "Arena Sport 7",
+  "Arena Sport 7 Srbija"
+ ],
+ [
+  "ArenaSport7BH.ba",
+  "Arena Sport 7 BH"
+ ],
+ [
+  "ArenaSport8.hr",
+  "Arena Sport 8",
+  "Arena Sport 8 Hrvatska"
+ ],
+ [
+  "ArenaSport8.rs",
+  "Arena Sport 8",
+  "Arena Sport 8 Srbija"
+ ],
+ [
+  "ArenaSport9.hr",
+  "Arena Sport 9",
+  "Arena Sport 9 Hrvatska"
+ ],
+ [
+  "ArenaSport9.rs",
+  "Arena Sport 9",
+  "Arena Sport 9 Srbija"
+ ],
+ [
+  "ArenaSportAdrenalin.rs",
+  "Arena Sport Adrenalin",
+  "Arena Sport Adrenalin Srbija"
+ ],
+ [
+  "ArenaSportPremium1BH.ba",
+  "Arena Sport Premium 1 BH"
+ ],
+ [
+  "ArenaSportPremium2BH.ba",
+  "Arena Sport Premium 2 BH"
+ ],
+ [
+  "ArenaSportPremium3BH.ba",
+  "Arena Sport Premium 3 BH"
+ ],
+ [
+  "ArenaSportPremium4BH.ba",
+  "Arena Sport Premium 4 BH"
+ ],
+ [
+  "ArenaSportPremium5BH.ba",
+  "Arena Sport Premium 5 BH"
+ ],
+ [
+  "ArenaSportPremiumM1.mk",
+  "Arena Sport Premium M1"
+ ],
+ [
+  "ArenaSportPremiumM2.mk",
+  "Arena Sport Premium M2"
+ ],
+ [
+  "ArenaSportPremiumM3.mk",
+  "Arena Sport Premium M3"
+ ],
+ [
+  "ArenaSportTenis.rs",
+  "Arena Sport Tenis",
+  "Arena Sport Tenis Srbija"
+ ],
+ [
+  "ArenaX.ao",
+  "Arena X"
+ ],
+ [
+  "ArizonasFamilySports.us",
+  "Arizona's Family Sports",
+  "AZFS"
+ ],
+ [
+  "Arriadia.mr",
+  "Arriadia",
+  "الرياضية"
+ ],
+ [
+  "Arryadia.ma",
+  "Arryadia",
+  "قناة الرياضية"
+ ],
+ [
+  "ArryadiaHD1.ma",
+  "Arryadia HD1",
+  "Arryadia Olympics HD"
+ ],
+ [
+  "ArryadiaHD2.ma",
+  "Arryadia HD2"
+ ],
+ [
+  "ArryadiaHD3.ma",
+  "Arryadia HD3"
+ ],
+ [
+  "AstrahanRuSport.ru",
+  "Astrahan.Ru Sport",
+  "Астрахань спорт"
+ ],
+ [
+  "AstroArena.my",
+  "Astro Arena"
+ ],
+ [
+  "AstroArena2.my",
+  "Astro Arena 2"
+ ],
+ [
+  "AstroCricket.my",
+  "Astro Cricket"
+ ],
+ [
+  "AstroFootball.my",
+  "Astro Football"
+ ],
+ [
+  "AstroPremierLeague.my",
+  "Astro Premier League"
+ ],
+ [
+  "AstroPremierLeague2.my",
+  "Astro Premier League 2"
+ ],
+ [
+  "AstroPremierLeague3.my",
+  "Astro Premier League 3"
+ ],
+ [
+  "AustraliaChannelSport.au",
+  "Australia Channel Sport",
+  "Fox Sports News"
+ ],
+ [
+  "AwapaSportsTV.sv",
+  "Awapa Sports TV"
+ ],
+ [
+  "AyMSports.mx",
+  "AyM Sports"
+ ],
+ [
+  "AzamSports1.tz",
+  "Azam Sports 1"
+ ],
+ [
+  "AzamSports2.tz",
+  "Azam Sports 2"
+ ],
+ [
+  "AzamSports3.tz",
+  "Azam Sports 3"
+ ],
+ [
+  "AzamSports4.tz",
+  "Azam Sports 4"
+ ],
+ [
+  "AztecaDeportesNetwork.mx",
+  "Azteca Deportes Network"
+ ],
+ [
+  "B1BSport.bg",
+  "B1B Sport",
+  "Б1Б Спорт"
+ ],
+ [
+  "BEKSports.us",
+  "BEK Sports"
+ ],
+ [
+  "BEKSportsPlus.us",
+  "BEK Sports Plus"
+ ],
+ [
+  "BFBSSport.uk",
+  "BFBS Sport"
+ ],
+ [
+  "BRAVETV.in",
+  "BRAVE TV"
+ ],
+ [
+  "BRTVWinterOlympicsDocumentaryChannel.cn",
+  "BRTV Winter Olympics Documentary Channel",
+  "BRTV 冬奥纪实"
+ ],
+ [
+  "BTSportMosaic.uk",
+  "BT Sport Mosaic"
+ ],
+ [
+  "BTSportMosaic2.uk",
+  "BT Sport Mosaic 2"
+ ],
+ [
+  "BadukTV.kr",
+  "Baduk TV",
+  "바둑TV"
+ ],
+ [
+  "BahrainSports1.bh",
+  "Bahrain Sports 1"
+ ],
+ [
+  "BahrainSports2.bh",
+  "Bahrain Sports 2"
+ ],
+ [
+  "BaliUnitedTV.id",
+  "Bali United TV"
+ ],
+ [
+  "BallTV.kr",
+  "BallTV"
+ ],
+ [
+  "BandSports.br",
+  "Band Sports"
+ ],
+ [
+  "BeeTVSport.kz",
+  "BeeTV Sport"
+ ],
+ [
+  "Belarus5.by",
+  "Belarus-5",
+  "Беларусь 5"
+ ],
+ [
+  "BellatorMMA.us",
+  "Bellator MMA"
+ ],
+ [
+  "Best4SportTV.lv",
+  "Best4Sport.TV"
+ ],
+ [
+  "BestCableSportsPeru.pe",
+  "Best Cable Sports Peru",
+  "Best Cable Sports Perú"
+ ],
+ [
+  "Bet9JADogRacing.ng",
+  "Bet 9JA Dog Racing"
+ ],
+ [
+  "Bet9JAFootball.ng",
+  "Bet 9JA Football"
+ ],
+ [
+  "Bet9JALeague2.ng",
+  "Bet 9JA League 2"
+ ],
+ [
+  "BetbigaLaLiga.ng",
+  "Betbiga LaLiga"
+ ],
+ [
+  "Betbigamosaic.ng",
+  "Betbiga mosaic"
+ ],
+ [
+  "BetisTV.es",
+  "Betis TV"
+ ],
+ [
+  "BicolorPlus.pe",
+  "Bicolor+"
+ ],
+ [
+  "BicolorPlusPremium.pe",
+  "Bicolor+ Premium"
+ ],
+ [
+  "BicolorPlusPremium2.pe",
+  "Bicolor+ Premium 2"
+ ],
+ [
+  "BicolorPlusPremium3.pe",
+  "Bicolor+ Premium 3"
+ ],
+ [
+  "BigTenNetwork.us",
+  "Big Ten Network",
+  "BTN"
+ ],
+ [
+  "BigTenNetworkAlternate.us",
+  "Big Ten Network Alternate"
+ ],
+ [
+  "BigiBetLaLiga.ng",
+  "BigiBet LaLiga"
+ ],
+ [
+  "BilliardTV.us",
+  "Billiard TV"
+ ],
+ [
+  "BilliardsTV.kr",
+  "Billiards TV",
+  "빌리어즈TV"
+ ],
+ [
+  "BlastSports.ph",
+  "Blast Sports"
+ ],
+ [
+  "BlueSport1.ch",
+  "Blue Sport 1"
+ ],
+ [
+  "BlueSport2.ch",
+  "Blue Sport 2"
+ ],
+ [
+  "BoksTV.ru",
+  "Boks TV",
+  "Бокс ТВ"
+ ],
+ [
+  "BoxingSpotlight.us",
+  "Boxing Spotlight"
+ ],
+ [
+  "BravesVision.us",
+  "BravesVision",
+  "Braves Vision"
+ ],
+ [
+  "BrondbyTV.se",
+  "Brondby TV",
+  "Brøndby TV"
+ ],
+ [
+  "ByMSport.ve",
+  "ByM Sport"
+ ],
+ [
+  "CAFTV.eg",
+  "CAF TV"
+ ],
+ [
+  "CBCSport.az",
+  "CBC Sport"
+ ],
+ [
+  "CBN.ca",
+  "CBN"
+ ],
+ [
+  "CBSSportsGolazoNetwork.us",
+  "CBS Sports Golazo Network"
+ ],
+ [
+  "CBSSportsHQ.us",
+  "CBS Sports HQ"
+ ],
+ [
+  "CBSSportsNetworkCanada.ca",
+  "CBS Sports Network Canada"
+ ],
+ [
+  "CBSSportsNetworkUSA.us",
+  "CBS Sports Network USA",
+  "CBS Sports Network",
+  "CBSSN"
+ ],
+ [
+  "CCLTV.cd",
+  "CCL TV",
+  "Chaîne Congolaise de Loterie"
+ ],
+ [
+  "CCTV16.cn",
+  "CCTV-16",
+  "CCTV-16 奥林匹克"
+ ],
+ [
+  "CCTV5.cn",
+  "CCTV-5",
+  "CCTV-5 体育"
+ ],
+ [
+  "CCTV5Plus.cn",
+  "CCTV-5+",
+  "CCTV-5+ 体育赛事"
+ ],
+ [
+  "CCTVBilliards.cn",
+  "CCTV-Billiards",
+  "CCTV-央视台球"
+ ],
+ [
+  "CCTVGolfTennis.cn",
+  "CCTV-Golf & Tennis",
+  "CCTV-高尔夫·网球"
+ ],
+ [
+  "CCTVStormFootball.cn",
+  "CCTV-Storm Football",
+  "CCTV-风云足球"
+ ],
+ [
+  "CDFBasico.cl",
+  "CDF Basico",
+  "CDF Básico"
+ ],
+ [
+  "CDNDeportes.do",
+  "CDN Deportes"
+ ],
+ [
+  "CDO.cl",
+  "CDO",
+  "Canal del Deporte Olímpico"
+ ],
+ [
+  "CDOBasico.cl",
+  "CDO Basico",
+  "CDO Básico"
+ ],
+ [
+  "CDOPremium.cl",
+  "CDO Premium"
+ ],
+ [
+  "CDR.cl",
+  "CDR"
+ ],
+ [
+  "CISTV.gn",
+  "CIS TV"
+ ],
+ [
+  "CNSTV.jm",
+  "CNS TV",
+  "Cable News & Sports"
+ ],
+ [
+  "CRTV.cl",
+  "CRTV"
+ ],
+ [
+  "CRTVSportsandEntertainment.cm",
+  "CRTV Sports and Entertainment"
+ ],
+ [
+  "CTSport.cz",
+  "CT Sport",
+  "ČT Sport"
+ ],
+ [
+  "CableOndaSports.pa",
+  "Cable Onda Sports",
+  "COS Panamá"
+ ],
+ [
+  "CablenetSports1.cy",
+  "Cablenet Sports 1"
+ ],
+ [
+  "CablenetSports2.cy",
+  "Cablenet Sports 2"
+ ],
+ [
+  "CablenetSports3.cy",
+  "Cablenet Sports 3"
+ ],
+ [
+  "CafeFutbol.pl",
+  "Cafe Futbol"
+ ],
+ [
+  "CamareroTelevision.pr",
+  "Camarero Television"
+ ],
+ [
+  "CampeonesTV.ni",
+  "Campeones TV"
+ ],
+ [
+  "CampoPequenoTV.pt",
+  "Campo Pequeno TV"
+ ],
+ [
+  "CampusLore.us",
+  "CampusLore"
+ ],
+ [
+  "CampusLoreSports.us",
+  "CampusLore Sports"
+ ],
+ [
+  "Canal11.pt",
+  "Canal 11"
+ ],
+ [
+  "CanalAtlasFight.ma",
+  "Canal Atlas Fight"
+ ],
+ [
+  "CanalMercureTV.cd",
+  "Canal Mercure TV"
+ ],
+ [
+  "CanalOlimpico.cr",
+  "Canal Olimpico",
+  "Canal Olímpico"
+ ],
+ [
+  "CanalPlusFoot.fr",
+  "Canal+ Foot"
+ ],
+ [
+  "CanalPlusFormula1.fr",
+  "Canal+ Formula 1"
+ ],
+ [
+  "CanalPlusGolf.at",
+  "Canal+ Golf"
+ ],
+ [
+  "CanalPlusLive1.fr",
+  "Canal+ Live 1"
+ ],
+ [
+  "CanalPlusLive10.fr",
+  "Canal+ Live 10"
+ ],
+ [
+  "CanalPlusLive11.fr",
+  "Canal+ Live 11"
+ ],
+ [
+  "CanalPlusLive12.fr",
+  "Canal+ Live 12"
+ ],
+ [
+  "CanalPlusLive13.fr",
+  "Canal+ Live 13"
+ ],
+ [
+  "CanalPlusLive14.fr",
+  "Canal+ Live 14"
+ ],
+ [
+  "CanalPlusLive15.fr",
+  "Canal+ Live 15"
+ ],
+ [
+  "CanalPlusLive16.fr",
+  "Canal+ Live 16"
+ ],
+ [
+  "CanalPlusLive17.fr",
+  "Canal+ Live 17"
+ ],
+ [
+  "CanalPlusLive18.fr",
+  "Canal+ Live 18"
+ ],
+ [
+  "CanalPlusLive19.fr",
+  "Canal+ Live 19"
+ ],
+ [
+  "CanalPlusLive2.fr",
+  "Canal+ Live 2"
+ ],
+ [
+  "CanalPlusLive3.fr",
+  "Canal+ Live 3"
+ ],
+ [
+  "CanalPlusLive4.fr",
+  "Canal+ Live 4"
+ ],
+ [
+  "CanalPlusLive5.fr",
+  "Canal+ Live 5"
+ ],
+ [
+  "CanalPlusLive6.fr",
+  "Canal+ Live 6"
+ ],
+ [
+  "CanalPlusLive7.fr",
+  "Canal+ Live 7"
+ ],
+ [
+  "CanalPlusLive8.fr",
+  "Canal+ Live 8"
+ ],
+ [
+  "CanalPlusLive9.fr",
+  "Canal+ Live 9"
+ ],
+ [
+  "CanalPlusSport.fr",
+  "Canal+ Sport"
+ ],
+ [
+  "CanalPlusSport.pl",
+  "Canal+ Sport"
+ ],
+ [
+  "CanalPlusSport1.cz",
+  "Canal+ Sport 1"
+ ],
+ [
+  "CanalPlusSport1.fr",
+  "Canal+ Sport 1"
+ ],
+ [
+  "CanalPlusSport2.cz",
+  "Canal+ Sport 2"
+ ],
+ [
+  "CanalPlusSport2.fr",
+  "Canal+ Sport 2"
+ ],
+ [
+  "CanalPlusSport2.pl",
+  "Canal+ Sport 2"
+ ],
+ [
+  "CanalPlusSport2SK.sk",
+  "Canal+ Sport 2 SK"
+ ],
+ [
+  "CanalPlusSport3.fr",
+  "Canal+ Sport 3"
+ ],
+ [
+  "CanalPlusSport3.pl",
+  "Canal+ Sport 3"
+ ],
+ [
+  "CanalPlusSport360.fr",
+  "Canal+ Sport 360",
+  "Canal+ 360"
+ ],
+ [
+  "CanalPlusSport3SK.sk",
+  "Canal+ Sport 3 SK"
+ ],
+ [
+  "CanalPlusSport4.fr",
+  "Canal+ Sport 4"
+ ],
+ [
+  "CanalPlusSport4.pl",
+  "Canal+ Sport 4"
+ ],
+ [
+  "CanalPlusSport4SK.sk",
+  "Canal+ Sport 4 SK"
+ ],
+ [
+  "CanalPlusSport5.fr",
+  "Canal+ Sport 5"
+ ],
+ [
+  "CanalPlusSport5SK.sk",
+  "Canal+ Sport 5 SK"
+ ],
+ [
+  "CanalPlusSport6.fr",
+  "Canal+ Sport 6"
+ ],
+ [
+  "CanalPlusSport6SK.sk",
+  "Canal+ Sport 6 SK"
+ ],
+ [
+  "CanalPlusSport7SK.sk",
+  "Canal+ Sport 7 SK"
+ ],
+ [
+  "CanalPlusSport8SK.sk",
+  "Canal+ Sport 8 SK"
+ ],
+ [
+  "CanalPlusSportReunion.fr",
+  "Canal+ Sport Reunion",
+  "Canal+ Sport Réunion"
+ ],
+ [
+  "CanalPlusSportSK.sk",
+  "Canal+ Sport SK"
+ ],
+ [
+  "CanalPlusSportsMyanmar.fr",
+  "Canal+ Sports Myanmar"
+ ],
+ [
+  "CanalShowsport.ar",
+  "Canal Showsport"
+ ],
+ [
+  "CanaldoInter.br",
+  "Canal do Inter"
+ ],
+ [
+  "CaptitalOTBBetting.us",
+  "Captital OTB Betting"
+ ],
+ [
+  "CazeTV.br",
+  "CazeTV",
+  "CazéTV"
+ ],
+ [
+  "ChampionTV.co",
+  "Champion TV"
+ ],
+ [
+  "ChampionsFight.id",
+  "Champions Fight"
+ ],
+ [
+  "ChampionsGolf1.id",
+  "Champions Golf 1"
+ ],
+ [
+  "ChampionsGolf2.id",
+  "Champions Golf 2"
+ ],
+ [
+  "ChampionsTV1.id",
+  "Champions TV 1"
+ ],
+ [
+  "ChampionsTV2.id",
+  "Champions TV 2"
+ ],
+ [
+  "ChampionsTV3.id",
+  "Champions TV 3"
+ ],
+ [
+  "ChampionsTV5.id",
+  "Champions TV 5"
+ ],
+ [
+  "ChampionsTV6.id",
+  "Champions TV 6"
+ ],
+ [
+  "ChampionsTVEPL.id",
+  "Champions TV EPL"
+ ],
+ [
+  "ChampionsTVGoal.id",
+  "Champions TV Goal"
+ ],
+ [
+  "ChampionsTVXtraHD.id",
+  "Champions TV Xtra HD"
+ ],
+ [
+  "Channel24Sports.sa",
+  "Channel 24 Sports"
+ ],
+ [
+  "ChessTV.ge",
+  "Chess TV",
+  "ჭადრაკი TV"
+ ],
+ [
+  "ChicagoSportsNetwork.us",
+  "Chicago Sports Network",
+  "CHSN"
+ ],
+ [
+  "ClaroSports.mx",
+  "Claro Sports"
+ ],
+ [
+  "ClaroSports1.co",
+  "Claro Sports 1"
+ ],
+ [
+  "ClaroSports2.co",
+  "Claro Sports 2"
+ ],
+ [
+  "ClaroSportsChile.cl",
+  "Claro Sports Chile"
+ ],
+ [
+  "CnArDeportes.ar",
+  "CnAr Deportes"
+ ],
+ [
+  "ColimdoTV.do",
+  "Colimdo TV"
+ ],
+ [
+  "Combate.br",
+  "Combate"
+ ],
+ [
+  "CombateWorld.us",
+  "Combate World"
+ ],
+ [
+  "CommonwealthBroadcastingNetwork.ca",
+  "Commonwealth Broadcasting Network",
+  "CBN",
+  "CBN Commonwealth Broadcasting Network"
+ ],
+ [
+  "ConchoSportsNetwork.us",
+  "Concho Sports Network"
+ ],
+ [
+  "ConmebolTV1.py",
+  "Conmebol TV 1"
+ ],
+ [
+  "ConmebolTV2.py",
+  "Conmebol TV 2"
+ ],
+ [
+  "ConmebolTV3.py",
+  "Conmebol TV 3"
+ ],
+ [
+  "ConmebolTV4.py",
+  "Conmebol TV 4"
+ ],
+ [
+  "ContactoDeportivo.pe",
+  "Contacto Deportivo"
+ ],
+ [
+  "CopadelRey.kr",
+  "Copa del Rey",
+  "코파 델 레이"
+ ],
+ [
+  "CosmoteSport1.gr",
+  "Cosmote Sport 1"
+ ],
+ [
+  "CosmoteSport2.gr",
+  "Cosmote Sport 2"
+ ],
+ [
+  "CosmoteSport3.gr",
+  "Cosmote Sport 3"
+ ],
+ [
+  "CosmoteSport4.gr",
+  "Cosmote Sport 4"
+ ],
+ [
+  "CosmoteSport5.gr",
+  "Cosmote Sport 5"
+ ],
+ [
+  "CosmoteSport6.gr",
+  "Cosmote Sport 6"
+ ],
+ [
+  "CosmoteSport7.gr",
+  "Cosmote Sport 7"
+ ],
+ [
+  "CosmoteSport8.gr",
+  "Cosmote Sport 8"
+ ],
+ [
+  "CosmoteSport9.gr",
+  "Cosmote Sport 9"
+ ],
+ [
+  "CosmoteSportHighlights.gr",
+  "Cosmote Sport Highlights"
+ ],
+ [
+  "CoteSport1.ma",
+  "Cote & Sport 1"
+ ],
+ [
+  "CoteSport2.ma",
+  "Cote & Sport 2"
+ ],
+ [
+  "CricketGold.au",
+  "Cricket Gold"
+ ],
+ [
+  "CytavisionSports1.cy",
+  "Cytavision Sports 1"
+ ],
+ [
+  "CytavisionSports2.cy",
+  "Cytavision Sports 2"
+ ],
+ [
+  "CytavisionSports3.cy",
+  "Cytavision Sports 3"
+ ],
+ [
+  "CytavisionSports4.cy",
+  "Cytavision Sports 4"
+ ],
+ [
+  "CytavisionSports4K.cy",
+  "Cytavision Sports 4K",
+  "Cytavision Sports UHD"
+ ],
+ [
+  "CytavisionSports5.cy",
+  "Cytavision Sports 5"
+ ],
+ [
+  "CytavisionSports6.cy",
+  "Cytavision Sports 6"
+ ],
+ [
+  "CytavisionSports7.cy",
+  "Cytavision Sports 7"
+ ],
+ [
+  "CytavisionSports8.cy",
+  "Cytavision Sports 8"
+ ],
+ [
+  "CytavisionSportsMV.cy",
+  "Cytavision Sports MV",
+  "Cytavision Sports Multiview"
+ ],
+ [
+  "D13.cl",
+  "D13"
+ ],
+ [
+  "DAZN1.uk",
+  "DAZN 1"
+ ],
+ [
+  "DAZN2.uk",
+  "DAZN 2",
+  "DAZN Eleven 2",
+  "Eleven 3",
+  "Eleven Sports 2",
+  "Eleven Sports"
+ ],
+ [
+  "DAZN3.uk",
+  "DAZN 3",
+  "DAZN Eleven 3",
+  "Eleven 3",
+  "Eleven Sports 3",
+  "Eleven Extra"
+ ],
+ [
+  "DAZN4.uk",
+  "DAZN 4",
+  "DAZN Eleven 4",
+  "Eleven 4",
+  "Eleven Sports 4"
+ ],
+ [
+  "DAZN5.uk",
+  "DAZN 5",
+  "DAZN Eleven 5",
+  "Eleven 5",
+  "Eleven Sports 5"
+ ],
+ [
+  "DAZN6.uk",
+  "DAZN 6",
+  "DAZN Eleven 6",
+  "Eleven 6",
+  "Eleven Sports 6"
+ ],
+ [
+  "DAZNCombat.uk",
+  "DAZN Combat"
+ ],
+ [
+  "DAZNDartsxPlutoTV.de",
+  "DAZN Darts x Pluto TV"
+ ],
+ [
+  "DAZNF1.uk",
+  "DAZN F1"
+ ],
+ [
+  "DAZNFAST.de",
+  "DAZN FAST"
+ ],
+ [
+  "DAZNHandballxPlutoTV.de",
+  "DAZN Handball x Pluto TV"
+ ],
+ [
+  "DAZNHeldinnenxPlutoTV.de",
+  "DAZN Heldinnen x Pluto TV"
+ ],
+ [
+  "DAZNLaLiga.uk",
+  "DAZN LaLiga"
+ ],
+ [
+  "DAZNLaLiga2.uk",
+  "DAZN LaLiga 2"
+ ],
+ [
+  "DAZNLaLiga3.uk",
+  "DAZN LaLiga 3"
+ ],
+ [
+  "DAZNLaLiga4.uk",
+  "DAZN LaLiga 4"
+ ],
+ [
+  "DAZNLaLiga5.uk",
+  "DAZN LaLiga 5"
+ ],
+ [
+  "DAZNProLeague1.uk",
+  "DAZN Pro League 1",
+  "DAZN Eleven Pro League 1",
+  "Eleven Pro League 1",
+  "VOOsport 1",
+  "VOOfoot"
+ ],
+ [
+  "DAZNProLeague2.uk",
+  "DAZN Pro League 2",
+  "DAZN Eleven Pro League 2",
+  "Eleven Pro League 2",
+  "VOOsport 2",
+  "VOOfoot 2"
+ ],
+ [
+  "DAZNProLeague3.uk",
+  "DAZN Pro League 3",
+  "DAZN Eleven Pro League 3",
+  "Eleven Pro League 3",
+  "VOOsport 3",
+  "VOOfoot 3"
+ ],
+ [
+  "DDSports.in",
+  "DD Sports"
+ ],
+ [
+  "DDishSport.mn",
+  "DDish Sport",
+  "DDish Спорт"
+ ],
+ [
+  "DF1.de",
+  "DF1"
+ ],
+ [
+  "DPWorldTour.uk",
+  "DP World Tour",
+  "DP World Tour Channel"
+ ],
+ [
+  "DRCSportsHD.cd",
+  "DRC Sports HD"
+ ],
+ [
+  "DSports.us",
+  "DSports"
+ ],
+ [
+  "DSports2.us",
+  "DSports 2"
+ ],
+ [
+  "DSportsPlus.us",
+  "DSports+"
+ ],
+ [
+  "DSportsUruguay.uy",
+  "DSports Uruguay"
+ ],
+ [
+  "DSportsUruguayPremium.uy",
+  "DSports Uruguay Premium"
+ ],
+ [
+  "DTPlay.bo",
+  "DT Play"
+ ],
+ [
+  "DalianCultureandSportsChannel.cn",
+  "Dalian Culture and Sports Channel",
+  "大连4-文体",
+  "DLTV-4"
+ ],
+ [
+  "DashTVSportsEntertainment.cm",
+  "Dash TV Sports & Entertainment"
+ ],
+ [
+  "DbikeChannel.us",
+  "Dbike Channel"
+ ],
+ [
+  "DeporTV.ar",
+  "DeporTV"
+ ],
+ [
+  "Deportes2porMovistarPlus.es",
+  "Deportes 2 por Movistar+",
+  "Movistar Deportes 2"
+ ],
+ [
+  "Deportes3porMovistarPlus.es",
+  "Deportes 3 por Movistar+",
+  "Movistar Deportes 3"
+ ],
+ [
+  "Deportes4porMovistarPlus.es",
+  "Deportes 4 por Movistar+",
+  "Movistar Deportes 4"
+ ],
+ [
+  "Deportes5porMovistarPlus.es",
+  "Deportes 5 por Movistar+",
+  "Movistar Deportes 5"
+ ],
+ [
+  "Deportes6porMovistarPlus.es",
+  "Deportes 6 por Movistar+",
+  "Movistar Deportes 6"
+ ],
+ [
+  "Deportes7porMovistarPlus.es",
+  "Deportes 7 por Movistar+",
+  "Movistar Deportes 7"
+ ],
+ [
+  "Deportes8porMovistarPlus.es",
+  "Deportes 8 por Movistar+",
+  "Movistar Deportes 8"
+ ],
+ [
+  "DeportesRCN.co",
+  "Deportes RCN"
+ ],
+ [
+  "DeportesTVC.hn",
+  "Deportes TVC"
+ ],
+ [
+  "DeportesporMovistarPlusPlus.es",
+  "Deportes por Movistar Plus+",
+  "Movistar Deportes",
+  "Movistar Deportes 1",
+  "Canal+ Deportes",
+  "Canal+ Deporte 2"
+ ],
+ [
+  "Dexary.uy",
+  "Dexary"
+ ],
+ [
+  "DiemaSport.bg",
+  "Diema Sport"
+ ],
+ [
+  "DiemaSport2.bg",
+  "Diema Sport 2"
+ ],
+ [
+  "DiemaSport24K.bg",
+  "Diema Sport 2 4K"
+ ],
+ [
+  "DiemaSport3.bg",
+  "Diema Sport 3"
+ ],
+ [
+  "DiemaSport34K.bg",
+  "Diema Sport 3 4K"
+ ],
+ [
+  "DigiSport1.ro",
+  "Digi Sport 1"
+ ],
+ [
+  "DigiSport2.ro",
+  "Digi Sport 2"
+ ],
+ [
+  "DigiSport3.ro",
+  "Digi Sport 3"
+ ],
+ [
+  "DigiSport4.ro",
+  "Digi Sport 4"
+ ],
+ [
+  "DishHomeActionSports.np",
+  "DishHome Action Sports"
+ ],
+ [
+  "DiviSport.ua",
+  "DiviSport"
+ ],
+ [
+  "DocuSport.uk",
+  "Docu Sport"
+ ],
+ [
+  "DongNaiTV2.vn",
+  "Dong Nai TV 2",
+  "Đồng Nai TV 2"
+ ],
+ [
+  "DraftKingsNetwork.us",
+  "DraftKings Network"
+ ],
+ [
+  "DubaiRacing.ae",
+  "Dubai Racing",
+  "دبي ريسينج 1"
+ ],
+ [
+  "DubaiRacing2.ae",
+  "Dubai Racing 2",
+  "دبي ريسينج 2"
+ ],
+ [
+  "DubaiRacing3.ae",
+  "Dubai Racing 3",
+  "دبي ريسينج 3"
+ ],
+ [
+  "DubaiSports1.ae",
+  "Dubai Sports 1",
+  "دبي الرياضية 1"
+ ],
+ [
+  "DubaiSports2.ae",
+  "Dubai Sports 2",
+  "دبي الرياضية 2"
+ ],
+ [
+  "DubaiSports3.ae",
+  "Dubai Sports 3",
+  "دبي الرياضية 3"
+ ],
+ [
+  "DuniaGamesTV.id",
+  "Dunia Games TV"
+ ],
+ [
+  "DynamoKyivTV.ua",
+  "Dynamo Kyiv TV",
+  "Динамо Киев ТВ"
+ ],
+ [
+  "DzairTubeTV.dz",
+  "Dzair Tube TV"
+ ],
+ [
+  "EDGEsport.uk",
+  "EDGEsport"
+ ],
+ [
+  "EQUtv.it",
+  "EQUtv"
+ ],
+ [
+  "ERTSports.gr",
+  "ERT Sports",
+  "ERT Sports HD",
+  "ERT HD"
+ ],
+ [
+  "ERTSports1.gr",
+  "ERT Sports 1",
+  "ΕΡΤ Sports 1"
+ ],
+ [
+  "ERTSports2.gr",
+  "ERT Sports 2",
+  "ΕΡΤ Sports 2"
+ ],
+ [
+  "ERTSports3.gr",
+  "ERT Sports 3",
+  "ΕΡΤ Sports 3"
+ ],
+ [
+  "ERiTV2.er",
+  "ERi-TV 2"
+ ],
+ [
+  "ESPN.au",
+  "ESPN"
+ ],
+ [
+  "ESPN.br",
+  "ESPN",
+  "ESPN Brasil"
+ ],
+ [
+  "ESPN.nl",
+  "ESPN",
+  "ESPN 1"
+ ],
+ [
+  "ESPN.us",
+  "ESPN"
+ ],
+ [
+  "ESPN2.au",
+  "ESPN2"
+ ],
+ [
+  "ESPN2.nl",
+  "ESPN 2"
+ ],
+ [
+  "ESPN2.us",
+  "ESPN 2"
+ ],
+ [
+  "ESPN2Africa.za",
+  "ESPN 2 Africa"
+ ],
+ [
+  "ESPN2Caribbean.us",
+  "ESPN 2 Caribbean"
+ ],
+ [
+  "ESPN2LatinAmerica.us",
+  "ESPN 2 Latin America"
+ ],
+ [
+  "ESPN3.br",
+  "ESPN 3",
+  "ESPN 3 Brasil"
+ ],
+ [
+  "ESPN3.nl",
+  "ESPN 3"
+ ],
+ [
+  "ESPN3LatinAmerica.us",
+  "ESPN 3 Latin America",
+  "ESPN 3 Sur",
+  "ESPN Norte"
+ ],
+ [
+  "ESPN4.br",
+  "ESPN 4",
+  "ESPN 4 Brasil"
+ ],
+ [
+  "ESPN4.nl",
+  "ESPN 4"
+ ],
+ [
+  "ESPN4LatinAmerica.us",
+  "ESPN 4 Latin America",
+  "ESPN 4 Sur",
+  "ESPN 4 Norte"
+ ],
+ [
+  "ESPN5LatinAmerica.us",
+  "ESPN 5 Latin America"
+ ],
+ [
+  "ESPN6LatinAmerica.us",
+  "ESPN 6 Latin America"
+ ],
+ [
+  "ESPN7LatinAmerica.us",
+  "ESPN 7 Latin America"
+ ],
+ [
+  "ESPN8TheOcho.us",
+  "ESPN8: The Ocho",
+  "ESPN Ocho"
+ ],
+ [
+  "ESPNAfrica.za",
+  "ESPN Africa"
+ ],
+ [
+  "ESPNCaribbean.us",
+  "ESPN Caribbean"
+ ],
+ [
+  "ESPNDeportes.us",
+  "ESPN Deportes"
+ ],
+ [
+  "ESPNExtra.br",
+  "ESPN Extra",
+  "ESPN Extra Brasil"
+ ],
+ [
+  "ESPNExtraLatinAmerica.us",
+  "ESPN Extra Latin America",
+  "ESPN Extra Norte",
+  "ESPN Extra Sur"
+ ],
+ [
+  "ESPNLatinAmerica.us",
+  "ESPN Latin America"
+ ],
+ [
+  "ESPNPremium.ar",
+  "ESPN Premium",
+  "Fox Sports Premium Argentina"
+ ],
+ [
+  "ESPNPremium.cl",
+  "ESPN Premium"
+ ],
+ [
+  "ESPNU.us",
+  "ESPNU"
+ ],
+ [
+  "ESPNUHD.nl",
+  "ESPN UHD"
+ ],
+ [
+  "ESPNews.us",
+  "ESPNews",
+  "ESPN News"
+ ],
+ [
+  "ESR24x7eSportsNetwork.us",
+  "ESR 24x7 eSports Network",
+  "ESR"
+ ],
+ [
+  "EidfaxiTV.is",
+  "Eidfaxi TV",
+  "Eiðfaxi TV"
+ ],
+ [
+  "ElCanaldelFutbol.ec",
+  "El Canal del Futbol",
+  "El Canal del Fútbol",
+  "ECDF"
+ ],
+ [
+  "ElCanaldelFutbol2.ec",
+  "El Canal del Futbol 2",
+  "El Canal del Fútbol 2",
+  "ECDF 2"
+ ],
+ [
+  "ElCanaldelFutbol3.ec",
+  "El Canal del Futbol 3",
+  "El Canal del Fútbol 3",
+  "ECDF 3"
+ ],
+ [
+  "ElHeddafTV.dz",
+  "El-Heddaf TV",
+  "الهدّاف تي في"
+ ],
+ [
+  "ElevenSports1.pl",
+  "Eleven Sports 1"
+ ],
+ [
+  "ElevenSports14K.pl",
+  "Eleven Sports 1 4K"
+ ],
+ [
+  "ElevenSports2.pl",
+  "Eleven Sports 2"
+ ],
+ [
+  "ElevenSports3.pl",
+  "Eleven Sports 3"
+ ],
+ [
+  "ElevenSports4.pl",
+  "Eleven Sports 4"
+ ],
+ [
+  "EntelGol.bo",
+  "Entel Gol"
+ ],
+ [
+  "EntelGolPlus.bo",
+  "Entel Gol+"
+ ],
+ [
+  "Equalympic.ua",
+  "Equalympic"
+ ],
+ [
+  "Equidia.fr",
+  "Equidia"
+ ],
+ [
+  "EquidiaPro1.fr",
+  "Equidia Pro 1"
+ ],
+ [
+  "EquidiaPro2.fr",
+  "Equidia Pro 2"
+ ],
+ [
+  "Esport3.es",
+  "Esport3"
+ ],
+ [
+  "EsportsTV.us",
+  "Esports TV",
+  "ESTV"
+ ],
+ [
+  "EuropeanLeagueofFootballTV.us",
+  "European League of Football TV"
+ ],
+ [
+  "EuropeanRacingChannel.uk",
+  "European Racing Channel"
+ ],
+ [
+  "Eurosport.fr",
+  "Eurosport"
+ ],
+ [
+  "Eurosport.in",
+  "Eurosport"
+ ],
+ [
+  "Eurosport.no",
+  "Eurosport"
+ ],
+ [
+  "Eurosport1.fr",
+  "Eurosport 1"
+ ],
+ [
+  "Eurosport1Polska.pl",
+  "Eurosport 1 Polska"
+ ],
+ [
+  "Eurosport2.fr",
+  "Eurosport 2"
+ ],
+ [
+  "Eurosport2Polska.pl",
+  "Eurosport 2 Polska"
+ ],
+ [
+  "Eurosport2Xtra.de",
+  "Eurosport 2 Xtra"
+ ],
+ [
+  "Eurosport3.fr",
+  "Eurosport 3"
+ ],
+ [
+  "Eurosport360HD1.fr",
+  "Eurosport 360 HD 1"
+ ],
+ [
+  "Eurosport360HD2.fr",
+  "Eurosport 360 HD 2"
+ ],
+ [
+  "Eurosport360HD3.fr",
+  "Eurosport 360 HD 3"
+ ],
+ [
+  "Eurosport360HD4.fr",
+  "Eurosport 360 HD 4"
+ ],
+ [
+  "Eurosport360HD5.fr",
+  "Eurosport 360 HD 5"
+ ],
+ [
+  "Eurosport360HD6.fr",
+  "Eurosport 360 HD 6"
+ ],
+ [
+  "Eurosport360HD7.fr",
+  "Eurosport 360 HD 7"
+ ],
+ [
+  "Eurosport360HD8.fr",
+  "Eurosport 360 HD 8"
+ ],
+ [
+  "Eurosport360HD9.fr",
+  "Eurosport 360 HD 9"
+ ],
+ [
+  "Eurosport3Polska.pl",
+  "Eurosport 3 Polska"
+ ],
+ [
+  "Eurosport4.fr",
+  "Eurosport 4"
+ ],
+ [
+  "Eurosport4K.fr",
+  "Eurosport 4K"
+ ],
+ [
+  "Eurosport4KCzechia.cz",
+  "Eurosport 4K Czechia"
+ ],
+ [
+  "Eurosport4Polska.pl",
+  "Eurosport 4 Polska"
+ ],
+ [
+  "Eurosport5.fr",
+  "Eurosport 5"
+ ],
+ [
+  "Eurosport6.fr",
+  "Eurosport 6"
+ ],
+ [
+  "Eurosport7.fr",
+  "Eurosport 7"
+ ],
+ [
+  "Eurosport8.fr",
+  "Eurosport 8"
+ ],
+ [
+  "Eurosport9.fr",
+  "Eurosport 9"
+ ],
+ [
+  "EurovisionSport.uk",
+  "Eurovision Sport"
+ ],
+ [
+  "EventosMCHD.uy",
+  "Eventos MC HD"
+ ],
+ [
+  "EventosMCHD2.uy",
+  "Eventos MC HD 2"
+ ],
+ [
+  "EventosMCHD3.uy",
+  "Eventos MC HD 3"
+ ],
+ [
+  "ExcitingGrandPrix.jp",
+  "Exciting Grand Prix",
+  "エキサイティング･グランプリ"
+ ],
+ [
+  "ExclusivDIGITV1.ro",
+  "Exclusiv DIGI TV 1"
+ ],
+ [
+  "ExclusivDIGITV2.ro",
+  "Exclusiv DIGI TV 2"
+ ],
+ [
+  "ExclusivDIGITV3.ro",
+  "Exclusiv DIGI TV 3"
+ ],
+ [
+  "ExtremeSportsChannel.nl",
+  "Extreme Sports Channel"
+ ],
+ [
+  "ExtremeSportsChannel.ru",
+  "Extreme Sports Channel"
+ ],
+ [
+  "ExtremeSportsChannelPolska.pl",
+  "Extreme Sports Channel Polska"
+ ],
+ [
+  "F1Channel.ie",
+  "F1 Channel"
+ ],
+ [
+  "FBCSports.fj",
+  "FBC Sports"
+ ],
+ [
+  "FBTV.tr",
+  "FB TV",
+  "Fenerbahçe TV"
+ ],
+ [
+  "FCBayernTV.de",
+  "FC Bayern.TV"
+ ],
+ [
+  "FCKLovinderne.se",
+  "FCK Lovinderne",
+  "FCK Løvinderne"
+ ],
+ [
+  "FIFAPlus.uk",
+  "FIFA+"
+ ],
+ [
+  "FIFAPlusWomen.uk",
+  "FIFA+ Women"
+ ],
+ [
+  "FIGHTINGTVSamurai.jp",
+  "FIGHTING TV Samurai!",
+  "FIGHTING TV サムライ"
+ ],
+ [
+  "FLSport.gy",
+  "FL Sport",
+  "Freelancer Sport"
+ ],
+ [
+  "FONTV.ru",
+  "FON TV"
+ ],
+ [
+  "FOX.mx",
+  "FOX"
+ ],
+ [
+  "FOXCentral.mx",
+  "FOX Central"
+ ],
+ [
+  "FTF.us",
+  "FTF",
+  "For The Fans"
+ ],
+ [
+  "FTFSports.us",
+  "FTF Sports"
+ ],
+ [
+  "FTV.bo",
+  "FTV"
+ ],
+ [
+  "FUELTV.pt",
+  "FUEL TV"
+ ],
+ [
+  "FUFATV.ug",
+  "FUFA TV"
+ ],
+ [
+  "FUTV.cr",
+  "FUTV"
+ ],
+ [
+  "FanDuelRacing.us",
+  "FanDuel Racing",
+  "TVG2",
+  "HRTV"
+ ],
+ [
+  "FanDuelSportsNetwork.us",
+  "FanDuel Sports Network"
+ ],
+ [
+  "FanDuelSportsNetworkDetroitExtra.us",
+  "FanDuel Sports Network Detroit Extra",
+  "Bally Sports Detroit Extra"
+ ],
+ [
+  "FanDuelSportsNetworkFloridaPlus.us",
+  "FanDuel Sports Network Florida Plus",
+  "Bally Sports Florida Plus"
+ ],
+ [
+  "FanDuelSportsNetworkIndianaPlus.us",
+  "FanDuel Sports Network Indiana Plus",
+  "Bally Sports Indiana Plus"
+ ],
+ [
+  "FanDuelSportsNetworkKansasCityPlus.us",
+  "FanDuel Sports Network Kansas City Plus",
+  "Bally Sports Kansas City Plus"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestCentralDownstateIllinois.us",
+  "FanDuel Sports Network Midwest Central & Downstate Illinois",
+  "Bally Sports Midwest Central & Downstate Illinois"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestIowa.us",
+  "FanDuel Sports Network Midwest Iowa",
+  "Bally Sports Midwest Iowa"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestNebraska.us",
+  "FanDuel Sports Network Midwest Nebraska",
+  "Bally Sports Midwest Nebraska"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestPlus.us",
+  "FanDuel Sports Network Midwest Plus",
+  "Bally Sports Midwest Plus"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestSoutheastMissouri.us",
+  "FanDuel Sports Network Midwest Southeast Missouri",
+  "Bally Sports Midwest Southeast Missouri"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestSouthwestMidMissouri.us",
+  "FanDuel Sports Network Midwest Southwest & Mid-Missouri",
+  "Bally Sports Midwest Southwest & Mid-Missouri"
+ ],
+ [
+  "FanDuelSportsNetworkMidwestStLouis.us",
+  "FanDuel Sports Network Midwest St Louis",
+  "Bally Sports Midwest St Louis"
+ ],
+ [
+  "FanDuelSportsNetworkNorthExtra.us",
+  "FanDuel Sports Network North Extra",
+  "Bally Sports North Extra"
+ ],
+ [
+  "FanDuelSportsNetworkNorthPlus.us",
+  "FanDuel Sports Network North Plus",
+  "Bally Sports North Plus"
+ ],
+ [
+  "FanDuelSportsNetworkOhioCincinnati.us",
+  "FanDuel Sports Network Ohio Cincinnati",
+  "Bally Sports Ohio Cincinnati"
+ ],
+ [
+  "FanDuelSportsNetworkOhioCleveland.us",
+  "FanDuel Sports Network Ohio Cleveland",
+  "Bally Sports Ohio Cleveland"
+ ],
+ [
+  "FanDuelSportsNetworkOhioPlus.us",
+  "FanDuel Sports Network Ohio Plus",
+  "Bally Sports Ohio Plus"
+ ],
+ [
+  "FanDuelSportsNetworkOklahomaPlus.us",
+  "FanDuel Sports Network Oklahoma Plus",
+  "Bally Sports Oklahoma Plus"
+ ],
+ [
+  "FanDuelSportsNetworkSoCalPlus.us",
+  "FanDuel Sports Network SoCal Plus",
+  "Bally Sports SoCal Plus"
+ ],
+ [
+  "FanDuelSportsNetworkSouthAlabama.us",
+  "FanDuel Sports Network South Alabama",
+  "Bally Sports South Alabama"
+ ],
+ [
+  "FanDuelSportsNetworkSouthGeorgia.us",
+  "FanDuel Sports Network South Georgia",
+  "Bally Sports South Georgia"
+ ],
+ [
+  "FanDuelSportsNetworkSouthKentucky.us",
+  "FanDuel Sports Network South Kentucky",
+  "Bally Sports South Kentucky"
+ ],
+ [
+  "FanDuelSportsNetworkSouthMississippi.us",
+  "FanDuel Sports Network South Mississippi",
+  "Bally Sports South Mississippi"
+ ],
+ [
+  "FanDuelSportsNetworkSouthNorthCarolinas.us",
+  "FanDuel Sports Network South North Carolinas",
+  "Bally Sports South North Carolinas"
+ ],
+ [
+  "FanDuelSportsNetworkSouthPlus.us",
+  "FanDuel Sports Network South Plus",
+  "Bally Sports South Plus"
+ ],
+ [
+  "FanDuelSportsNetworkSouthSouthCarolinas.us",
+  "FanDuel Sports Network South South Carolinas",
+  "Bally Sports South South Carolinas"
+ ],
+ [
+  "FanDuelSportsNetworkSouthTennessee.us",
+  "FanDuel Sports Network South Tennessee",
+  "Bally Sports South Tennessee"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastAlabama.us",
+  "FanDuel Sports Network Southeast Alabama",
+  "Bally Sports Southeast Alabama"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastGeorgia.us",
+  "FanDuel Sports Network Southeast Georgia",
+  "Bally Sports Southeast Georgia"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastKentucky.us",
+  "FanDuel Sports Network Southeast Kentucky",
+  "Bally Sports Southeast Kentucky"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastMississippi.us",
+  "FanDuel Sports Network Southeast Mississippi",
+  "Bally Sports Southeast Mississippi"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastNorthCarolina.us",
+  "FanDuel Sports Network Southeast North Carolina",
+  "Bally Sports Southeast North Carolina"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastPlus.us",
+  "FanDuel Sports Network Southeast Plus",
+  "Bally Sports Southeast Plus"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastSouthCarolina.us",
+  "FanDuel Sports Network Southeast South Carolina",
+  "Bally Sports Southeast South Carolina"
+ ],
+ [
+  "FanDuelSportsNetworkSoutheastTennessee.us",
+  "FanDuel Sports Network Southeast Tennessee",
+  "Bally Sports Southeast Tennessee"
+ ],
+ [
+  "FanDuelSportsNetworkSouthwestArkansas.us",
+  "FanDuel Sports Network Southwest Arkansas",
+  "Bally Sports Southwest Arkansas"
+ ],
+ [
+  "FanDuelSportsNetworkSouthwestDallasFortWorth.us",
+  "FanDuel Sports Network Southwest/Dallas Fort Worth",
+  "Bally Sports Southwest/Dallas Fort Worth"
+ ],
+ [
+  "FanDuelSportsNetworkSouthwestHouston.us",
+  "FanDuel Sports Network Southwest Houston",
+  "Bally Sports Southwest Houston"
+ ],
+ [
+  "FanDuelSportsNetworkSouthwestPlus.us",
+  "FanDuel Sports Network Southwest Plus",
+  "Bally Sports Southwest Plus"
+ ],
+ [
+  "FanDuelSportsNetworkSouthwestSanAntonio.us",
+  "FanDuel Sports Network Southwest San Antonio",
+  "Bally Sports Southwest San Antonio"
+ ],
+ [
+  "FanDuelSportsNetworkSunPlus.us",
+  "FanDuel Sports Network Sun Plus",
+  "Bally Sports Sun Plus"
+ ],
+ [
+  "FanDuelSportsNetworkWestPlus.us",
+  "FanDuel Sports Network West Plus",
+  "Bally Sports West Plus"
+ ],
+ [
+  "FanDuelSportsNetworkWisconsinPlus.us",
+  "FanDuel Sports Network Wisconsin Plus",
+  "Bally Sports Wisconsin Plus"
+ ],
+ [
+  "FanDuelTV.us",
+  "FanDuel TV",
+  "TVG"
+ ],
+ [
+  "Fanatiz1.us",
+  "Fanatiz 1"
+ ],
+ [
+  "FastFunBox.nl",
+  "Fast&FunBox"
+ ],
+ [
+  "FastFunBox.ru",
+  "Fast&FunBox"
+ ],
+ [
+  "FastSports.am",
+  "Fast Sports"
+ ],
+ [
+  "FastSports.pk",
+  "Fast Sports"
+ ],
+ [
+  "FastSports1.am",
+  "Fast Sports 1"
+ ],
+ [
+  "FastSports2.am",
+  "Fast Sports 2"
+ ],
+ [
+  "Faststream.nl",
+  "Faststream"
+ ],
+ [
+  "Fight.us",
+  "Fight"
+ ],
+ [
+  "FightBox.nl",
+  "FightBox"
+ ],
+ [
+  "FightClub.ru",
+  "Fight Club"
+ ],
+ [
+  "FightFactor.uk",
+  "Fight Factor"
+ ],
+ [
+  "FightKlub.pl",
+  "Fight Klub"
+ ],
+ [
+  "FightNetwork.ca",
+  "Fight Network"
+ ],
+ [
+  "FightNight.za",
+  "Fight Night"
+ ],
+ [
+  "FightSports.us",
+  "Fight Sports"
+ ],
+ [
+  "FightingSpirit.fr",
+  "Fighting Spirit"
+ ],
+ [
+  "Fightstream.nl",
+  "Fightstream"
+ ],
+ [
+  "FitHD.hu",
+  "FitHD"
+ ],
+ [
+  "Fite.us",
+  "Fite"
+ ],
+ [
+  "FloHockey.us",
+  "FloHockey",
+  "FloHockey 24/7"
+ ],
+ [
+  "FloRacing.us",
+  "FloRacing",
+  "FloRacing 24/7"
+ ],
+ [
+  "FlowSports1.tt",
+  "Flow Sports 1"
+ ],
+ [
+  "FlowSports2.tt",
+  "Flow Sports 2"
+ ],
+ [
+  "FlowSportsExtra3.tt",
+  "Flow Sports Extra 3"
+ ],
+ [
+  "FlowSportsExtra4.tt",
+  "Flow Sports Extra 4"
+ ],
+ [
+  "FlowSportsExtra5.tt",
+  "Flow Sports Extra 5"
+ ],
+ [
+  "FlowSportsExtra6.tt",
+  "Flow Sports Extra 6"
+ ],
+ [
+  "FlowSportsExtra7.tt",
+  "Flow Sports Extra 7"
+ ],
+ [
+  "FlowSportsExtra8.tt",
+  "Flow Sports Extra 8"
+ ],
+ [
+  "FootPlus.fr",
+  "Foot+"
+ ],
+ [
+  "FootPlus2424.fr",
+  "Foot+ 24/24",
+  "Foot 24"
+ ],
+ [
+  "Football.ru",
+  "Football",
+  "Футбол"
+ ],
+ [
+  "FootballChannel.mo",
+  "Football Channel",
+  "球王台"
+ ],
+ [
+  "FootballDailyXUMO.us",
+  "Football Daily XUMO"
+ ],
+ [
+  "FootballHub.ua",
+  "Football Hub"
+ ],
+ [
+  "Formula1AntenaPlay.ro",
+  "Formula 1 AntenaPlay"
+ ],
+ [
+  "Formula2AntenaPlay.ro",
+  "Formula 2 AntenaPlay"
+ ],
+ [
+  "FormulaAcademyAntenaPlay.ro",
+  "Formula Academy AntenaPlay"
+ ],
+ [
+  "FortunaTV.rs",
+  "Fortuna TV",
+  "FTV",
+  "RTV Fortuna",
+  "РТВ Фортуна"
+ ],
+ [
+  "FoxCricket.au",
+  "Fox Cricket",
+  "Fox Sports 501"
+ ],
+ [
+  "FoxDeportes.us",
+  "Fox Deportes"
+ ],
+ [
+  "FoxFooty.au",
+  "Fox Footy"
+ ],
+ [
+  "FoxSoccerPlus.us",
+  "Fox Soccer Plus"
+ ],
+ [
+  "FoxSoccerPlusAlternate.us",
+  "Fox Soccer Plus Alternate"
+ ],
+ [
+  "FoxSports.ar",
+  "Fox Sports"
+ ],
+ [
+  "FoxSports1.us",
+  "Fox Sports 1",
+  "FS1"
+ ],
+ [
+  "FoxSports2.us",
+  "Fox Sports 2",
+  "FS2"
+ ],
+ [
+  "FoxSports3LatinAmerica.us",
+  "Fox Sports 3 Latin America",
+  "Fox Sports 3 México"
+ ],
+ [
+  "FoxSports503.au",
+  "Fox Sports 503"
+ ],
+ [
+  "FoxSports505.au",
+  "Fox Sports 505"
+ ],
+ [
+  "FoxSports506.au",
+  "Fox Sports 506"
+ ],
+ [
+  "FoxSportsMorePlus.au",
+  "Fox Sports More+"
+ ],
+ [
+  "FoxSportsNews.au",
+  "Fox Sports News"
+ ],
+ [
+  "FoxSportsPremium.mx",
+  "Fox Sports Premium",
+  "Fox Sports Premium México"
+ ],
+ [
+  "FoxSportsRacing.us",
+  "Fox Sports Racing"
+ ],
+ [
+  "FrontinoDigitalTV.ve",
+  "Frontino Digital TV"
+ ],
+ [
+  "FuboSportsNetwork.us",
+  "Fubo Sports Network"
+ ],
+ [
+  "FuboSportsNetwork2.us",
+  "Fubo Sports Network 2"
+ ],
+ [
+  "FuboSportsNetwork3.us",
+  "Fubo Sports Network 3"
+ ],
+ [
+  "FuboSportsNetwork4.us",
+  "Fubo Sports Network 4"
+ ],
+ [
+  "FujianCultureSportsChannel.cn",
+  "Fujian Culture & Sports Channel",
+  "福建文体频道"
+ ],
+ [
+  "Futbol.tj",
+  "Futbol"
+ ],
+ [
+  "FutbolCanal.bo",
+  "FutbolCanal",
+  "FútbolCanal"
+ ],
+ [
+  "FutbolEcuatoriano.ec",
+  "Futbol Ecuatoriano",
+  "Fútbol Ecuatoriano"
+ ],
+ [
+  "FutbolReplay.es",
+  "Futbol Replay",
+  "Fútbol Replay"
+ ],
+ [
+  "FutbolTV.uz",
+  "Futbol TV"
+ ],
+ [
+  "Futbolnyy.ru",
+  "Futbolnyy",
+  "Футбольный"
+ ],
+ [
+  "GAORASPORTS.jp",
+  "GAORA SPORTS",
+  "チャンピオンシップ"
+ ],
+ [
+  "GEMFit.tr",
+  "GEM Fit"
+ ],
+ [
+  "GEMSport.tr",
+  "GEM Sport"
+ ],
+ [
+  "GINXTV.uk",
+  "GINX TV",
+  "GINX Esports TV"
+ ],
+ [
+  "GSTV.mg",
+  "GSTV",
+  "Gasy Sport TV"
+ ],
+ [
+  "GTVElectronicSports.cn",
+  "GTV Electronic Sports"
+ ],
+ [
+  "GTVSportsPlus.gh",
+  "GTV Sports +"
+ ],
+ [
+  "GajaTV.lk",
+  "Gaja TV"
+ ],
+ [
+  "GalleroSoy.do",
+  "Gallero Soy"
+ ],
+ [
+  "GallopTV.za",
+  "Gallop TV"
+ ],
+ [
+  "GameChannel.cn",
+  "Game Channel"
+ ],
+ [
+  "GamePlus.ca",
+  "Game+",
+  "Fantasy Sports Network"
+ ],
+ [
+  "GameplaySports.us",
+  "Gameplay: Sports"
+ ],
+ [
+  "GasyStar.mg",
+  "GasyStar"
+ ],
+ [
+  "GeoSuper.pk",
+  "Geo Super"
+ ],
+ [
+  "GermanToteTV.de",
+  "German Tote TV"
+ ],
+ [
+  "GibetDogRacing.ng",
+  "Gibet Dog Racing"
+ ],
+ [
+  "GibetEPL.ng",
+  "Gibet EPL"
+ ],
+ [
+  "GibetKeno.ng",
+  "Gibet Keno"
+ ],
+ [
+  "GibetLaLiga.ng",
+  "Gibet La Liga"
+ ],
+ [
+  "GibraltarFATV.gi",
+  "Gibraltar FA TV"
+ ],
+ [
+  "GloryKickboxing.us",
+  "Glory Kickboxing"
+ ],
+ [
+  "Go3Sport1.ee",
+  "Go3 Sport 1",
+  "TV3 Sport",
+  "TVPlay Sports",
+  "Viasat Sport Baltic"
+ ],
+ [
+  "Go3Sport2.ee",
+  "Go3 Sport 2"
+ ],
+ [
+  "Go3Sport3.ee",
+  "Go3 Sport 3"
+ ],
+ [
+  "Go3Sport4.ee",
+  "Go3 Sport 4"
+ ],
+ [
+  "Go3SportOpen.ee",
+  "Go3 Sport Open"
+ ],
+ [
+  "GoalZone.sa",
+  "Goal Zone",
+  "Spooky Nights"
+ ],
+ [
+  "Gol.es",
+  "Gol",
+  "GOL PLAY"
+ ],
+ [
+  "GolClassics.es",
+  "Gol Classics"
+ ],
+ [
+  "GolPeru.pe",
+  "Gol Peru",
+  "Gol Perú"
+ ],
+ [
+  "GolTVLatinAmerica.us",
+  "GolTV Latin America",
+  "GolTV LatinoAmérica"
+ ],
+ [
+  "GolTVUSA.us",
+  "GolTV USA",
+  "GolTV"
+ ],
+ [
+  "GolazoNetwork.us",
+  "Golazo Network",
+  "Cbs Sports Golazo Network"
+ ],
+ [
+  "GoldBetLeague.it",
+  "GoldBet League"
+ ],
+ [
+  "GoldBetRacing.it",
+  "GoldBet Racing"
+ ],
+ [
+  "Golf2porMovistarPlusPlus.es",
+  "Golf 2 por Movistar Plus+"
+ ],
+ [
+  "GolfChannel.cz",
+  "Golf Channel"
+ ],
+ [
+  "GolfChannel.my",
+  "Golf Channel"
+ ],
+ [
+  "GolfChannel.th",
+  "Golf Channel"
+ ],
+ [
+  "GolfChannel.us",
+  "Golf Channel"
+ ],
+ [
+  "GolfChannelAlternate.us",
+  "Golf Channel Alternate"
+ ],
+ [
+  "GolfChannelAsia.us",
+  "Golf Channel Asia"
+ ],
+ [
+  "GolfChannelLatinAmerica.us",
+  "Golf Channel Latin America"
+ ],
+ [
+  "GolfNetwork.jp",
+  "Golf Network",
+  "ゴルフネットワーク"
+ ],
+ [
+  "GolfPBA.kr",
+  "Golf & PBA"
+ ],
+ [
+  "GolfPlus.fr",
+  "Golf +"
+ ],
+ [
+  "GolfZone.pl",
+  "Golf Zone",
+  "Golf Channel Polska"
+ ],
+ [
+  "GolfporMovistarPlusPlus.es",
+  "Golf por Movistar Plus+",
+  "Movistar Golf",
+  "Canal+ Golf",
+  "Golf+"
+ ],
+ [
+  "GomeranoTVCanal15.gt",
+  "Gomerano TV Canal 15"
+ ],
+ [
+  "GramyDalej.pl",
+  "Gramy Dalej"
+ ],
+ [
+  "GrandeSportsFootball.ng",
+  "Grande Sports Football"
+ ],
+ [
+  "GreatSportsChannel.cn",
+  "GreatSports Channel"
+ ],
+ [
+  "GuangdongSports.cn",
+  "Guangdong Sports"
+ ],
+ [
+  "GulfCoastSportsEntertainmentNetwork.us",
+  "Gulf Coast Sports & Entertainment Network",
+  "Gulf Coast SEN"
+ ],
+ [
+  "GuySports1.us",
+  "Guy Sports 1"
+ ],
+ [
+  "HAPSATV.ar",
+  "HAPSATV"
+ ],
+ [
+  "HBCUGOSports.us",
+  "HBCU-GO Sports"
+ ],
+ [
+  "HPItv.ca",
+  "HPItv"
+ ],
+ [
+  "HPItvCanada.ca",
+  "HPItv Canada"
+ ],
+ [
+  "HPItvInternational.ca",
+  "HPItv International"
+ ],
+ [
+  "HPItvWest.ca",
+  "HPItv West"
+ ],
+ [
+  "HTSporTV.tr",
+  "HTSpor TV",
+  "HT SPOR"
+ ],
+ [
+  "HTVSports.vn",
+  "HTV Sports",
+  "HTV Thể thao"
+ ],
+ [
+  "HaitiSportsTV1.ht",
+  "Haiti Sports TV 1"
+ ],
+ [
+  "HaitiSportsTV2.ht",
+  "Haiti Sports TV 2"
+ ],
+ [
+  "HakiliTVSport.bf",
+  "Hakili TV Sport"
+ ],
+ [
+  "HardKnocks.ca",
+  "Hard Knocks"
+ ],
+ [
+  "HiSportsTV.mx",
+  "Hi! Sports TV"
+ ],
+ [
+  "HimalayaSportsHD.np",
+  "Himalaya Sports HD"
+ ],
+ [
+  "HipodromoPresidenteRemon.pa",
+  "Hipodromo Presidente Remon",
+  "Hipódromo Presidente Remón"
+ ],
+ [
+  "HipodromodelasAmericas.mx",
+  "Hipodromo de las Americas"
+ ],
+ [
+  "HorizonSports.us",
+  "Horizon Sports"
+ ],
+ [
+  "HorseRacing.ph",
+  "Horse Racing"
+ ],
+ [
+  "HorseTV.it",
+  "Horse TV"
+ ],
+ [
+  "HubPremier1.sg",
+  "Hub Premier 1"
+ ],
+ [
+  "HubPremier10.sg",
+  "Hub Premier 10"
+ ],
+ [
+  "HubPremier11.sg",
+  "Hub Premier 11"
+ ],
+ [
+  "HubPremier2.sg",
+  "Hub Premier 2"
+ ],
+ [
+  "HubPremier3.sg",
+  "Hub Premier 3"
+ ],
+ [
+  "HubPremier4.sg",
+  "Hub Premier 4"
+ ],
+ [
+  "HubPremier5.sg",
+  "Hub Premier 5"
+ ],
+ [
+  "HubPremier6.sg",
+  "Hub Premier 6"
+ ],
+ [
+  "HubPremier7.sg",
+  "Hub Premier 7"
+ ],
+ [
+  "HubPremier8.sg",
+  "Hub Premier 8"
+ ],
+ [
+  "HubPremier9.sg",
+  "Hub Premier 9"
+ ],
+ [
+  "HubSports1.sg",
+  "Hub Sports 1"
+ ],
+ [
+  "HubSports2.sg",
+  "Hub Sports 2"
+ ],
+ [
+  "HubSports3.sg",
+  "Hub Sports 3"
+ ],
+ [
+  "HubSports4.sg",
+  "Hub Sports 4"
+ ],
+ [
+  "IBSports.kr",
+  "IB Sports"
+ ],
+ [
+  "ICEPlus.mv",
+  "ICE Plus"
+ ],
+ [
+  "ICESports.mv",
+  "ICE Sports"
+ ],
+ [
+  "ICETV.mv",
+  "ICE TV"
+ ],
+ [
+  "IRIB3.ir",
+  "IRIB 3",
+  "شبکه ۳"
+ ],
+ [
+  "ITVDeportes.mx",
+  "ITV Deportes",
+  "InternetvDeportes"
+ ],
+ [
+  "IcarusSports.in",
+  "Icarus Sports"
+ ],
+ [
+  "IdmanTV.az",
+  "Idman TV"
+ ],
+ [
+  "IgoShogiChannel.jp",
+  "Igo & Shogi Channel",
+  "囲碁・将棋チャンネル"
+ ],
+ [
+  "ImpactPlus.us",
+  "Impact Plus!"
+ ],
+ [
+  "ImperialTV.br",
+  "Imperial TV"
+ ],
+ [
+  "InTrouble.nl",
+  "InTrouble"
+ ],
+ [
+  "InfosportPlus.fr",
+  "Infosport+"
+ ],
+ [
+  "InnerMongoliaFootballTV.cn",
+  "Inner Mongolia Football TV"
+ ],
+ [
+  "IntelSportsTV.lr",
+  "Intel Sports TV"
+ ],
+ [
+  "Intense.uk",
+  "Intense"
+ ],
+ [
+  "InterTV.it",
+  "Inter TV",
+  "Inter Channel"
+ ],
+ [
+  "IntratecTV.br",
+  "Intratec TV"
+ ],
+ [
+  "IschglTV.at",
+  "Ischgl TV"
+ ],
+ [
+  "IshushoTV.rw",
+  "Ishusho TV"
+ ],
+ [
+  "JOJSport.sk",
+  "JOJ Sport",
+  "JOJ Šport"
+ ],
+ [
+  "JOJSport2.sk",
+  "JOJ Sport 2",
+  "JOJ Šport 2"
+ ],
+ [
+  "JSPORTS1.jp",
+  "J SPORTS 1"
+ ],
+ [
+  "JSPORTS2.jp",
+  "J SPORTS 2"
+ ],
+ [
+  "JSPORTS3.jp",
+  "J SPORTS 3"
+ ],
+ [
+  "JSPORTS4.jp",
+  "J SPORTS 4"
+ ],
+ [
+  "JTBCGolf.kr",
+  "JTBC Golf"
+ ],
+ [
+  "JTBCGolfSports.kr",
+  "JTBC Golf & Sports"
+ ],
+ [
+  "JiangsuSportsLeisureChannel.cn",
+  "Jiangsu Sports & Leisure Channel",
+  "江苏体育休闲频道"
+ ],
+ [
+  "JilinBasketballChannel.cn",
+  "Jilin Basketball Channel"
+ ],
+ [
+  "JockeyClubdeSaoPaulo.br",
+  "Jockey Club de Sao Paulo",
+  "Jockey Club de São Paulo"
+ ],
+ [
+  "JordanSport.jo",
+  "Jordan Sport"
+ ],
+ [
+  "JordanSport2.jo",
+  "Jordan Sport 2"
+ ],
+ [
+  "JournalDuGolf.fr",
+  "Journal Du Golf"
+ ],
+ [
+  "K19.at",
+  "K19"
+ ],
+ [
+  "KBPSports.us",
+  "KBP Sports"
+ ],
+ [
+  "KBSNSports.kr",
+  "KBS N Sports",
+  "KBS N 스포츠"
+ ],
+ [
+  "KBaduk.kr",
+  "K-Baduk",
+  "K-바둑"
+ ],
+ [
+  "KCMNLD426.us",
+  "KCMN-LD 42.6",
+  "KCMN-LD"
+ ],
+ [
+  "KHL.ru",
+  "KHL",
+  "КХЛ"
+ ],
+ [
+  "KHLPrime.ru",
+  "KHL Prime"
+ ],
+ [
+  "KJJMLD341.us",
+  "KJJM-LD 34.1",
+  "KJJM-LD"
+ ],
+ [
+  "KJNKLD255.us",
+  "KJNK-LD 25.5",
+  "KJNK-LD"
+ ],
+ [
+  "KNBXCD313.us",
+  "KNBX-CD 31.3",
+  "KNBX-CD"
+ ],
+ [
+  "KNGF272.us",
+  "KNGF 27.2",
+  "BEK Sports Plus East",
+  "BEKSP2"
+ ],
+ [
+  "KNGF273.us",
+  "KNGF 27.3",
+  "BEK Sports Plus West",
+  "BEKSP3"
+ ],
+ [
+  "KOKFightsTV.lt",
+  "KOK Fights TV"
+ ],
+ [
+  "KQROLD453.us",
+  "KQRO-LD 45.3",
+  "KQRO-LD"
+ ],
+ [
+  "KQROLD456.us",
+  "KQRO-LD 45.6",
+  "KQRO-LD"
+ ],
+ [
+  "KRDHLD54.us",
+  "KRDH-LD 5.4"
+ ],
+ [
+  "KSASports1.sa",
+  "KSA Sports 1",
+  "القناة الرياضية السعودية"
+ ],
+ [
+  "KSASports2.sa",
+  "KSA Sports 2",
+  "القناة الرياضية السعودية"
+ ],
+ [
+  "KSASports3.sa",
+  "KSA Sports 3",
+  "القناة الرياضية السعودية"
+ ],
+ [
+  "KSASports4.sa",
+  "KSA Sports 4",
+  "القناة الرياضية السعودية"
+ ],
+ [
+  "KSTVFootball.ua",
+  "KS TV | Football",
+  "КС ТБ | Футбол"
+ ],
+ [
+  "KSTVSport.ua",
+  "KS TV | Sport",
+  "КС ТБ | Спорт"
+ ],
+ [
+  "KSTVUPL1.ua",
+  "KS TV | UPL 1",
+  "КС ТБ | УПЛ 1"
+ ],
+ [
+  "KSTVUPL2.ua",
+  "KS TV | UPL 2",
+  "КС ТБ | УПЛ 2"
+ ],
+ [
+  "KSTVUPL3.ua",
+  "KS TV | UPL 3",
+  "КС ТБ | УПЛ 3"
+ ],
+ [
+  "KSport1.xk",
+  "K Sport 1"
+ ],
+ [
+  "KSport2.xk",
+  "K Sport 2"
+ ],
+ [
+  "KSport3.xk",
+  "K Sport 3"
+ ],
+ [
+  "KSport4.xk",
+  "K Sport 4"
+ ],
+ [
+  "KSport5.xk",
+  "K Sport 5"
+ ],
+ [
+  "KTVSport.kw",
+  "KTV Sport"
+ ],
+ [
+  "KTVSportPlus.kw",
+  "KTV Sport Plus",
+  "KTV Sport 2"
+ ],
+ [
+  "KUVMCD343.us",
+  "KUVM-CD 34.3",
+  "KUVM-CD"
+ ],
+ [
+  "Kabaddi24x7.in",
+  "Kabaddi 24x7"
+ ],
+ [
+  "KantipurMax2.np",
+  "Kantipur Max 2",
+  "Kantipur Max 2 HD",
+  "Kantipur Max HD 2"
+ ],
+ [
+  "Khokkeynyy.ru",
+  "Khokkeynyy",
+  "Хоккейный"
+ ],
+ [
+  "KhudugaTV.bw",
+  "Khuduga TV",
+  "Khuduga-HD"
+ ],
+ [
+  "KironDogRace.za",
+  "Kiron Dog Race"
+ ],
+ [
+  "KironFastLeague.za",
+  "Kiron Fast League"
+ ],
+ [
+  "KozoomTV.fr",
+  "Kozoom TV"
+ ],
+ [
+  "KreatorTV.hr",
+  "Kreator TV"
+ ],
+ [
+  "KunoozAlHilalTV.sd",
+  "Kunooz Al-Hilal TV",
+  "كنوز الهلال TV",
+  "كنوز الهلال",
+  "Knoz Alhilal TV"
+ ],
+ [
+  "KyrgyzSportTV.kg",
+  "Kyrgyz Sport TV"
+ ],
+ [
+  "L1.pe",
+  "L1"
+ ],
+ [
+  "L1Max.pe",
+  "L1 Max"
+ ],
+ [
+  "LAMuscleTV.uk",
+  "LA Muscle TV"
+ ],
+ [
+  "LAOLA1TV.at",
+  "LAOLA1 TV"
+ ],
+ [
+  "LEquipe.fr",
+  "L'Equipe",
+  "L'Équipe"
+ ],
+ [
+  "LFCTV.uk",
+  "LFCTV"
+ ],
+ [
+  "LRTPlius.lt",
+  "LRT Plius"
+ ],
+ [
+  "LSN.us",
+  "LSN"
+ ],
+ [
+  "LaLiga10porMovistarPlusPlus.es",
+  "LaLiga 10 por Movistar Plus+",
+  "Movistar LaLiga 10"
+ ],
+ [
+  "LaLiga1porMovistarPlusPlus.es",
+  "LaLiga 1 por Movistar Plus+",
+  "Movistar LaLiga 1"
+ ],
+ [
+  "LaLiga8porMovistarPlusPlus.es",
+  "LaLiga 8 por Movistar Plus+",
+  "Movistar LaLiga 8"
+ ],
+ [
+  "LaLiga9porMovistarPlusPlus.es",
+  "LaLiga 9 por Movistar Plus+",
+  "Movistar LaLiga 9"
+ ],
+ [
+  "LaLigaHypermotion.es",
+  "LaLiga Hypermotion",
+  "LaLiga SmartBank",
+  "LaLiga 1|2|3",
+  "LaLiga2",
+  "Liga Adelante",
+  "Liga BBVA"
+ ],
+ [
+  "LaLigaHypermotion2.es",
+  "LaLiga Hypermotion 2"
+ ],
+ [
+  "LaLigaHypermotion3.es",
+  "LaLiga Hypermotion 3"
+ ],
+ [
+  "LaLigaInside.es",
+  "LaLiga Inside"
+ ],
+ [
+  "LaLigaTV.es",
+  "LaLiga TV"
+ ],
+ [
+  "LaLigaTV2porMovistarPlusPlus.es",
+  "LaLigaTV 2 por Movistar Plus+",
+  "LaLiga 2 por Movistar Plus+",
+  "Movistar LaLiga 2"
+ ],
+ [
+  "LaLigaTV3porMovistarPlusPlus.es",
+  "LaLigaTV 3 por Movistar Plus+",
+  "LaLiga 3 por Movistar Plus+",
+  "Movistar LaLiga 3"
+ ],
+ [
+  "LaLigaTV4porMovistarPlusPlus.es",
+  "LaLigaTV 4 por Movistar Plus+",
+  "LaLiga 4 por Movistar Plus+",
+  "Movistar LaLiga 4"
+ ],
+ [
+  "LaLigaTV5porMovistarPlusPlus.es",
+  "LaLigaTV 5 por Movistar Plus+",
+  "LaLiga 5 por Movistar Plus+",
+  "Movistar LaLiga 5"
+ ],
+ [
+  "LaLigaTV6porMovistarPlusPlus.es",
+  "LaLigaTV 6 por Movistar Plus+",
+  "LaLiga 6 por Movistar Plus+",
+  "Movistar LaLiga 6"
+ ],
+ [
+  "LaLigaTV7porMovistarPlusPlus.es",
+  "LaLigaTV 7 por Movistar Plus+",
+  "LaLiga 7 por Movistar Plus+",
+  "Movistar LaLiga 7"
+ ],
+ [
+  "LaLigaTVBar.es",
+  "LaLiga TV Bar"
+ ],
+ [
+  "LaLigaTVBar1.es",
+  "LaLiga TV Bar 1"
+ ],
+ [
+  "LaLigaTVBar2.es",
+  "LaLiga TV Bar 2"
+ ],
+ [
+  "LaLigaTVBar3.es",
+  "LaLiga TV Bar 3"
+ ],
+ [
+  "LaLigaTVBar4.es",
+  "LaLiga TV Bar 4"
+ ],
+ [
+  "LaLigaTVUHDporMovistarPlusPlus.es",
+  "LaLigaTV UHD por Movistar Plus+",
+  "LaLiga UHD por Movistar Plus+",
+  "Movistar LaLiga UHD"
+ ],
+ [
+  "LaLigaTVporMovistarPlusPlus.es",
+  "LaLigaTV por Movistar Plus+",
+  "LaLiga por Movistar Plus+",
+  "Movistar LaLiga"
+ ],
+ [
+  "LaLiganaZap.ao",
+  "LaLiga na Zap"
+ ],
+ [
+  "LaRedondaTV.ec",
+  "La Redonda TV"
+ ],
+ [
+  "LaTribuDeport1120AM.py",
+  "La Tribu Deport 1120 AM"
+ ],
+ [
+  "LacrosseTV.us",
+  "Lacrosse TV",
+  "Lax Sports Network TV"
+ ],
+ [
+  "LaoESTV.la",
+  "Lao ESTV"
+ ],
+ [
+  "LatinAmericanSportsUSA.us",
+  "Latin American Sports USA",
+  "AyM"
+ ],
+ [
+  "LazioStyleChannel.it",
+  "Lazio Style Channel"
+ ],
+ [
+  "LeafsNationNetwork.ca",
+  "Leafs Nation Network"
+ ],
+ [
+  "LevelUpTV.mx",
+  "LevelUp TV"
+ ],
+ [
+  "LibyaSportTV1.ly",
+  "Libya Sport TV 1",
+  "قناة ليبيا الرياضية"
+ ],
+ [
+  "LibyaSportTV2.ly",
+  "Libya Sport TV 2",
+  "قناة ليبيا الرياضية"
+ ],
+ [
+  "LifeSportsTV.kr",
+  "Life Sports TV",
+  "생활체육TV"
+ ],
+ [
+  "LigaMexicanadeBeisbol.mx",
+  "Liga Mexicana de Beisbol",
+  "Liga Mexicana de Béisbol"
+ ],
+ [
+  "LigadeCampeones10porMovistarPlusPlus.es",
+  "Liga de Campeones 10 por Movistar Plus+",
+  "Movistar Liga de Campeones 10"
+ ],
+ [
+  "LigadeCampeones11porMovistarPlusPlus.es",
+  "Liga de Campeones 11 por Movistar Plus+",
+  "Movistar Liga de Campeones 11"
+ ],
+ [
+  "LigadeCampeones12porMovistarPlusPlus.es",
+  "Liga de Campeones 12 por Movistar Plus+",
+  "Movistar Liga de Campeones 12"
+ ],
+ [
+  "LigadeCampeones13porMovistarPlusPlus.es",
+  "Liga de Campeones 13 por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones14porMovistarPlusPlus.es",
+  "Liga de Campeones 14 por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones15porMovistarPlusPlus.es",
+  "Liga de Campeones 15 por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones16porMovistarPlusPlus.es",
+  "Liga de Campeones 16 por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones17porMovistarPlusPlus.es",
+  "Liga de Campeones 17 por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones2UHDporMovistarPlusPlus.es",
+  "Liga de Campeones 2 UHD por Movistar Plus+"
+ ],
+ [
+  "LigadeCampeones2porMovistarPlusPlus.es",
+  "Liga de Campeones 2 por Movistar Plus+",
+  "Movistar Liga de Campeones 2"
+ ],
+ [
+  "LigadeCampeones3porMovistarPlusPlus.es",
+  "Liga de Campeones 3 por Movistar Plus+",
+  "Movistar Liga de Campeones 3"
+ ],
+ [
+  "LigadeCampeones4porMovistarPlusPlus.es",
+  "Liga de Campeones 4 por Movistar Plus+",
+  "Movistar Liga de Campeones 4"
+ ],
+ [
+  "LigadeCampeones5porMovistarPlusPlus.es",
+  "Liga de Campeones 5 por Movistar Plus+",
+  "Movistar Liga de Campeones 5"
+ ],
+ [
+  "LigadeCampeones6porMovistarPlusPlus.es",
+  "Liga de Campeones 6 por Movistar Plus+",
+  "Movistar Liga de Campeones 6"
+ ],
+ [
+  "LigadeCampeones7porMovistarPlusPlus.es",
+  "Liga de Campeones 7 por Movistar Plus+",
+  "Movistar Liga de Campeones 7"
+ ],
+ [
+  "LigadeCampeones8porMovistarPlusPlus.es",
+  "Liga de Campeones 8 por Movistar Plus+",
+  "Movistar Liga de Campeones 8"
+ ],
+ [
+  "LigadeCampeones9porMovistarPlusPlus.es",
+  "Liga de Campeones 9 por Movistar Plus+",
+  "Movistar Liga de Campeones 9"
+ ],
+ [
+  "LigadeCampeonesUHDporMovistarPlusPlus.es",
+  "Liga de Campeones UHD por Movistar Plus+",
+  "Movistar Liga de Campeones UHD"
+ ],
+ [
+  "LigadeCampeonesporMovistarPlusPlus.es",
+  "Liga de Campeones por Movistar Plus+",
+  "Movistar Liga de Campeones"
+ ],
+ [
+  "Ligue1Plus.fr",
+  "Ligue 1+"
+ ],
+ [
+  "LigueNationaledeHockey1.ca",
+  "Ligue Nationale de Hockey 1"
+ ],
+ [
+  "LigueNationaledeHockey2.ca",
+  "Ligue Nationale de Hockey 2"
+ ],
+ [
+  "LiptakoTV.ne",
+  "Liptako TV"
+ ],
+ [
+  "LocalHorseRacingNine701.jp",
+  "Local Horse Racing Nine 701",
+  "地方競馬ナイン 701"
+ ],
+ [
+  "LocalHorseRacingNine702.jp",
+  "Local Horse Racing Nine 702",
+  "地方競馬ナイン 702"
+ ],
+ [
+  "LocalHorseRacingNine703.jp",
+  "Local Horse Racing Nine 703",
+  "地方競馬ナイン 703"
+ ],
+ [
+  "LocalHorseRacingNineSELECT.jp",
+  "Local Horse Racing Nine SELECT",
+  "地方競馬ナインSELECT"
+ ],
+ [
+  "Loversenykozvetites.hu",
+  "Loverseny kozvetites",
+  "Lóverseny közvetítés"
+ ],
+ [
+  "Loviribolov.rs",
+  "Lov i ribolov"
+ ],
+ [
+  "LuchaLibreAAA.us",
+  "Lucha Libre AAA"
+ ],
+ [
+  "LuckyBetEPL.ng",
+  "LuckyBet EPL"
+ ],
+ [
+  "LuckyBetLaLiga.ng",
+  "LuckyBet LaLiga"
+ ],
+ [
+  "LuckyJacktv.lu",
+  "Lucky Jack.tv"
+ ],
+ [
+  "LuckyPicks.gr",
+  "Lucky Picks"
+ ],
+ [
+  "LutteTV.sn",
+  "Lutte TV"
+ ],
+ [
+  "M4Sport.hu",
+  "M4 Sport"
+ ],
+ [
+  "M4SportPlus.hu",
+  "M4 Sport+"
+ ],
+ [
+  "MASN.us",
+  "MASN"
+ ],
+ [
+  "MASN2.us",
+  "MASN2"
+ ],
+ [
+  "MAXSports.id",
+  "MAX Sports"
+ ],
+ [
+  "MBC11.mu",
+  "MBC 11"
+ ],
+ [
+  "MBCSportsPlus.kr",
+  "MBC Sports+",
+  "MBC 스포츠플러스"
+ ],
+ [
+  "MCTVInfoSportsChannel.mo",
+  "MCTV Info-Sports Channel",
+  "有線資訊體育台"
+ ],
+ [
+  "MEGOGOSport.ua",
+  "MEGOGO Sport",
+  "МЕГОГО Спорт"
+ ],
+ [
+  "MGGTV.fr",
+  "MGG TV"
+ ],
+ [
+  "MLB.us",
+  "MLB"
+ ],
+ [
+  "MLBExtraInnings1.us",
+  "MLB Extra Innings 1"
+ ],
+ [
+  "MLBExtraInnings10.us",
+  "MLB Extra Innings 10"
+ ],
+ [
+  "MLBExtraInnings11.us",
+  "MLB Extra Innings 11"
+ ],
+ [
+  "MLBExtraInnings12.us",
+  "MLB Extra Innings 12"
+ ],
+ [
+  "MLBExtraInnings13.us",
+  "MLB Extra Innings 13"
+ ],
+ [
+  "MLBExtraInnings14.us",
+  "MLB Extra Innings 14"
+ ],
+ [
+  "MLBExtraInnings15.us",
+  "MLB Extra Innings 15"
+ ],
+ [
+  "MLBExtraInnings16.us",
+  "MLB Extra Innings 16"
+ ],
+ [
+  "MLBExtraInnings17.us",
+  "MLB Extra Innings 17"
+ ],
+ [
+  "MLBExtraInnings18.us",
+  "MLB Extra Innings 18"
+ ],
+ [
+  "MLBExtraInnings19.us",
+  "MLB Extra Innings 19"
+ ],
+ [
+  "MLBExtraInnings2.us",
+  "MLB Extra Innings 2"
+ ],
+ [
+  "MLBExtraInnings20.us",
+  "MLB Extra Innings 20"
+ ],
+ [
+  "MLBExtraInnings21.us",
+  "MLB Extra Innings 21"
+ ],
+ [
+  "MLBExtraInnings22.us",
+  "MLB Extra Innings 22"
+ ],
+ [
+  "MLBExtraInnings23.us",
+  "MLB Extra Innings 23"
+ ],
+ [
+  "MLBExtraInnings24.us",
+  "MLB Extra Innings 24"
+ ],
+ [
+  "MLBExtraInnings25.us",
+  "MLB Extra Innings 25"
+ ],
+ [
+  "MLBExtraInnings26.us",
+  "MLB Extra Innings 26"
+ ],
+ [
+  "MLBExtraInnings27.us",
+  "MLB Extra Innings 27"
+ ],
+ [
+  "MLBExtraInnings28.us",
+  "MLB Extra Innings 28"
+ ],
+ [
+  "MLBExtraInnings29.us",
+  "MLB Extra Innings 29"
+ ],
+ [
+  "MLBExtraInnings3.us",
+  "MLB Extra Innings 3"
+ ],
+ [
+  "MLBExtraInnings30.us",
+  "MLB Extra Innings 30"
+ ],
+ [
+  "MLBExtraInnings4.us",
+  "MLB Extra Innings 4"
+ ],
+ [
+  "MLBExtraInnings5.us",
+  "MLB Extra Innings 5"
+ ],
+ [
+  "MLBExtraInnings6.us",
+  "MLB Extra Innings 6"
+ ],
+ [
+  "MLBExtraInnings7.us",
+  "MLB Extra Innings 7"
+ ],
+ [
+  "MLBExtraInnings721.us",
+  "MLB Extra Innings 721"
+ ],
+ [
+  "MLBExtraInnings722.us",
+  "MLB Extra Innings 722"
+ ],
+ [
+  "MLBExtraInnings723.us",
+  "MLB Extra Innings 723"
+ ],
+ [
+  "MLBExtraInnings724.us",
+  "MLB Extra Innings 724"
+ ],
+ [
+  "MLBExtraInnings725.us",
+  "MLB Extra Innings 725"
+ ],
+ [
+  "MLBExtraInnings726.us",
+  "MLB Extra Innings 726"
+ ],
+ [
+  "MLBExtraInnings727.us",
+  "MLB Extra Innings 727"
+ ],
+ [
+  "MLBExtraInnings728.us",
+  "MLB Extra Innings 728"
+ ],
+ [
+  "MLBExtraInnings729.us",
+  "MLB Extra Innings 729"
+ ],
+ [
+  "MLBExtraInnings730.us",
+  "MLB Extra Innings 730"
+ ],
+ [
+  "MLBExtraInnings731.us",
+  "MLB Extra Innings 731"
+ ],
+ [
+  "MLBExtraInnings732.us",
+  "MLB Extra Innings 732"
+ ],
+ [
+  "MLBExtraInnings733.us",
+  "MLB Extra Innings 733"
+ ],
+ [
+  "MLBExtraInnings734.us",
+  "MLB Extra Innings 734"
+ ],
+ [
+  "MLBExtraInnings735.us",
+  "MLB Extra Innings 735"
+ ],
+ [
+  "MLBExtraInnings736.us",
+  "MLB Extra Innings 736"
+ ],
+ [
+  "MLBExtraInnings737.us",
+  "MLB Extra Innings 737"
+ ],
+ [
+  "MLBExtraInnings738.us",
+  "MLB Extra Innings 738"
+ ],
+ [
+  "MLBExtraInnings739.us",
+  "MLB Extra Innings 739"
+ ],
+ [
+  "MLBExtraInnings740.us",
+  "MLB Extra Innings 740"
+ ],
+ [
+  "MLBExtraInnings741.us",
+  "MLB Extra Innings 741"
+ ],
+ [
+  "MLBExtraInnings742.us",
+  "MLB Extra Innings 742"
+ ],
+ [
+  "MLBExtraInnings743.us",
+  "MLB Extra Innings 743"
+ ],
+ [
+  "MLBExtraInnings744.us",
+  "MLB Extra Innings 744"
+ ],
+ [
+  "MLBExtraInnings745.us",
+  "MLB Extra Innings 745"
+ ],
+ [
+  "MLBExtraInnings746.us",
+  "MLB Extra Innings 746"
+ ],
+ [
+  "MLBExtraInnings747.us",
+  "MLB Extra Innings 747"
+ ],
+ [
+  "MLBExtraInnings748.us",
+  "MLB Extra Innings 748"
+ ],
+ [
+  "MLBExtraInnings749.us",
+  "MLB Extra Innings 749"
+ ],
+ [
+  "MLBExtraInnings8.us",
+  "MLB Extra Innings 8"
+ ],
+ [
+  "MLBExtraInnings9.us",
+  "MLB Extra Innings 9"
+ ],
+ [
+  "MLBNetwork.us",
+  "MLB Network"
+ ],
+ [
+  "MLBNetworkAlternate.us",
+  "MLB Network Alternate"
+ ],
+ [
+  "MLBStrikeZone.us",
+  "MLB Strike Zone",
+  "MLB Network Strike Zone"
+ ],
+ [
+  "MLS.us",
+  "MLS"
+ ],
+ [
+  "MMAJunkie.us",
+  "MMA Junkie"
+ ],
+ [
+  "MMATV.us",
+  "MMA TV"
+ ],
+ [
+  "MMATVcom.ru",
+  "MMA-TV.com",
+  "M-1 Global",
+  "M1 Global"
+ ],
+ [
+  "MNBSport.mn",
+  "MNB Sport"
+ ],
+ [
+  "MNBSports.mn",
+  "MNB Sports"
+ ],
+ [
+  "MNetSport.mk",
+  "M-Net Sport"
+ ],
+ [
+  "MONOMAXSports.th",
+  "MONOMAX Sports"
+ ],
+ [
+  "MRT3.mk",
+  "MRT 3"
+ ],
+ [
+  "MRTVSports.mm",
+  "MRTV Sports"
+ ],
+ [
+  "MSG.us",
+  "MSG"
+ ],
+ [
+  "MSG2.us",
+  "MSG 2"
+ ],
+ [
+  "MSGPlus.us",
+  "MSG Plus"
+ ],
+ [
+  "MSGPlus2.us",
+  "MSG Plus 2"
+ ],
+ [
+  "MSGWesternNewYork.us",
+  "MSG Western New York"
+ ],
+ [
+  "MSITV.cm",
+  "MSI TV",
+  "Média Sport Infos"
+ ],
+ [
+  "MSSports.uy",
+  "MS Sports"
+ ],
+ [
+  "MSSports2.uy",
+  "MS Sports 2"
+ ],
+ [
+  "MSports.pk",
+  "M Sports"
+ ],
+ [
+  "MTRSPT1.us",
+  "MTRSPT1",
+  "Motorsport One"
+ ],
+ [
+  "MTVUrheilu1.fi",
+  "MTV Urheilu 1"
+ ],
+ [
+  "MTVUrheilu2.fi",
+  "MTV Urheilu 2"
+ ],
+ [
+  "MUTV.uk",
+  "MUTV"
+ ],
+ [
+  "MZSports.cr",
+  "MZ Sports"
+ ],
+ [
+  "MadeinBOTV.it",
+  "MadeinBO TV",
+  "Canale 88"
+ ],
+ [
+  "MagentaSport.de",
+  "Magenta Sport"
+ ],
+ [
+  "MagicSportsTV.rw",
+  "Magic Sports TV"
+ ],
+ [
+  "MaharEsports.mm",
+  "Mahar Esports"
+ ],
+ [
+  "MainEvent.au",
+  "Main Event"
+ ],
+ [
+  "MaincastCybersport.ua",
+  "Maincast Cybersport"
+ ],
+ [
+  "MaincastSport.ua",
+  "Maincast Sport"
+ ],
+ [
+  "MampalaTV.cd",
+  "Mampala TV"
+ ],
+ [
+  "MarqueeSportsNetwork.us",
+  "Marquee Sports Network"
+ ],
+ [
+  "MasCiclismoTV.cr",
+  "Mas Ciclismo TV",
+  "Más Ciclismo TV",
+  "+ Ciclismo TV"
+ ],
+ [
+  "Match.ru",
+  "Match!",
+  "Матч!"
+ ],
+ [
+  "Match4.hu",
+  "Match4"
+ ],
+ [
+  "MatchArena.ru",
+  "Match! Arena",
+  "Матч! Арена"
+ ],
+ [
+  "MatchBoets.ru",
+  "Match! Boets",
+  "Матч! Боец"
+ ],
+ [
+  "MatchFutbol1.ru",
+  "Match! Futbol 1",
+  "Матч! Футбол 1"
+ ],
+ [
+  "MatchFutbol2.ru",
+  "Match! Futbol 2",
+  "Матч! Футбол 2"
+ ],
+ [
+  "MatchFutbol3.ru",
+  "Match! Futbol 3",
+  "Матч! Футбол 3"
+ ],
+ [
+  "MatchIgra.ru",
+  "Match! Igra",
+  "Матч! Игра"
+ ],
+ [
+  "MatchPlaneta.ru",
+  "Match! Planeta",
+  "Матч! Планета"
+ ],
+ [
+  "MatchPremier.ru",
+  "Match! Premier",
+  "Матч! Премьер"
+ ],
+ [
+  "MatchStrana.ru",
+  "Match! Strana",
+  "Матч! Страна"
+ ],
+ [
+  "MatchUltra.ru",
+  "Match! Ultra",
+  "Матч! Ультра"
+ ],
+ [
+  "MaxSport1.bg",
+  "Max Sport 1"
+ ],
+ [
+  "MaxSport2.bg",
+  "Max Sport 2"
+ ],
+ [
+  "MaxSport3.bg",
+  "Max Sport 3"
+ ],
+ [
+  "MaxSport4.bg",
+  "Max Sport 4"
+ ],
+ [
+  "MegaSports.mx",
+  "Mega Sports"
+ ],
+ [
+  "MegogoGong.ua",
+  "Megogo Gong"
+ ],
+ [
+  "MeridianoTV.ve",
+  "Meridiano TV"
+ ],
+ [
+  "MerryBet.ng",
+  "MerryBet"
+ ],
+ [
+  "MilanTV.it",
+  "Milan TV",
+  "Milan Channel"
+ ],
+ [
+  "MonsterJam.us",
+  "Monster Jam"
+ ],
+ [
+  "MonterricoTV.pe",
+  "Monterrico TV"
+ ],
+ [
+  "MonumentalSportsNetwork.us",
+  "Monumental Sports Network",
+  "MNMT"
+ ],
+ [
+  "MonumentalSportsNetwork2.us",
+  "Monumental Sports Network 2",
+  "MNMT 2"
+ ],
+ [
+  "MoreThanSportsTV.de",
+  "More Than Sports TV"
+ ],
+ [
+  "MotoGPChannel.uk",
+  "MotoGP Channel",
+  "MotoGP",
+  "Moto GP"
+ ],
+ [
+  "MotorsportTVFast.us",
+  "Motorsport TV Fast"
+ ],
+ [
+  "Motorsporttv.fr",
+  "Motorsport.tv"
+ ],
+ [
+  "MovistarDeportes.pe",
+  "Movistar Deportes"
+ ],
+ [
+  "MovistarEventos.pe",
+  "Movistar Eventos"
+ ],
+ [
+  "MpiraTV.mw",
+  "Mpira TV"
+ ],
+ [
+  "Multideporte.es",
+  "Multideporte"
+ ],
+ [
+  "MultivisionSports.gt",
+  "Multivision Sports",
+  "Multivisión Sports"
+ ],
+ [
+  "MundoNauticaTV.es",
+  "Mundo Nautica TV",
+  "Mundo Náutica TV"
+ ],
+ [
+  "MuviTVSports.zm",
+  "Muvi TV Sports"
+ ],
+ [
+  "MySports2.ch",
+  "MySports 2"
+ ],
+ [
+  "MySports2French.ch",
+  "MySports 2 French"
+ ],
+ [
+  "MySports3.ch",
+  "MySports 3"
+ ],
+ [
+  "MySports3French.ch",
+  "MySports 3 French"
+ ],
+ [
+  "MySports4.ch",
+  "MySports 4"
+ ],
+ [
+  "MySports4French.ch",
+  "MySports 4 French"
+ ],
+ [
+  "MySports5.ch",
+  "MySports 5"
+ ],
+ [
+  "MySports5French.ch",
+  "MySports 5 French"
+ ],
+ [
+  "MySports6.ch",
+  "MySports 6"
+ ],
+ [
+  "MySports6French.ch",
+  "MySports 6 French"
+ ],
+ [
+  "MySports7.ch",
+  "MySports 7"
+ ],
+ [
+  "MySports7French.ch",
+  "MySports 7 French"
+ ],
+ [
+  "MySports8.ch",
+  "MySports 8"
+ ],
+ [
+  "MySports8French.ch",
+  "MySports 8 French"
+ ],
+ [
+  "MySports9.ch",
+  "MySports 9"
+ ],
+ [
+  "MySports9French.ch",
+  "MySports 9 French"
+ ],
+ [
+  "MySportsOne.ch",
+  "MySports One"
+ ],
+ [
+  "MySportsOneFrench.ch",
+  "MySports One French"
+ ],
+ [
+  "MycoSports247.pk",
+  "Myco Sports 24/7"
+ ],
+ [
+  "NASCARChannel.us",
+  "NASCAR Channel"
+ ],
+ [
+  "NBAAntenaPlay.ro",
+  "NBA AntenaPlay"
+ ],
+ [
+  "NBALeaguePass.us",
+  "NBA League Pass"
+ ],
+ [
+  "NBALeaguePass1.us",
+  "NBA League Pass 1"
+ ],
+ [
+  "NBALeaguePass10.us",
+  "NBA League Pass 10"
+ ],
+ [
+  "NBALeaguePass11.us",
+  "NBA League Pass 11"
+ ],
+ [
+  "NBALeaguePass12.us",
+  "NBA League Pass 12"
+ ],
+ [
+  "NBALeaguePass13.us",
+  "NBA League Pass 13"
+ ],
+ [
+  "NBALeaguePass14.us",
+  "NBA League Pass 14"
+ ],
+ [
+  "NBALeaguePass15.us",
+  "NBA League Pass 15"
+ ],
+ [
+  "NBALeaguePass16.us",
+  "NBA League Pass 16"
+ ],
+ [
+  "NBALeaguePass17.us",
+  "NBA League Pass 17"
+ ],
+ [
+  "NBALeaguePass18.us",
+  "NBA League Pass 18"
+ ],
+ [
+  "NBALeaguePass19.us",
+  "NBA League Pass 19"
+ ],
+ [
+  "NBALeaguePass2.us",
+  "NBA League Pass 2"
+ ],
+ [
+  "NBALeaguePass20.us",
+  "NBA League Pass 20"
+ ],
+ [
+  "NBALeaguePass21.us",
+  "NBA League Pass 21"
+ ],
+ [
+  "NBALeaguePass22.us",
+  "NBA League Pass 22"
+ ],
+ [
+  "NBALeaguePass23.us",
+  "NBA League Pass 23"
+ ],
+ [
+  "NBALeaguePass24.us",
+  "NBA League Pass 24"
+ ],
+ [
+  "NBALeaguePass25.us",
+  "NBA League Pass 25"
+ ],
+ [
+  "NBALeaguePass26.us",
+  "NBA League Pass 26"
+ ],
+ [
+  "NBALeaguePass27.us",
+  "NBA League Pass 27"
+ ],
+ [
+  "NBALeaguePass28.us",
+  "NBA League Pass 28"
+ ],
+ [
+  "NBALeaguePass29.us",
+  "NBA League Pass 29"
+ ],
+ [
+  "NBALeaguePass3.us",
+  "NBA League Pass 3"
+ ],
+ [
+  "NBALeaguePass30.us",
+  "NBA League Pass 30"
+ ],
+ [
+  "NBALeaguePass4.us",
+  "NBA League Pass 4"
+ ],
+ [
+  "NBALeaguePass5.us",
+  "NBA League Pass 5"
+ ],
+ [
+  "NBALeaguePass6.us",
+  "NBA League Pass 6"
+ ],
+ [
+  "NBALeaguePass7.us",
+  "NBA League Pass 7"
+ ],
+ [
+  "NBALeaguePass750.us",
+  "NBA League Pass 750"
+ ],
+ [
+  "NBALeaguePass751.us",
+  "NBA League Pass 751"
+ ],
+ [
+  "NBALeaguePass752.us",
+  "NBA League Pass 752"
+ ],
+ [
+  "NBALeaguePass753.us",
+  "NBA League Pass 753"
+ ],
+ [
+  "NBALeaguePass754.us",
+  "NBA League Pass 754"
+ ],
+ [
+  "NBALeaguePass755.us",
+  "NBA League Pass 755"
+ ],
+ [
+  "NBALeaguePass756.us",
+  "NBA League Pass 756"
+ ],
+ [
+  "NBALeaguePass757.us",
+  "NBA League Pass 757"
+ ],
+ [
+  "NBALeaguePass758.us",
+  "NBA League Pass 758"
+ ],
+ [
+  "NBALeaguePass759.us",
+  "NBA League Pass 759"
+ ],
+ [
+  "NBALeaguePass760.us",
+  "NBA League Pass 760"
+ ],
+ [
+  "NBALeaguePass761.us",
+  "NBA League Pass 761"
+ ],
+ [
+  "NBALeaguePass762.us",
+  "NBA League Pass 762"
+ ],
+ [
+  "NBALeaguePass763.us",
+  "NBA League Pass 763"
+ ],
+ [
+  "NBALeaguePass764.us",
+  "NBA League Pass 764"
+ ],
+ [
+  "NBALeaguePass765.us",
+  "NBA League Pass 765"
+ ],
+ [
+  "NBALeaguePass766.us",
+  "NBA League Pass 766"
+ ],
+ [
+  "NBALeaguePass767.us",
+  "NBA League Pass 767"
+ ],
+ [
+  "NBALeaguePass768.us",
+  "NBA League Pass 768"
+ ],
+ [
+  "NBALeaguePass8.us",
+  "NBA League Pass 8"
+ ],
+ [
+  "NBALeaguePass9.us",
+  "NBA League Pass 9"
+ ],
+ [
+  "NBATV.us",
+  "NBA TV"
+ ],
+ [
+  "NBATVCanada.ca",
+  "NBA TV Canada",
+  "NBA TV"
+ ],
+ [
+  "NBATVInternational.us",
+  "NBA TV International"
+ ],
+ [
+  "NBATVLatinAmerica.us",
+  "NBA TV Latin America"
+ ],
+ [
+  "NBATVPhilippines.ph",
+  "NBA TV Philippines",
+  "NBA Premium TV"
+ ],
+ [
+  "NBCSN.us",
+  "NBCSN",
+  "NBC Sports Network"
+ ],
+ [
+  "NBCSportsBayArea.us",
+  "NBC Sports Bay Area"
+ ],
+ [
+  "NBCSportsBayAreaPlus.us",
+  "NBC Sports Bay Area Plus"
+ ],
+ [
+  "NBCSportsBoston.us",
+  "NBC Sports Boston"
+ ],
+ [
+  "NBCSportsCalifornia.us",
+  "NBC Sports California"
+ ],
+ [
+  "NBCSportsCaliforniaPlus.us",
+  "NBC Sports California Plus",
+  "NBCSCA+"
+ ],
+ [
+  "NBCSportsNOW.us",
+  "NBC Sports NOW",
+  "NBC Sports"
+ ],
+ [
+  "NBCSportsPhiladelphia.us",
+  "NBC Sports Philadelphia"
+ ],
+ [
+  "NBCSportsPhiladelphiaPlus.us",
+  "NBC Sports Philadelphia Plus"
+ ],
+ [
+  "NBCXtra.pg",
+  "NBC Xtra"
+ ],
+ [
+  "NBSSport.ug",
+  "NBS Sport"
+ ],
+ [
+  "NCAANXT.ph",
+  "NCAA NXT"
+ ],
+ [
+  "NCAASeasonTicket0.us",
+  "NCAA Season Ticket 0"
+ ],
+ [
+  "NCAASeasonTicket1.us",
+  "NCAA Season Ticket 1"
+ ],
+ [
+  "NCAASeasonTicket2.us",
+  "NCAA Season Ticket 2"
+ ],
+ [
+  "NCAASeasonTicket3.us",
+  "NCAA Season Ticket 3"
+ ],
+ [
+  "NCAASeasonTicket4.us",
+  "NCAA Season Ticket 4"
+ ],
+ [
+  "NCAASeasonTicket5.us",
+  "NCAA Season Ticket 5"
+ ],
+ [
+  "NCNSports.gy",
+  "NCN Sports"
+ ],
+ [
+  "NESN.us",
+  "NESN"
+ ],
+ [
+  "NESNPlus.us",
+  "NESN Plus",
+  "New England Sports Network Plus"
+ ],
+ [
+  "NFLChannel.us",
+  "NFL Channel"
+ ],
+ [
+  "NFLNetwork.us",
+  "NFL Network"
+ ],
+ [
+  "NFLRedZone.us",
+  "NFL RedZone"
+ ],
+ [
+  "NFLSundayTicket.us",
+  "NFL Sunday Ticket"
+ ],
+ [
+  "NFLSundayTicket1.us",
+  "NFL Sunday Ticket 1"
+ ],
+ [
+  "NFLSundayTicket10.us",
+  "NFL Sunday Ticket 10"
+ ],
+ [
+  "NFLSundayTicket11.us",
+  "NFL Sunday Ticket 11"
+ ],
+ [
+  "NFLSundayTicket12.us",
+  "NFL Sunday Ticket 12"
+ ],
+ [
+  "NFLSundayTicket13.us",
+  "NFL Sunday Ticket 13"
+ ],
+ [
+  "NFLSundayTicket14.us",
+  "NFL Sunday Ticket 14"
+ ],
+ [
+  "NFLSundayTicket15.us",
+  "NFL Sunday Ticket 15"
+ ],
+ [
+  "NFLSundayTicket16.us",
+  "NFL Sunday Ticket 16"
+ ],
+ [
+  "NFLSundayTicket17.us",
+  "NFL Sunday Ticket 17"
+ ],
+ [
+  "NFLSundayTicket18.us",
+  "NFL Sunday Ticket 18"
+ ],
+ [
+  "NFLSundayTicket2.us",
+  "NFL Sunday Ticket 2"
+ ],
+ [
+  "NFLSundayTicket3.us",
+  "NFL Sunday Ticket 3"
+ ],
+ [
+  "NFLSundayTicket4.us",
+  "NFL Sunday Ticket 4"
+ ],
+ [
+  "NFLSundayTicket5.us",
+  "NFL Sunday Ticket 5"
+ ],
+ [
+  "NFLSundayTicket6.us",
+  "NFL Sunday Ticket 6"
+ ],
+ [
+  "NFLSundayTicket7.us",
+  "NFL Sunday Ticket 7"
+ ],
+ [
+  "NFLSundayTicket8.us",
+  "NFL Sunday Ticket 8"
+ ],
+ [
+  "NFLSundayTicket9.us",
+  "NFL Sunday Ticket 9"
+ ],
+ [
+  "NFLSundayTicketFantasyZone.us",
+  "NFL Sunday Ticket Fantasy Zone"
+ ],
+ [
+  "NFLSundayTicketRedZone.us",
+  "NFL Sunday Ticket RedZone"
+ ],
+ [
+  "NHLAntenaPlay.ro",
+  "NHL AntenaPlay"
+ ],
+ [
+  "NHLCenterIce1.us",
+  "NHL Center Ice 1"
+ ],
+ [
+  "NHLCenterIce10.us",
+  "NHL Center Ice 10"
+ ],
+ [
+  "NHLCenterIce11.us",
+  "NHL Center Ice 11"
+ ],
+ [
+  "NHLCenterIce12.us",
+  "NHL Center Ice 12"
+ ],
+ [
+  "NHLCenterIce13.us",
+  "NHL Center Ice 13"
+ ],
+ [
+  "NHLCenterIce14.us",
+  "NHL Center Ice 14"
+ ],
+ [
+  "NHLCenterIce15.us",
+  "NHL Center Ice 15"
+ ],
+ [
+  "NHLCenterIce16.us",
+  "NHL Center Ice 16"
+ ],
+ [
+  "NHLCenterIce17.us",
+  "NHL Center Ice 17"
+ ],
+ [
+  "NHLCenterIce18.us",
+  "NHL Center Ice 18"
+ ],
+ [
+  "NHLCenterIce19.us",
+  "NHL Center Ice 19"
+ ],
+ [
+  "NHLCenterIce2.us",
+  "NHL Center Ice 2"
+ ],
+ [
+  "NHLCenterIce20.us",
+  "NHL Center Ice 20"
+ ],
+ [
+  "NHLCenterIce21.us",
+  "NHL Center Ice 21"
+ ],
+ [
+  "NHLCenterIce22.us",
+  "NHL Center Ice 22"
+ ],
+ [
+  "NHLCenterIce23.us",
+  "NHL Center Ice 23"
+ ],
+ [
+  "NHLCenterIce24.us",
+  "NHL Center Ice 24"
+ ],
+ [
+  "NHLCenterIce25.us",
+  "NHL Center Ice 25"
+ ],
+ [
+  "NHLCenterIce26.us",
+  "NHL Center Ice 26"
+ ],
+ [
+  "NHLCenterIce27.us",
+  "NHL Center Ice 27"
+ ],
+ [
+  "NHLCenterIce28.us",
+  "NHL Center Ice 28"
+ ],
+ [
+  "NHLCenterIce29.us",
+  "NHL Center Ice 29"
+ ],
+ [
+  "NHLCenterIce3.us",
+  "NHL Center Ice 3"
+ ],
+ [
+  "NHLCenterIce30.us",
+  "NHL Center Ice 30"
+ ],
+ [
+  "NHLCenterIce31.us",
+  "NHL Center Ice 31"
+ ],
+ [
+  "NHLCenterIce4.us",
+  "NHL Center Ice 4"
+ ],
+ [
+  "NHLCenterIce5.us",
+  "NHL Center Ice 5"
+ ],
+ [
+  "NHLCenterIce6.us",
+  "NHL Center Ice 6"
+ ],
+ [
+  "NHLCenterIce7.us",
+  "NHL Center Ice 7"
+ ],
+ [
+  "NHLCenterIce769.us",
+  "NHL Center Ice 769"
+ ],
+ [
+  "NHLCenterIce770.us",
+  "NHL Center Ice 770"
+ ],
+ [
+  "NHLCenterIce771.us",
+  "NHL Center Ice 771"
+ ],
+ [
+  "NHLCenterIce772.us",
+  "NHL Center Ice 772"
+ ],
+ [
+  "NHLCenterIce773.us",
+  "NHL Center Ice 773"
+ ],
+ [
+  "NHLCenterIce774.us",
+  "NHL Center Ice 774"
+ ],
+ [
+  "NHLCenterIce775.us",
+  "NHL Center Ice 775"
+ ],
+ [
+  "NHLCenterIce776.us",
+  "NHL Center Ice 776"
+ ],
+ [
+  "NHLCenterIce777.us",
+  "NHL Center Ice 777"
+ ],
+ [
+  "NHLCenterIce778.us",
+  "NHL Center Ice 778"
+ ],
+ [
+  "NHLCenterIce779.us",
+  "NHL Center Ice 779"
+ ],
+ [
+  "NHLCenterIce780.us",
+  "NHL Center Ice 780"
+ ],
+ [
+  "NHLCenterIce781.us",
+  "NHL Center Ice 781"
+ ],
+ [
+  "NHLCenterIce782.us",
+  "NHL Center Ice 782"
+ ],
+ [
+  "NHLCenterIce783.us",
+  "NHL Center Ice 783"
+ ],
+ [
+  "NHLCenterIce784.us",
+  "NHL Center Ice 784"
+ ],
+ [
+  "NHLCenterIce785.us",
+  "NHL Center Ice 785"
+ ],
+ [
+  "NHLCenterIce786.us",
+  "NHL Center Ice 786"
+ ],
+ [
+  "NHLCenterIce787.us",
+  "NHL Center Ice 787"
+ ],
+ [
+  "NHLCenterIce8.us",
+  "NHL Center Ice 8"
+ ],
+ [
+  "NHLCenterIce9.us",
+  "NHL Center Ice 9"
+ ],
+ [
+  "NHLCentreIce1.ca",
+  "NHL Centre Ice 1"
+ ],
+ [
+  "NHLCentreIce10.ca",
+  "NHL Centre Ice 10"
+ ],
+ [
+  "NHLCentreIce11.ca",
+  "NHL Centre Ice 11"
+ ],
+ [
+  "NHLCentreIce12.ca",
+  "NHL Centre Ice 12"
+ ],
+ [
+  "NHLCentreIce2.ca",
+  "NHL Centre Ice 2"
+ ],
+ [
+  "NHLCentreIce3.ca",
+  "NHL Centre Ice 3"
+ ],
+ [
+  "NHLCentreIce4.ca",
+  "NHL Centre Ice 4"
+ ],
+ [
+  "NHLCentreIce5.ca",
+  "NHL Centre Ice 5"
+ ],
+ [
+  "NHLCentreIce6.ca",
+  "NHL Centre Ice 6"
+ ],
+ [
+  "NHLCentreIce7.ca",
+  "NHL Centre Ice 7"
+ ],
+ [
+  "NHLCentreIce8.ca",
+  "NHL Centre Ice 8"
+ ],
+ [
+  "NHLCentreIce9.ca",
+  "NHL Centre Ice 9"
+ ],
+ [
+  "NHLCentreIceExtraInfoChannel.ca",
+  "NHL Centre Ice Extra Info Channel"
+ ],
+ [
+  "NHLNetwork.us",
+  "NHL Network"
+ ],
+ [
+  "NHLNetworkAlternate.us",
+  "NHL Network Alternate"
+ ],
+ [
+  "NHRATV.us",
+  "NHRA TV"
+ ],
+ [
+  "NSEventos1.uy",
+  "NS Eventos 1"
+ ],
+ [
+  "NSEventos2.uy",
+  "NS Eventos 2"
+ ],
+ [
+  "NSEventos3.uy",
+  "NS Eventos 3"
+ ],
+ [
+  "NSports.br",
+  "N Sports"
+ ],
+ [
+  "NSports.mn",
+  "N Sports"
+ ],
+ [
+  "NTASports24.ng",
+  "NTA Sports 24"
+ ],
+ [
+  "NWSport1.tg",
+  "NW Sport 1"
+ ],
+ [
+  "NWSport2.tg",
+  "NW Sport 2"
+ ],
+ [
+  "NauticalChannel.it",
+  "Nautical Channel"
+ ],
+ [
+  "NewJapanProWrestlingWorld.jp",
+  "New Japan Pro Wrestling World"
+ ],
+ [
+  "NextLevelSportsEntertainment.us",
+  "Next Level Sports Entertainment",
+  "Next Level Sports"
+ ],
+ [
+  "NicaSportsTV.ni",
+  "NicaSports TV"
+ ],
+ [
+  "NileSport.eg",
+  "Nile Sport"
+ ],
+ [
+  "NineNorthSportsChannel.us",
+  "NineNorth Sports Channel"
+ ],
+ [
+  "NitroCircus.us",
+  "Nitro Circus"
+ ],
+ [
+  "NitteleGPlus.jp",
+  "Nittele G+",
+  "日テレジータス"
+ ],
+ [
+  "NorthStarSportsEntertainmentNetwork.us",
+  "North Star Sports & Entertainment Network",
+  "North Star SEN"
+ ],
+ [
+  "NovaSport.bg",
+  "Nova Sport",
+  "Нова Спорт"
+ ],
+ [
+  "NovaSport.rs",
+  "Nova Sport"
+ ],
+ [
+  "NovaSport1.cz",
+  "Nova Sport 1",
+  "Nova Sport",
+  "Galaxie Sport",
+  "TV Galaxie"
+ ],
+ [
+  "NovaSport2.cz",
+  "Nova Sport 2"
+ ],
+ [
+  "NovaSport3.cz",
+  "Nova Sport 3"
+ ],
+ [
+  "NovaSport4.cz",
+  "Nova Sport 4"
+ ],
+ [
+  "Novasports1.gr",
+  "Novasports 1"
+ ],
+ [
+  "Novasports2.gr",
+  "Novasports 2"
+ ],
+ [
+  "Novasports3.gr",
+  "Novasports 3"
+ ],
+ [
+  "Novasports4.gr",
+  "Novasports 4"
+ ],
+ [
+  "Novasports5.gr",
+  "Novasports 5"
+ ],
+ [
+  "Novasports6.gr",
+  "Novasports 6"
+ ],
+ [
+  "NovasportsExtra1.gr",
+  "Novasports Extra 1"
+ ],
+ [
+  "NovasportsExtra2.gr",
+  "Novasports Extra 2"
+ ],
+ [
+  "NovasportsExtra3.gr",
+  "Novasports Extra 3"
+ ],
+ [
+  "NovasportsExtra4.gr",
+  "Novasports Extra 4"
+ ],
+ [
+  "NovasportsNews.gr",
+  "Novasports News"
+ ],
+ [
+  "NovasportsPremierLeague.gr",
+  "Novasports Premier League"
+ ],
+ [
+  "NovasportsPrime.gr",
+  "Novasports Prime"
+ ],
+ [
+  "NovasportsStart.gr",
+  "Novasports Start"
+ ],
+ [
+  "NudgeSportsChannel.ph",
+  "Nudge Sports Channel"
+ ],
+ [
+  "O2TVFotbal.cz",
+  "O2 TV Fotbal"
+ ],
+ [
+  "O2TVSport.cz",
+  "O2 TV Sport"
+ ],
+ [
+  "O2TVSport2.cz",
+  "O2 TV Sport 2"
+ ],
+ [
+  "O2TVSport3.cz",
+  "O2 TV Sport 3"
+ ],
+ [
+  "O2TVSport4.cz",
+  "O2 TV Sport 4"
+ ],
+ [
+  "O2TVSport5.cz",
+  "O2 TV Sport 5"
+ ],
+ [
+  "O2TVSport6.cz",
+  "O2 TV Sport 6"
+ ],
+ [
+  "O2TVTenis.cz",
+  "O2 TV Tenis"
+ ],
+ [
+  "OGN.kr",
+  "OGN"
+ ],
+ [
+  "OLPLAY.fr",
+  "OLPLAY",
+  "OL Play"
+ ],
+ [
+  "OMONOIATV.cy",
+  "OMONOIA TV"
+ ],
+ [
+  "ONFootball.vn",
+  "ON Football"
+ ],
+ [
+  "ONGolf.vn",
+  "ON Golf"
+ ],
+ [
+  "ONSports.vn",
+  "ON Sports"
+ ],
+ [
+  "ONSportsNews.vn",
+  "ON Sports News"
+ ],
+ [
+  "ONSportsPlus.vn",
+  "ON Sports+"
+ ],
+ [
+  "ORFSportPlus.at",
+  "ORF Sport+",
+  "ORF Sport Plus"
+ ],
+ [
+  "OkkoEfir.ru",
+  "Okko Efir",
+  "Okko Эфир"
+ ],
+ [
+  "OkkoFutbol.ru",
+  "Okko Futbol",
+  "Okko Футбол"
+ ],
+ [
+  "OkkoPrajmSport.ru",
+  "Okko Prajm Sport",
+  "Okko Прайм Спорт"
+ ],
+ [
+  "OkkoSport.ru",
+  "Okko Sport",
+  "Okko Спорт"
+ ],
+ [
+  "OlympiakosSuperLeaguePass.gr",
+  "Olympiakos Super League Pass",
+  "Cosmote Sport ΟΛΥΜΠΙΑΚΟΣ Super League Pass"
+ ],
+ [
+  "OlympicChannel.es",
+  "Olympic Channel"
+ ],
+ [
+  "OmanSportsTV.om",
+  "Oman Sports TV",
+  "قناة عمان الرياضية"
+ ],
+ [
+  "OnTimeSports.eg",
+  "OnTime Sports"
+ ],
+ [
+  "OnTimeSports2.eg",
+  "OnTime Sports 2"
+ ],
+ [
+  "OnTimeSports3.eg",
+  "OnTime Sports 3"
+ ],
+ [
+  "One2.il",
+  "One 2"
+ ],
+ [
+  "OneGolf.pk",
+  "One Golf"
+ ],
+ [
+  "OneSoccer.ca",
+  "OneSoccer"
+ ],
+ [
+  "OneSports.ph",
+  "One Sports"
+ ],
+ [
+  "OneSportsPlus.ph",
+  "One Sports+"
+ ],
+ [
+  "OneTVSports11.kh",
+  "One TV Sports 11"
+ ],
+ [
+  "OneTVSports9.kh",
+  "One TV Sports 9"
+ ],
+ [
+  "OntarioHockeyLeague.ca",
+  "Ontario Hockey League"
+ ],
+ [
+  "OpapPowerspin.gr",
+  "Opap Powerspin"
+ ],
+ [
+  "OptusSport1.au",
+  "Optus Sport 1"
+ ],
+ [
+  "OptusSport10.au",
+  "Optus Sport 10"
+ ],
+ [
+  "OptusSport11.au",
+  "Optus Sport 11"
+ ],
+ [
+  "OptusSport12.au",
+  "Optus Sport 12"
+ ],
+ [
+  "OptusSport2.au",
+  "Optus Sport 2"
+ ],
+ [
+  "OptusSport3.au",
+  "Optus Sport 3"
+ ],
+ [
+  "OptusSport4.au",
+  "Optus Sport 4"
+ ],
+ [
+  "OptusSport5.au",
+  "Optus Sport 5"
+ ],
+ [
+  "OptusSport6.au",
+  "Optus Sport 6"
+ ],
+ [
+  "OptusSport7.au",
+  "Optus Sport 7"
+ ],
+ [
+  "OptusSport8.au",
+  "Optus Sport 8"
+ ],
+ [
+  "OptusSport9.au",
+  "Optus Sport 9"
+ ],
+ [
+  "OurSports.ng",
+  "Our Sports"
+ ],
+ [
+  "OvacionTV.pe",
+  "Ovacion TV",
+  "Ovación TV"
+ ],
+ [
+  "Overtime.us",
+  "Overtime"
+ ],
+ [
+  "PBARush.ph",
+  "PBA Rush"
+ ],
+ [
+  "PBRRidePass.us",
+  "PBR RidePass"
+ ],
+ [
+  "PFLMMA.us",
+  "PFL MMA"
+ ],
+ [
+  "PGATour.us",
+  "PGA Tour"
+ ],
+ [
+  "PKSports.pk",
+  "PK Sports"
+ ],
+ [
+  "PROSportInternational.my",
+  "PRO Sport International"
+ ],
+ [
+  "PTVSports.pk",
+  "PTV Sports"
+ ],
+ [
+  "PTVSportsNetwork.ph",
+  "PTV Sports Network"
+ ],
+ [
+  "PXSports.mx",
+  "PX Sports"
+ ],
+ [
+  "Pac12Insider.us",
+  "Pac-12 Insider"
+ ],
+ [
+  "PadelTimeTV.us",
+  "Padel Time TV"
+ ],
+ [
+  "PalestineSport.ps",
+  "Palestine Sport"
+ ],
+ [
+  "PalmettoSportsEntertainment.us",
+  "Palmetto Sports & Entertainment"
+ ],
+ [
+  "PameStoiximaLeptoProsLepto.gr",
+  "Pame Stoixima Lepto Pros Lepto"
+ ],
+ [
+  "PameStoiximaRacing.gr",
+  "Pame Stoixima Racing"
+ ],
+ [
+  "PameStoiximaVirtualSports1.gr",
+  "Pame Stoixima Virtual Sports 1"
+ ],
+ [
+  "PameStoiximaVirtualSports2.gr",
+  "Pame Stoixima Virtual Sports 2"
+ ],
+ [
+  "PanathinaikosSuperLeaguePass.gr",
+  "Panathinaikos Super League Pass",
+  "Cosmote Sport ΠΑΝΑΘΗΝΑΪΚΟΣ Super League Pass"
+ ],
+ [
+  "ParaglidingTV.at",
+  "Paragliding TV"
+ ],
+ [
+  "PersianaFight.fr",
+  "Persiana Fight"
+ ],
+ [
+  "PersianaSports.fr",
+  "Persiana Sports"
+ ],
+ [
+  "PersianaSports2.fr",
+  "Persiana Sports 2"
+ ],
+ [
+  "PersianaSports3.fr",
+  "Persiana Sports 3"
+ ],
+ [
+  "PersianaSports4.fr",
+  "Persiana Sports 4"
+ ],
+ [
+  "PickleballNow.in",
+  "Pickleball Now"
+ ],
+ [
+  "PickleballTV.us",
+  "Pickleball TV",
+  "PBTV"
+ ],
+ [
+  "PickxPlusSports1.be",
+  "Pickx+ Sports 1"
+ ],
+ [
+  "PickxPlusSports10.be",
+  "Pickx+ Sports 10"
+ ],
+ [
+  "PickxPlusSports2.be",
+  "Pickx+ Sports 2"
+ ],
+ [
+  "PickxPlusSports3.be",
+  "Pickx+ Sports 3"
+ ],
+ [
+  "PickxPlusSports4.be",
+  "Pickx+ Sports 4"
+ ],
+ [
+  "PickxPlusSports5.be",
+  "Pickx+ Sports 5"
+ ],
+ [
+  "PickxPlusSports6.be",
+  "Pickx+ Sports 6"
+ ],
+ [
+  "PickxPlusSports7.be",
+  "Pickx+ Sports 7"
+ ],
+ [
+  "PickxPlusSports8.be",
+  "Pickx+ Sports 8"
+ ],
+ [
+  "PickxPlusSports9.be",
+  "Pickx+ Sports 9"
+ ],
+ [
+  "PlaySports1.be",
+  "Play Sports 1"
+ ],
+ [
+  "PlaySports2.be",
+  "Play Sports 2"
+ ],
+ [
+  "PlaySports3.be",
+  "Play Sports 3"
+ ],
+ [
+  "PlaySports4.be",
+  "Play Sports 4"
+ ],
+ [
+  "PlaySports5PremierLeague.be",
+  "Play Sports 5 Premier League"
+ ],
+ [
+  "PlaySportsGolf.be",
+  "Play Sports Golf"
+ ],
+ [
+  "PlaySportsOpen.be",
+  "Play Sports Open"
+ ],
+ [
+  "PlayersTV.ca",
+  "Players TV"
+ ],
+ [
+  "PlusDeportesUy.uy",
+  "+DeportesUy"
+ ],
+ [
+  "PlutoTVActionSports.us",
+  "Pluto TV Action Sports"
+ ],
+ [
+  "PlutoTVBigSkyConference.us",
+  "Pluto TV Big Sky Conference"
+ ],
+ [
+  "PlutoTVBoxing.us",
+  "Pluto TV Boxing"
+ ],
+ [
+  "PlutoTVCompetition.us",
+  "Pluto TV Competition"
+ ],
+ [
+  "PlutoTVDeportes.us",
+  "Pluto TV Deportes"
+ ],
+ [
+  "PlutoTVESports.us",
+  "Pluto TV E-Sports"
+ ],
+ [
+  "PlutoTVEsportes.us",
+  "Pluto TV Esportes"
+ ],
+ [
+  "PlutoTVExtreme.us",
+  "Pluto TV Extreme",
+  "Pluto TV Extrême France"
+ ],
+ [
+  "PlutoTVFight.us",
+  "Pluto TV Fight"
+ ],
+ [
+  "PlutoTVFishing.se",
+  "Pluto TV Fishing"
+ ],
+ [
+  "PlutoTVFutbol.us",
+  "Pluto TV Futbol",
+  "Pluto TV Fútbol"
+ ],
+ [
+  "PlutoTVFutbolParaFans.us",
+  "Pluto TV Futbol Para Fans",
+  "Pluto TV Fútbol Para Fans"
+ ],
+ [
+  "PlutoTVHandboldHighlights.se",
+  "Pluto TV Handbold Highlights",
+  "Pluto TV Håndbold Highlights"
+ ],
+ [
+  "PlutoTVHandboldLive.se",
+  "Pluto TV Handbold Live",
+  "Pluto TV Håndbold Live"
+ ],
+ [
+  "PlutoTVHandbollHighlights.se",
+  "Pluto TV Handboll Highlights"
+ ],
+ [
+  "PlutoTVHandbollLive.se",
+  "Pluto TV Handboll Live"
+ ],
+ [
+  "PlutoTVProWrestling.us",
+  "Pluto TV Pro Wrestling"
+ ],
+ [
+  "PlutoTVSnooker900.se",
+  "Pluto TV Snooker 900"
+ ],
+ [
+  "PlutoTVSnooker900.us",
+  "Pluto TV Snooker 900"
+ ],
+ [
+  "PlutoTVSport.de",
+  "Pluto TV Sport"
+ ],
+ [
+  "PlutoTVSport.se",
+  "Pluto TV Sport"
+ ],
+ [
+  "PlutoTVSports.us",
+  "Pluto TV Sports"
+ ],
+ [
+  "PlutoTVSurf.us",
+  "Pluto TV Surf"
+ ],
+ [
+  "PlutoTVVs.us",
+  "Pluto TV Vs"
+ ],
+ [
+  "PokerGo.us",
+  "PokerGo"
+ ],
+ [
+  "PokerNightInAmerica.us",
+  "Poker Night In America"
+ ],
+ [
+  "PolsatSportExtra1.pl",
+  "Polsat Sport Extra 1"
+ ],
+ [
+  "PolsatSportExtra2.pl",
+  "Polsat Sport Extra 2"
+ ],
+ [
+  "PolsatSportExtra3.pl",
+  "Polsat Sport Extra 3"
+ ],
+ [
+  "PolsatSportExtra4.pl",
+  "Polsat Sport Extra 4"
+ ],
+ [
+  "PolsatSportFight.pl",
+  "Polsat Sport Fight"
+ ],
+ [
+  "PolsatSportPremium1.pl",
+  "Polsat Sport Premium 1"
+ ],
+ [
+  "PolsatSportPremium2.pl",
+  "Polsat Sport Premium 2"
+ ],
+ [
+  "PremierFootball.ph",
+  "Premier Football"
+ ],
+ [
+  "PremierSport1.sk",
+  "Premier Sport 1"
+ ],
+ [
+  "PremierSport2.sk",
+  "Premier Sport 2"
+ ],
+ [
+  "PremierSports.ph",
+  "Premier Sports"
+ ],
+ [
+  "PremierSports1.ie",
+  "Premier Sports 1",
+  "Viaplay Sports 1",
+  "Premier Sports",
+  "MSK"
+ ],
+ [
+  "PremierSports1.mn",
+  "Premier Sports 1"
+ ],
+ [
+  "PremierSports1Asia.ie",
+  "Premier Sports 1 Asia"
+ ],
+ [
+  "PremierSports2.ie",
+  "Premier Sports 2",
+  "Viaplay Sports 2"
+ ],
+ [
+  "PremierSports2.mn",
+  "Premier Sports 2"
+ ],
+ [
+  "PremierSports2.ph",
+  "Premier Sports 2"
+ ],
+ [
+  "PremierSports2Asia.ie",
+  "Premier Sports 2 Asia"
+ ],
+ [
+  "PremierSports3.mn",
+  "Premier Sports 3"
+ ],
+ [
+  "PremierSports3Asia.ie",
+  "Premier Sports 3 Asia"
+ ],
+ [
+  "PremierSports4.mn",
+  "Premier Sports 4"
+ ],
+ [
+  "PremierSports5.mn",
+  "Premier Sports 5"
+ ],
+ [
+  "PremierTennis.ph",
+  "Premier Tennis"
+ ],
+ [
+  "Premiere10.br",
+  "Premiere 10",
+  "PFC10",
+  "Premiere FC 10"
+ ],
+ [
+  "PremiereClubes.br",
+  "Premiere Clubes"
+ ],
+ [
+  "PremiereFC1.br",
+  "Premiere FC 1"
+ ],
+ [
+  "PremiereFC2.br",
+  "Premiere FC 2"
+ ],
+ [
+  "PremiereFC24h.br",
+  "Premiere FC 24h"
+ ],
+ [
+  "PremiereFC3.br",
+  "Premiere FC 3"
+ ],
+ [
+  "PremiereFC4.br",
+  "Premiere FC 4"
+ ],
+ [
+  "PremiereFC5.br",
+  "Premiere FC 5"
+ ],
+ [
+  "PremiereFC6.br",
+  "Premiere FC 6"
+ ],
+ [
+  "PremiereFC7.br",
+  "Premiere FC 7"
+ ],
+ [
+  "PremiereFC8.br",
+  "Premiere FC 8"
+ ],
+ [
+  "PremiereFC9.br",
+  "Premiere FC 9"
+ ],
+ [
+  "PremiumSportsLIVE.fr",
+  "Premium Sports LIVE"
+ ],
+ [
+  "Prima4K.ro",
+  "Prima 4K",
+  "Look 4K",
+  "LookSport 1"
+ ],
+ [
+  "PrimaPPV3.ro",
+  "Prima PPV 3",
+  "LookSport PPV 3"
+ ],
+ [
+  "PrimaSport1.ro",
+  "Prima Sport 1",
+  "LookSport+",
+  "LookPlus",
+  "Look Plus",
+  "Transilvania L!VE",
+  "NCN Cluj-Napoca"
+ ],
+ [
+  "PrimaSport2.ro",
+  "Prima Sport 2",
+  "LookSport",
+  "Look TV",
+  "Transilvania Look",
+  "TTV"
+ ],
+ [
+  "PrimaSport3.ro",
+  "Prima Sport 3",
+  "LookSport 3"
+ ],
+ [
+  "PrimaSport4.ro",
+  "Prima Sport 4",
+  "LookSport 2"
+ ],
+ [
+  "PrimaSport5.ro",
+  "Prima Sport 5"
+ ],
+ [
+  "PrimaSportCzechia.cz",
+  "Prima Sport Czechia"
+ ],
+ [
+  "PrimaSportMoldova.md",
+  "Prima Sport Moldova"
+ ],
+ [
+  "PrimaSportPPV1.ro",
+  "Prima Sport PPV 1",
+  "LookSport PPV 1"
+ ],
+ [
+  "PrimaSportPPV2.ro",
+  "Prima Sport PPV 2",
+  "LookSport PPV 2"
+ ],
+ [
+  "Prime.sy",
+  "Prime",
+  "برايم"
+ ],
+ [
+  "PrimetelSports1.cy",
+  "Primetel Sports 1"
+ ],
+ [
+  "PrimetelSports2.cy",
+  "Primetel Sports 2"
+ ],
+ [
+  "PrimetelSports3.cy",
+  "Primetel Sports 3"
+ ],
+ [
+  "ProfessionalBaseball1.kr",
+  "Professional Baseball 1",
+  "프로야구 1"
+ ],
+ [
+  "ProfessionalBaseball2.kr",
+  "Professional Baseball 2",
+  "프로야구 2"
+ ],
+ [
+  "ProfessionalBaseball3.kr",
+  "Professional Baseball 3",
+  "프로야구 3"
+ ],
+ [
+  "ProfessionalBaseball4.kr",
+  "Professional Baseball 4",
+  "프로야구 4"
+ ],
+ [
+  "ProfessionalBaseball5.kr",
+  "Professional Baseball 5",
+  "프로야구 5"
+ ],
+ [
+  "PunchTV.fr",
+  "Punch TV"
+ ],
+ [
+  "QFootball.kz",
+  "Q Football"
+ ],
+ [
+  "QLeague.kz",
+  "Q League"
+ ],
+ [
+  "QSport.kz",
+  "Q Sport"
+ ],
+ [
+  "QazSport.kz",
+  "QazSport"
+ ],
+ [
+  "RACERInternational.pl",
+  "RACER International"
+ ],
+ [
+  "RDS.ca",
+  "RDS",
+  "Réseau des Sports"
+ ],
+ [
+  "RDS2.ca",
+  "RDS 2"
+ ],
+ [
+  "RDSInfo.ca",
+  "RDS Info",
+  "Réseau des Sports Info"
+ ],
+ [
+  "REVNAction.us",
+  "REV'N Action"
+ ],
+ [
+  "REVTVCanada.ca",
+  "REV TV Canada"
+ ],
+ [
+  "RMCAfterFootTV.fr",
+  "RMC After Foot TV",
+  "After Foot TV"
+ ],
+ [
+  "RMCSport1.fr",
+  "RMC Sport 1"
+ ],
+ [
+  "RMCSportAccess1.fr",
+  "RMC Sport Access 1",
+  "RMC Sport Access"
+ ],
+ [
+  "RMCTalkSport.fr",
+  "RMC Talk Sport"
+ ],
+ [
+  "RPCTV.pa",
+  "RPC TV"
+ ],
+ [
+  "RTASport.af",
+  "RTA Sport"
+ ],
+ [
+  "RTILa3.ci",
+  "RTI La 3"
+ ],
+ [
+  "RTSHSport.al",
+  "RTSH Sport"
+ ],
+ [
+  "RUSHLiveLouder.bb",
+  "RUSH Live & Louder"
+ ],
+ [
+  "RUSHPrime.bb",
+  "RUSH Prime"
+ ],
+ [
+  "RUSHSports.bb",
+  "RUSH Sports"
+ ],
+ [
+  "RUSHSports2.bb",
+  "RUSH Sports 2"
+ ],
+ [
+  "RacerBrasil.br",
+  "Racer Brasil"
+ ],
+ [
+  "RacerNetwork.us",
+  "Racer Network",
+  "MAVTV",
+  "Maverick Television"
+ ],
+ [
+  "RacerSelect.us",
+  "Racer Select",
+  "MAVTV Select"
+ ],
+ [
+  "Racing240.za",
+  "Racing 240"
+ ],
+ [
+  "RacingAmerica.us",
+  "Racing America"
+ ],
+ [
+  "RacingTV.uk",
+  "Racing TV"
+ ],
+ [
+  "Racingcom.au",
+  "Racing.com"
+ ],
+ [
+  "RadioRoma.it",
+  "Radio Roma"
+ ],
+ [
+  "RadioTVSerieA.it",
+  "Radio TV Serie A"
+ ],
+ [
+  "RadioTurrialbaTVSports.cr",
+  "Radio Turrialba TV Sports"
+ ],
+ [
+  "RaiSport.it",
+  "Rai Sport",
+  "Rai Sport 1",
+  "Rai Sport +",
+  "Rai Sport Più",
+  "Rai Sport Satellite"
+ ],
+ [
+  "RallyTV.us",
+  "Rally TV"
+ ],
+ [
+  "RealMadridTV.es",
+  "Real Madrid TV"
+ ],
+ [
+  "RealMadridTVEnglish.es",
+  "Real Madrid TV English"
+ ],
+ [
+  "RealitateaSportiva.ro",
+  "Realitatea Sportiva",
+  "Realitatea Sportivă"
+ ],
+ [
+  "RedBullBatalladelosGallos.cl",
+  "Red Bull Batalla de los Gallos"
+ ],
+ [
+  "RedBullTV.at",
+  "Red Bull TV"
+ ],
+ [
+  "RejoSports.so",
+  "Rejo Sports"
+ ],
+ [
+  "Rete8Sport.it",
+  "Rete 8 Sport",
+  "CH 75"
+ ],
+ [
+  "RightNowTV.us",
+  "Right Now TV"
+ ],
+ [
+  "RingofHonorWrestling.us",
+  "Ring of Honor Wrestling"
+ ],
+ [
+  "RipCityTelevisionNetwork.us",
+  "Rip City Television Network",
+  "Rip City TV Network"
+ ],
+ [
+  "RockEntertainmentSportsNetwork.us",
+  "Rock Entertainment Sports Network",
+  "RESN"
+ ],
+ [
+  "RootSportsNorthwestAlternate.us",
+  "Root Sports Northwest Alternate"
+ ],
+ [
+  "RootSportsNorthwestPlus.us",
+  "Root Sports Northwest Plus"
+ ],
+ [
+  "RootSportsNorthwestSeattle.us",
+  "Root Sports Northwest Seattle"
+ ],
+ [
+  "RugbyZoneTV.fr",
+  "RugbyZone.TV"
+ ],
+ [
+  "RuhTV.ua",
+  "Ruh TV",
+  "Рух TV"
+ ],
+ [
+  "RussianExtreme.ru",
+  "Russian Extreme",
+  "Русский Экстрим",
+  "SD REX"
+ ],
+ [
+  "RussianExtremeRetro.ru",
+  "Russian Extreme Retro",
+  "Русский Экстрим Ретро"
+ ],
+ [
+  "RussianExtremeUltra.ru",
+  "Russian Extreme Ultra",
+  "Russian Extreme ULTRA HD"
+ ],
+ [
+  "SABCSport.za",
+  "SABC Sport"
+ ],
+ [
+  "SBSGolf.kr",
+  "SBS Golf",
+  "SBS 골프"
+ ],
+ [
+  "SBSSports.kr",
+  "SBS Sports",
+  "SBS 스포츠"
+ ],
+ [
+  "SECNetwork.us",
+  "SEC Network"
+ ],
+ [
+  "SEN502.us",
+  "SEN 502",
+  "TV2 Sports"
+ ],
+ [
+  "SEN550.us",
+  "SEN 550"
+ ],
+ [
+  "SEOTV5Deportes.bo",
+  "SEO TV 5 Deportes"
+ ],
+ [
+  "SKITV.au",
+  "SKI TV"
+ ],
+ [
+  "SKITV.ch",
+  "SKI TV"
+ ],
+ [
+  "SMGFootballChannel.cn",
+  "SMG Football Channel"
+ ],
+ [
+  "SOSKanalPlus.rs",
+  "SOS Kanal Plus",
+  "Сос канал плус"
+ ],
+ [
+  "SPLCH01.sg",
+  "SPL CH01",
+  "SPL CH1",
+  "SPL01"
+ ],
+ [
+  "SPLTV.tn",
+  "SPLTV"
+ ],
+ [
+  "SPOTV.id",
+  "SPOTV"
+ ],
+ [
+  "SPOTV.kr",
+  "SPOTV",
+  "스포티비"
+ ],
+ [
+  "SPOTV2.id",
+  "SPOTV 2"
+ ],
+ [
+  "SPOTV2.kr",
+  "SPOTV2",
+  "스포티비 투"
+ ],
+ [
+  "SPOTV2Stadia.my",
+  "SPOTV 2 Stadia"
+ ],
+ [
+  "SPOTVGolfHealth.kr",
+  "SPOTV Golf & Health",
+  "스포티브이 골프 앤 헬스"
+ ],
+ [
+  "SPOTVStadia.my",
+  "SPOTV Stadia"
+ ],
+ [
+  "SPSPlus.mn",
+  "SPS Plus"
+ ],
+ [
+  "SSC1.sa",
+  "SSC 1"
+ ],
+ [
+  "SSC2.sa",
+  "SSC 2"
+ ],
+ [
+  "SSC3.sa",
+  "SSC 3"
+ ],
+ [
+  "SSC4.sa",
+  "SSC 4"
+ ],
+ [
+  "SSC5.sa",
+  "SSC 5"
+ ],
+ [
+  "SSCActionWaleed.sa",
+  "SSC Action Waleed"
+ ],
+ [
+  "SSCActionWaleedExtra.sa",
+  "SSC Action Waleed Extra"
+ ],
+ [
+  "SSCExtra1.sa",
+  "SSC Extra 1"
+ ],
+ [
+  "SSCExtra2.sa",
+  "SSC Extra 2"
+ ],
+ [
+  "SSCExtra3.sa",
+  "SSC Extra 3"
+ ],
+ [
+  "SSCNews.sa",
+  "SSC News"
+ ],
+ [
+  "SSFFTV.ss",
+  "SSFF TV"
+ ],
+ [
+  "SSport.tr",
+  "S Sport"
+ ],
+ [
+  "SSport2.tr",
+  "S Sport 2"
+ ],
+ [
+  "STATV.kr",
+  "STATV",
+  "스타티비"
+ ],
+ [
+  "STSports1.cn",
+  "ST Sports 1"
+ ],
+ [
+  "STSports2.cn",
+  "ST Sports 2"
+ ],
+ [
+  "STSports3.cn",
+  "ST Sports 3"
+ ],
+ [
+  "STSportsArena.cn",
+  "ST Sports Arena"
+ ],
+ [
+  "STSportsFocus.cn",
+  "ST Sports Focus"
+ ],
+ [
+  "STSportsLife.cn",
+  "ST Sports Life"
+ ],
+ [
+  "STSportsPremium.cn",
+  "ST Sports Premium"
+ ],
+ [
+  "STWorldFootball.cn",
+  "ST World Football"
+ ],
+ [
+  "SUMOParis2026.us",
+  "SUMO Paris 2026"
+ ],
+ [
+  "SWXNonStopLocalSports.us",
+  "SWX NonStop Local Sports"
+ ],
+ [
+  "SanMarinoRTVSport.sm",
+  "San Marino RTV Sport"
+ ],
+ [
+  "SanyukaPrime.ug",
+  "Sanyuka Prime"
+ ],
+ [
+  "ScreenGolfzon.kr",
+  "Screen Golfzon",
+  "스크린골프존"
+ ],
+ [
+  "ScrippsSportsNetwork.us",
+  "Scripps Sports Network"
+ ],
+ [
+  "SerTVDeportes.pa",
+  "SerTV Deportes"
+ ],
+ [
+  "SetantaSports.uk",
+  "Setanta Sports"
+ ],
+ [
+  "SetantaSports1.ru",
+  "Setanta Sports 1"
+ ],
+ [
+  "SetantaSports1Eurasia.ie",
+  "Setanta Sports 1 Eurasia"
+ ],
+ [
+  "SetantaSports2.ru",
+  "Setanta Sports 2"
+ ],
+ [
+  "SetantaSports2Eurasia.ie",
+  "Setanta Sports 2 Eurasia"
+ ],
+ [
+  "SetantaSports3.ge",
+  "Setanta Sports 3"
+ ],
+ [
+  "SetantaSportsGeorgia.ge",
+  "Setanta Sports Georgia"
+ ],
+ [
+  "SetantaSportsPlusGeorgia.ge",
+  "Setanta Sports+ Georgia"
+ ],
+ [
+  "SetantaSportsPlusUkraine.ua",
+  "Setanta Sports+ Ukraine"
+ ],
+ [
+  "SetantaSportsUkraine.ua",
+  "Setanta Sports Ukraine",
+  "Setanta Sports Украина"
+ ],
+ [
+  "SevillaFCTV.es",
+  "Sevilla FC TV"
+ ],
+ [
+  "ShababSport1.iq",
+  "Shabab Sport 1"
+ ],
+ [
+  "ShakhtarTV.ua",
+  "Shakhtar.TV"
+ ],
+ [
+  "ShandongTVSportsChannel.cn",
+  "Shandong TV Sports Channel"
+ ],
+ [
+  "ShanxiSportsLeisureChannel.cn",
+  "Shanxi Sports & Leisure Channel",
+  "体育休闲频道"
+ ],
+ [
+  "SharjahSports.ae",
+  "Sharjah Sports",
+  "الشارقة الرياضية"
+ ],
+ [
+  "SharjahSports2.ae",
+  "Sharjah Sports 2",
+  "الشارقة الرياضية 2"
+ ],
+ [
+  "Sila.ru",
+  "Sila",
+  "Сила"
+ ],
+ [
+  "SilverSpurTV.us",
+  "SilverSpur TV"
+ ],
+ [
+  "SiminnSport.is",
+  "Siminn Sport",
+  "Síminn Sport"
+ ],
+ [
+  "SiminnSport2.is",
+  "Siminn Sport 2",
+  "Síminn Sport 2"
+ ],
+ [
+  "SinPoTV.id",
+  "Sin Po TV"
+ ],
+ [
+  "SkyCalcio10.it",
+  "Sky Calcio 10"
+ ],
+ [
+  "SkyCalcio11.it",
+  "Sky Calcio 11"
+ ],
+ [
+  "SkyNetSports.mm",
+  "Sky Net Sports"
+ ],
+ [
+  "SkyNetSports1.mm",
+  "Sky Net Sports 1"
+ ],
+ [
+  "SkyNetSports2.mm",
+  "Sky Net Sports 2"
+ ],
+ [
+  "SkyNetSports3.mm",
+  "Sky Net Sports 3"
+ ],
+ [
+  "SkyNetSports4.mm",
+  "Sky Net Sports 4"
+ ],
+ [
+  "SkyNetSports5.mm",
+  "Sky Net Sports 5"
+ ],
+ [
+  "SkyNetSports6.mm",
+  "Sky Net Sports 6"
+ ],
+ [
+  "SkyRacing1.au",
+  "Sky Racing 1"
+ ],
+ [
+  "SkyRacing2.au",
+  "Sky Racing 2"
+ ],
+ [
+  "SkySport.de",
+  "Sky Sport",
+  "Premiere Sport 1"
+ ],
+ [
+  "SkySport.nz",
+  "Sky Sport"
+ ],
+ [
+  "SkySport1.de",
+  "Sky Sport 1",
+  "Premiere Sport 1"
+ ],
+ [
+  "SkySport1.nz",
+  "Sky Sport 1"
+ ],
+ [
+  "SkySport10.de",
+  "Sky Sport 10"
+ ],
+ [
+  "SkySport11.de",
+  "Sky Sport 11"
+ ],
+ [
+  "SkySport12.de",
+  "Sky Sport 12"
+ ],
+ [
+  "SkySport13.de",
+  "Sky Sport 13"
+ ],
+ [
+  "SkySport14.de",
+  "Sky Sport 14"
+ ],
+ [
+  "SkySport2.de",
+  "Sky Sport 2",
+  "Premiere Sport 2"
+ ],
+ [
+  "SkySport2.nz",
+  "Sky Sport 2"
+ ],
+ [
+  "SkySport24.it",
+  "Sky Sport 24"
+ ],
+ [
+  "SkySport251.it",
+  "Sky Sport 251"
+ ],
+ [
+  "SkySport252.it",
+  "Sky Sport 252"
+ ],
+ [
+  "SkySport253.it",
+  "Sky Sport 253"
+ ],
+ [
+  "SkySport254.it",
+  "Sky Sport 254"
+ ],
+ [
+  "SkySport255.it",
+  "Sky Sport 255"
+ ],
+ [
+  "SkySport256.it",
+  "Sky Sport 256"
+ ],
+ [
+  "SkySport257.it",
+  "Sky Sport 257"
+ ],
+ [
+  "SkySport258.it",
+  "Sky Sport 258"
+ ],
+ [
+  "SkySport259.it",
+  "Sky Sport 259"
+ ],
+ [
+  "SkySport3.de",
+  "Sky Sport 3"
+ ],
+ [
+  "SkySport3.nz",
+  "Sky Sport 3"
+ ],
+ [
+  "SkySport4.de",
+  "Sky Sport 4"
+ ],
+ [
+  "SkySport4.nz",
+  "Sky Sport 4"
+ ],
+ [
+  "SkySport4K.it",
+  "Sky Sport 4K"
+ ],
+ [
+  "SkySport5.de",
+  "Sky Sport 5"
+ ],
+ [
+  "SkySport5.nz",
+  "Sky Sport 5"
+ ],
+ [
+  "SkySport6.de",
+  "Sky Sport 6"
+ ],
+ [
+  "SkySport6.nz",
+  "Sky Sport 6"
+ ],
+ [
+  "SkySport7.de",
+  "Sky Sport 7"
+ ],
+ [
+  "SkySport7.nz",
+  "Sky Sport 7"
+ ],
+ [
+  "SkySport8.de",
+  "Sky Sport 8"
+ ],
+ [
+  "SkySport8.nz",
+  "Sky Sport 8"
+ ],
+ [
+  "SkySport9.de",
+  "Sky Sport 9"
+ ],
+ [
+  "SkySport9.nz",
+  "Sky Sport 9"
+ ],
+ [
+  "SkySportAction.it",
+  "Sky Sport Action"
+ ],
+ [
+  "SkySportArena.it",
+  "Sky Sport Arena"
+ ],
+ [
+  "SkySportAustria.at",
+  "Sky Sport Austria"
+ ],
+ [
+  "SkySportAustria1.at",
+  "Sky Sport Austria 1",
+  "Sky Sport Austria",
+  "Premiere Austria"
+ ],
+ [
+  "SkySportAustria2.at",
+  "Sky Sport Austria 2"
+ ],
+ [
+  "SkySportAustria3.at",
+  "Sky Sport Austria 3"
+ ],
+ [
+  "SkySportAustria4.at",
+  "Sky Sport Austria 4"
+ ],
+ [
+  "SkySportAustria5.at",
+  "Sky Sport Austria 5"
+ ],
+ [
+  "SkySportAustria6.at",
+  "Sky Sport Austria 6"
+ ],
+ [
+  "SkySportAustria7.at",
+  "Sky Sport Austria 7"
+ ],
+ [
+  "SkySportBar1.it",
+  "Sky Sport Bar 1"
+ ],
+ [
+  "SkySportBar2.it",
+  "Sky Sport Bar 2"
+ ],
+ [
+  "SkySportBar3.it",
+  "Sky Sport Bar 3"
+ ],
+ [
+  "SkySportBasket.it",
+  "Sky Sport Basket",
+  "Sky Sport NBA"
+ ],
+ [
+  "SkySportBundesliga.de",
+  "Sky Sport Bundesliga",
+  "Sky Bundesliga",
+  "Sky Fussball Bundesliga"
+ ],
+ [
+  "SkySportBundesliga1.de",
+  "Sky Sport Bundesliga 1",
+  "Sky Bundesliga 1",
+  "Sky Fussball Bundesliga 1"
+ ],
+ [
+  "SkySportBundesliga10.de",
+  "Sky Sport Bundesliga 10"
+ ],
+ [
+  "SkySportBundesliga2.de",
+  "Sky Sport Bundesliga 2",
+  "Sky Bundesliga 2",
+  "Sky Fussball Bundesliga 2"
+ ],
+ [
+  "SkySportBundesliga3.de",
+  "Sky Sport Bundesliga 3"
+ ],
+ [
+  "SkySportBundesliga4.de",
+  "Sky Sport Bundesliga 4"
+ ],
+ [
+  "SkySportBundesliga5.de",
+  "Sky Sport Bundesliga 5"
+ ],
+ [
+  "SkySportBundesliga6.de",
+  "Sky Sport Bundesliga 6"
+ ],
+ [
+  "SkySportBundesliga7.de",
+  "Sky Sport Bundesliga 7"
+ ],
+ [
+  "SkySportBundesliga8.de",
+  "Sky Sport Bundesliga 8"
+ ],
+ [
+  "SkySportBundesliga9.de",
+  "Sky Sport Bundesliga 9"
+ ],
+ [
+  "SkySportCalcio.it",
+  "Sky Sport Calcio",
+  "Sky Sport Serie A",
+  "Sky Supercalcio"
+ ],
+ [
+  "SkySportF1.de",
+  "Sky Sport F1"
+ ],
+ [
+  "SkySportF1.it",
+  "Sky Sport F1"
+ ],
+ [
+  "SkySportFootball.it",
+  "Sky Sport Football"
+ ],
+ [
+  "SkySportGolf.de",
+  "Sky Sport Golf"
+ ],
+ [
+  "SkySportGolf.it",
+  "Sky Sport Golf"
+ ],
+ [
+  "SkySportKompakt1.de",
+  "Sky Sport Kompakt 1"
+ ],
+ [
+  "SkySportKompakt2.de",
+  "Sky Sport Kompakt 2"
+ ],
+ [
+  "SkySportKompakt3.de",
+  "Sky Sport Kompakt 3"
+ ],
+ [
+  "SkySportKompakt4.de",
+  "Sky Sport Kompakt 4"
+ ],
+ [
+  "SkySportKompakt5.de",
+  "Sky Sport Kompakt 5"
+ ],
+ [
+  "SkySportLegend.it",
+  "Sky Sport Legend"
+ ],
+ [
+  "SkySportMax.it",
+  "Sky Sport Max"
+ ],
+ [
+  "SkySportMix.de",
+  "Sky Sport Mix"
+ ],
+ [
+  "SkySportMotoGP.it",
+  "Sky Sport Moto GP"
+ ],
+ [
+  "SkySportNews.de",
+  "Sky Sport News"
+ ],
+ [
+  "SkySportNews.nz",
+  "Sky Sport News"
+ ],
+ [
+  "SkySportPremierLeague.de",
+  "Sky Sport Premier League"
+ ],
+ [
+  "SkySportPremierLeague.nz",
+  "Sky Sport Premier League"
+ ],
+ [
+  "SkySportSelect.nz",
+  "Sky Sport Select"
+ ],
+ [
+  "SkySportTennis.de",
+  "Sky Sport Tennis"
+ ],
+ [
+  "SkySportTennis.it",
+  "Sky Sport Tennis",
+  "Sky Sport Collection",
+  "Sky Sport Golf"
+ ],
+ [
+  "SkySportTopEvent.de",
+  "Sky Sport Top Event"
+ ],
+ [
+  "SkySportUno.it",
+  "Sky Sport Uno"
+ ],
+ [
+  "SkySports1.mx",
+  "Sky Sports 1"
+ ],
+ [
+  "SkySports16.mx",
+  "Sky Sports 16"
+ ],
+ [
+  "SkySports2.mx",
+  "Sky Sports 2"
+ ],
+ [
+  "SkySports21.mx",
+  "Sky Sports 21"
+ ],
+ [
+  "SkySports24.mx",
+  "Sky Sports 24"
+ ],
+ [
+  "SkySports3.mx",
+  "Sky Sports 3"
+ ],
+ [
+  "SkySports34.mx",
+  "Sky Sports 34"
+ ],
+ [
+  "SkySports6.mx",
+  "Sky Sports 6"
+ ],
+ [
+  "SkySports8.mx",
+  "Sky Sports 8"
+ ],
+ [
+  "SkySports9.mx",
+  "Sky Sports 9"
+ ],
+ [
+  "SkySportsBoxOffice.uk",
+  "Sky Sports Box Office"
+ ],
+ [
+  "SkySportsCricket.ie",
+  "Sky Sports Cricket"
+ ],
+ [
+  "SkySportsCricket.uk",
+  "Sky Sports Cricket"
+ ],
+ [
+  "SkySportsF1.ie",
+  "Sky Sports F1"
+ ],
+ [
+  "SkySportsF1.uk",
+  "Sky Sports F1"
+ ],
+ [
+  "SkySportsFootball.ie",
+  "Sky Sports Football"
+ ],
+ [
+  "SkySportsFootball.uk",
+  "Sky Sports Football"
+ ],
+ [
+  "SkySportsGolf.ie",
+  "Sky Sports Golf"
+ ],
+ [
+  "SkySportsGolf.uk",
+  "Sky Sports Golf"
+ ],
+ [
+  "SkySportsMainEvent.ie",
+  "Sky Sports Main Event"
+ ],
+ [
+  "SkySportsMainEvent.uk",
+  "Sky Sports Main Event"
+ ],
+ [
+  "SkySportsMix.uk",
+  "Sky Sports Mix"
+ ],
+ [
+  "SkySportsNFL.ie",
+  "Sky Sports NFL"
+ ],
+ [
+  "SkySportsNFL.uk",
+  "Sky Sports NFL",
+  "Sky Sports Action",
+  "Sky Sports USA",
+  "Sky Sports 3"
+ ],
+ [
+  "SkySportsNews.ie",
+  "Sky Sports News"
+ ],
+ [
+  "SkySportsNews.uk",
+  "Sky Sports News"
+ ],
+ [
+  "SkySportsPlus.uk",
+  "Sky Sports+"
+ ],
+ [
+  "SkySportsPremierLeague.ie",
+  "Sky Sports Premier League"
+ ],
+ [
+  "SkySportsPremierLeague.uk",
+  "Sky Sports Premier League"
+ ],
+ [
+  "SkySportsPremierLeagueROI.uk",
+  "Sky Sports Premier League ROI"
+ ],
+ [
+  "SkySportsRacing.uk",
+  "Sky Sports Racing"
+ ],
+ [
+  "SkySportsTennis.ie",
+  "Sky Sports Tennis"
+ ],
+ [
+  "SkySportsTennis.uk",
+  "Sky Sports Tennis"
+ ],
+ [
+  "SkyThoroughbredCentral.au",
+  "Sky Thoroughbred Central"
+ ],
+ [
+  "SlopesTV.us",
+  "Slopes TV"
+ ],
+ [
+  "SnowyMountainsTelevision.au",
+  "Snowy Mountains Television"
+ ],
+ [
+  "SolarSports.ph",
+  "Solar Sports"
+ ],
+ [
+  "SolhSports.af",
+  "Solh Sports"
+ ],
+ [
+  "SonySportsTen1.in",
+  "Sony Sports Ten 1",
+  "Sony Ten 1",
+  "Ten 1",
+  "Ten Sports"
+ ],
+ [
+  "SonySportsTen2.in",
+  "Sony Sports Ten 2",
+  "Sony Ten 2",
+  "Ten 2",
+  "Ten Action",
+  "Ten Action+"
+ ],
+ [
+  "SonySportsTen3Hindi.in",
+  "Sony Sports Ten 3 Hindi",
+  "Sony Sports Ten 3",
+  "Sony Ten 3",
+  "Ten 3",
+  "Ten Cricket"
+ ],
+ [
+  "SonySportsTen4.in",
+  "Sony Sports Ten 4",
+  "Sony Ten 4"
+ ],
+ [
+  "SonySportsTen5.in",
+  "Sony Sports Ten 5",
+  "Sony Six",
+  "Sony Max HD"
+ ],
+ [
+  "SorecTV.ma",
+  "Sorec TV"
+ ],
+ [
+  "SouthernKantoRegionalHorseRacingChannel.jp",
+  "Southern Kanto Regional Horse Racing Channel",
+  "南関東地方競馬チャンネル"
+ ],
+ [
+  "SpaceCityHomeNetwork.us",
+  "Space City Home Network",
+  "SCHN"
+ ],
+ [
+  "SpectrumSportsNet.us",
+  "Spectrum SportsNet"
+ ],
+ [
+  "SpectrumSportsNetLA.us",
+  "Spectrum SportsNet LA",
+  "SportsNet LA"
+ ],
+ [
+  "SpeedFactor.uk",
+  "Speed Factor"
+ ],
+ [
+  "Spiler1.hu",
+  "Spiler 1",
+  "Spíler 1",
+  "Spíler1 TV"
+ ],
+ [
+  "Spiler2.hu",
+  "Spiler 2",
+  "Spíler 2",
+  "Spíler2 TV"
+ ],
+ [
+  "SporTV.br",
+  "SporTV"
+ ],
+ [
+  "SporTV2.br",
+  "SporTV 2"
+ ],
+ [
+  "SporTV2Alternativo.br",
+  "SporTV 2 Alternativo"
+ ],
+ [
+  "SporTV3.br",
+  "SporTV 3"
+ ],
+ [
+  "SporTVAlternativo.br",
+  "SporTV Alternativo"
+ ],
+ [
+  "SporTVL.it",
+  "SporTVL"
+ ],
+ [
+  "Sport.kg",
+  "Sport",
+  "Спорт",
+  "УТРК Спорт",
+  "КТРК Спорт",
+  "KTRK Sport"
+ ],
+ [
+  "Sport.sk",
+  "Sport",
+  "Šport"
+ ],
+ [
+  "Sport.ua",
+  "Sport",
+  "Спорт"
+ ],
+ [
+  "Sport.uz",
+  "Sport"
+ ],
+ [
+  "Sport1.cz",
+  "Sport1"
+ ],
+ [
+  "Sport1.de",
+  "Sport1"
+ ],
+ [
+  "Sport1.hu",
+  "Sport 1"
+ ],
+ [
+  "Sport1.il",
+  "Sport 1"
+ ],
+ [
+  "Sport1.lt",
+  "Sport1"
+ ],
+ [
+  "Sport1.sk",
+  "Sport 1"
+ ],
+ [
+  "Sport1.ua",
+  "Sport 1",
+  "Спорт 1"
+ ],
+ [
+  "Sport1.xk",
+  "Sport 1"
+ ],
+ [
+  "Sport10.be",
+  "Sport 10",
+  "EXQI Sport"
+ ],
+ [
+  "Sport1Baltic.ua",
+  "Sport 1 Baltic"
+ ],
+ [
+  "Sport1Plus.de",
+  "Sport1+"
+ ],
+ [
+  "Sport2.cz",
+  "Sport2"
+ ],
+ [
+  "Sport2.hu",
+  "Sport 2"
+ ],
+ [
+  "Sport2.il",
+  "Sport 2"
+ ],
+ [
+  "Sport2.sk",
+  "Sport 2"
+ ],
+ [
+  "Sport2.ua",
+  "Sport 2",
+  "Спорт 2"
+ ],
+ [
+  "Sport2.xk",
+  "Sport 2"
+ ],
+ [
+  "Sport24.uk",
+  "Sport 24"
+ ],
+ [
+  "Sport24Extra.uk",
+  "Sport 24 Extra"
+ ],
+ [
+  "Sport2Baltic.ua",
+  "Sport 2 Baltic"
+ ],
+ [
+  "Sport3.cz",
+  "Sport3"
+ ],
+ [
+  "Sport3.hu",
+  "Sport 3"
+ ],
+ [
+  "Sport3.il",
+  "Sport 3"
+ ],
+ [
+  "Sport3.ua",
+  "Sport 3",
+  "Спорт 3"
+ ],
+ [
+  "Sport3.xk",
+  "Sport 3"
+ ],
+ [
+  "Sport4.il",
+  "Sport 4"
+ ],
+ [
+  "Sport4.ua",
+  "Sport 4",
+  "Спорт 4"
+ ],
+ [
+  "Sport4.xk",
+  "Sport 4"
+ ],
+ [
+  "Sport5.cz",
+  "Sport 5"
+ ],
+ [
+  "Sport5.ua",
+  "Sport 5"
+ ],
+ [
+  "Sport5.xk",
+  "Sport 5"
+ ],
+ [
+  "Sport6.il",
+  "Sport 6"
+ ],
+ [
+  "Sport6.xk",
+  "Sport 6"
+ ],
+ [
+  "Sport7TV.cd",
+  "Sport 7 TV"
+ ],
+ [
+  "SportExtra.ro",
+  "Sport Extra"
+ ],
+ [
+  "SportKlub.nl",
+  "Sport Klub"
+ ],
+ [
+  "SportKlub.pl",
+  "Sport Klub"
+ ],
+ [
+  "SportKlub1.nl",
+  "Sport Klub 1",
+  "SK 1"
+ ],
+ [
+  "SportKlub2.nl",
+  "Sport Klub 2",
+  "SK 2"
+ ],
+ [
+  "SportKlub3.nl",
+  "Sport Klub 3",
+  "SK 3"
+ ],
+ [
+  "SportKlub4.nl",
+  "Sport Klub 4",
+  "SK 4"
+ ],
+ [
+  "SportKlub4K.nl",
+  "Sport Klub 4K",
+  "SK 4K"
+ ],
+ [
+  "SportKlub5.nl",
+  "Sport Klub 5",
+  "SK 5"
+ ],
+ [
+  "SportKlub6.nl",
+  "Sport Klub 6",
+  "SK 6"
+ ],
+ [
+  "SportKlubEsports.nl",
+  "Sport Klub Esports",
+  "SK Esports"
+ ],
+ [
+  "SportKlubFight.nl",
+  "Sport Klub Fight",
+  "SK Fight"
+ ],
+ [
+  "SportKlubGolf.nl",
+  "Sport Klub Golf",
+  "SK Golf"
+ ],
+ [
+  "SportKlubStart.nl",
+  "Sport Klub Start",
+  "SK Start"
+ ],
+ [
+  "SportLive.dk",
+  "Sport Live"
+ ],
+ [
+  "SportPlus.bg",
+  "Sport+"
+ ],
+ [
+  "SportPlus.ca",
+  "SportPlus"
+ ],
+ [
+  "SportPlus.fr",
+  "Sport+"
+ ],
+ [
+  "SportPlusHD.dz",
+  "Sport Plus HD"
+ ],
+ [
+  "SportPlusQazaqstan.kz",
+  "Sport+ Qazaqstan"
+ ],
+ [
+  "SportPlusTV.gr",
+  "SportPlus TV"
+ ],
+ [
+  "SportStak.us",
+  "SportStak"
+ ],
+ [
+  "SportTV.by",
+  "Sport TV",
+  "Спорт ТВ"
+ ],
+ [
+  "SportTV.jo",
+  "Sport TV"
+ ],
+ [
+  "SportTV1.pt",
+  "Sport TV1"
+ ],
+ [
+  "SportTV1.si",
+  "Sport TV 1",
+  "Šport TV 1"
+ ],
+ [
+  "SportTV2.pt",
+  "Sport TV2"
+ ],
+ [
+  "SportTV2.si",
+  "Sport TV 2",
+  "Šport TV 2"
+ ],
+ [
+  "SportTV3.pt",
+  "Sport TV3"
+ ],
+ [
+  "SportTV3.si",
+  "Sport TV 3",
+  "Šport TV 3"
+ ],
+ [
+  "SportTV4.pt",
+  "Sport TV4"
+ ],
+ [
+  "SportTV5.pt",
+  "Sport TV5"
+ ],
+ [
+  "SportTV6.pt",
+  "Sport TV6"
+ ],
+ [
+  "SportTV7.pt",
+  "Sport TV7"
+ ],
+ [
+  "SportTVAfrica1.pt",
+  "Sport TV Africa 1",
+  "Sport TV África 1"
+ ],
+ [
+  "SportTVPlus.pt",
+  "Sport TV+"
+ ],
+ [
+  "SportTotalFM.ro",
+  "Sport Total FM",
+  "Sport Total",
+  "sptfm"
+ ],
+ [
+  "SportVision.do",
+  "Sport Vision"
+ ],
+ [
+  "SportWrapTV.na",
+  "Sport Wrap TV"
+ ],
+ [
+  "SportacentrsTV.lv",
+  "Sportacentrs TV"
+ ],
+ [
+  "SportalTV.bg",
+  "Sportal TV",
+  "Спортал ТВ"
+ ],
+ [
+  "SportcastGolf2.tw",
+  "Sportcast Golf 2"
+ ],
+ [
+  "Sportdigital1Plus.de",
+  "Sportdigital 1+"
+ ],
+ [
+  "SportdigitalFUSSBALL.de",
+  "Sportdigital FUSSBALL",
+  "Sportdigital"
+ ],
+ [
+  "SportenFrance.fr",
+  "Sport en France"
+ ],
+ [
+  "SportingTV.pt",
+  "Sporting TV"
+ ],
+ [
+  "Sportitalia.it",
+  "Sportitalia"
+ ],
+ [
+  "SportitaliaMotori.it",
+  "Sportitalia Motori"
+ ],
+ [
+  "SportitaliaSolocalcio.it",
+  "Sportitalia Solocalcio"
+ ],
+ [
+  "Sportivnyy.ru",
+  "Sportivnyy",
+  "Спортивный"
+ ],
+ [
+  "SportsChannel.il",
+  "Sports Channel"
+ ],
+ [
+  "SportsChannel.mo",
+  "Sports Channel",
+  "球迷台"
+ ],
+ [
+  "SportsChannelNetwork.us",
+  "Sports Channel Network"
+ ],
+ [
+  "SportsConnect.za",
+  "Sports Connect"
+ ],
+ [
+  "SportsFirstTV.us",
+  "Sports First TV",
+  "SFTV"
+ ],
+ [
+  "SportsGrid.us",
+  "SportsGrid"
+ ],
+ [
+  "SportsLivePlus.jp",
+  "Sports Live +",
+  "スポーツライブ＋"
+ ],
+ [
+  "SportsMaxNews.ve",
+  "SportsMax News"
+ ],
+ [
+  "SportsNetNewYork.us",
+  "SportsNet New York"
+ ],
+ [
+  "SportsNetPittsburgh.us",
+  "SportsNet Pittsburgh",
+  "SNP"
+ ],
+ [
+  "SportsOne.th",
+  "Sports One"
+ ],
+ [
+  "SportsSquadHaryana.in",
+  "Sports Squad Haryana"
+ ],
+ [
+  "SportsTV.tr",
+  "Sports TV"
+ ],
+ [
+  "SportsTVPlus.us",
+  "Sports TV Plus"
+ ],
+ [
+  "SportsTelevision.kp",
+  "Sports Television",
+  "체육텔레비죤",
+  "Athletic Television",
+  "Cheyug TV"
+ ],
+ [
+  "SportsTonight.uk",
+  "Sports Tonight"
+ ],
+ [
+  "SportskaTV.hr",
+  "Sportska TV"
+ ],
+ [
+  "Sportskool.us",
+  "Sportskool"
+ ],
+ [
+  "SportsmanChannel.us",
+  "Sportsman Channel"
+ ],
+ [
+  "SportsmanChannelCanada.ca",
+  "Sportsman Channel Canada",
+  "World Fishing Network Canada",
+  "WFN Canada",
+  "Sportsman Channel"
+ ],
+ [
+  "Sportsnet.ca",
+  "Sportsnet"
+ ],
+ [
+  "Sportsnet360.ca",
+  "Sportsnet 360"
+ ],
+ [
+  "SportsnetOne.ca",
+  "Sportsnet One"
+ ],
+ [
+  "SportsnetWorld.ca",
+  "Sportsnet World"
+ ],
+ [
+  "Sportstars.id",
+  "Sportstars"
+ ],
+ [
+  "Sportstars2.id",
+  "Sportstars 2"
+ ],
+ [
+  "Sportstars3.id",
+  "Sportstars 3"
+ ],
+ [
+  "Sportstars4.id",
+  "Sportstars 4"
+ ],
+ [
+  "Sportswire.us",
+  "Sportswire"
+ ],
+ [
+  "SportyStuffTV.uk",
+  "SportyStuff TV"
+ ],
+ [
+  "SportyTV.cz",
+  "Sporty TV"
+ ],
+ [
+  "SportyTV.ng",
+  "Sporty TV"
+ ],
+ [
+  "Sportyfy.uk",
+  "Sportyfy"
+ ],
+ [
+  "Sporza.be",
+  "Sporza"
+ ],
+ [
+  "SqalaTV.pe",
+  "Sqala TV"
+ ],
+ [
+  "Stadium.us",
+  "Stadium"
+ ],
+ [
+  "StadiumCollegeSports.us",
+  "Stadium College Sports",
+  "Fox College Sports"
+ ],
+ [
+  "Star4K.in",
+  "Star 4K",
+  "Star Sports 4K"
+ ],
+ [
+  "StarSports1.in",
+  "Star Sports 1",
+  "Star Sports"
+ ],
+ [
+  "StarSports1Hindi.in",
+  "Star Sports 1 Hindi",
+  "Star Sports 3",
+  "Star Cricket"
+ ],
+ [
+  "StarSports1Kannada.in",
+  "Star Sports 1 Kannada"
+ ],
+ [
+  "StarSports1Tamil.in",
+  "Star Sports 1 Tamil",
+  "Star Sports 4"
+ ],
+ [
+  "StarSports1Telugu.in",
+  "Star Sports 1 Telugu"
+ ],
+ [
+  "StarSports2.in",
+  "Star Sports 2"
+ ],
+ [
+  "StarSports2Hindi.in",
+  "Star Sports 2 Hindi",
+  "Sports18 1"
+ ],
+ [
+  "StarSports2Kannada.in",
+  "Star Sports 2 Kannada",
+  "Star Sports First"
+ ],
+ [
+  "StarSports2Tamil.in",
+  "Star Sports 2 Tamil",
+  "Sports18 3"
+ ],
+ [
+  "StarSports2Telugu.in",
+  "Star Sports 2 Telugu",
+  "Sports18 2"
+ ],
+ [
+  "StarSports3.in",
+  "Star Sports 3"
+ ],
+ [
+  "StarSportsKhel.in",
+  "Star Sports Khel",
+  "Sports18 Khel"
+ ],
+ [
+  "StarSportsSelect1.in",
+  "Star Sports Select 1"
+ ],
+ [
+  "StarSportsSelect2.in",
+  "Star Sports Select 2"
+ ],
+ [
+  "Start.ru",
+  "Start",
+  "Старт"
+ ],
+ [
+  "StartTriumf.ru",
+  "Start Triumf",
+  "Старт Триумф"
+ ],
+ [
+  "Stod2Esport.is",
+  "Stod 2 Esport",
+  "Stöð 2 Esport"
+ ],
+ [
+  "Stod2Golf.is",
+  "Stod 2 Golf",
+  "Stöð 2 Golf"
+ ],
+ [
+  "Stod2Sport.is",
+  "Stod 2 Sport",
+  "Stöð 2 Sport"
+ ],
+ [
+  "Stod2Sport2.is",
+  "Stod 2 Sport 2",
+  "Stöð 2 Sport 2"
+ ],
+ [
+  "Stod2Sport3.is",
+  "Stod 2 Sport 3",
+  "Stöð 2 Sport 3"
+ ],
+ [
+  "Stod2Sport4.is",
+  "Stod 2 Sport 4",
+  "Stöð 2 Sport 4"
+ ],
+ [
+  "Stod2Sport5.is",
+  "Stod 2 Sport 5",
+  "Stöð 2 Sport 5"
+ ],
+ [
+  "Stod2Sport6.is",
+  "Stod 2 Sport 6",
+  "Stöð 2 Sport 6"
+ ],
+ [
+  "Streamstertv.de",
+  "Streamster.tv"
+ ],
+ [
+  "Strongman.us",
+  "Strongman"
+ ],
+ [
+  "StrongmanChampionsLeague.uk",
+  "Strongman Champions League"
+ ],
+ [
+  "SudanSport.sd",
+  "Sudan Sport"
+ ],
+ [
+  "SukanPlus.my",
+  "Sukan+"
+ ],
+ [
+  "SunSportsTV.zm",
+  "Sun Sports TV"
+ ],
+ [
+  "SupaTV.tz",
+  "Supa TV"
+ ],
+ [
+  "SuperSport1.al",
+  "SuperSport 1"
+ ],
+ [
+  "SuperSport2.al",
+  "SuperSport 2"
+ ],
+ [
+  "SuperSport3.al",
+  "SuperSport 3"
+ ],
+ [
+  "SuperSport4.al",
+  "SuperSport 4"
+ ],
+ [
+  "SuperSport5.al",
+  "SuperSport 5"
+ ],
+ [
+  "SuperSport6.al",
+  "SuperSport 6"
+ ],
+ [
+  "SuperSport7.al",
+  "SuperSport 7"
+ ],
+ [
+  "SuperSportAction.za",
+  "SuperSport Action"
+ ],
+ [
+  "SuperSportBlitz.za",
+  "SuperSport Blitz"
+ ],
+ [
+  "SuperSportCSN.za",
+  "SuperSport CSN"
+ ],
+ [
+  "SuperSportCricket.za",
+  "SuperSport Cricket"
+ ],
+ [
+  "SuperSportESPN.za",
+  "SuperSport ESPN"
+ ],
+ [
+  "SuperSportESPN2.za",
+  "SuperSport ESPN 2"
+ ],
+ [
+  "SuperSportFootball.za",
+  "SuperSport Football"
+ ],
+ [
+  "SuperSportFootballPlus.za",
+  "SuperSport Football Plus"
+ ],
+ [
+  "SuperSportGINX.za",
+  "SuperSport GINX"
+ ],
+ [
+  "SuperSportGolf.za",
+  "SuperSport Golf"
+ ],
+ [
+  "SuperSportGrandstand.za",
+  "SuperSport Grandstand"
+ ],
+ [
+  "SuperSportKosova1.xk",
+  "SuperSport Kosova 1"
+ ],
+ [
+  "SuperSportKosova2.xk",
+  "SuperSport Kosova 2"
+ ],
+ [
+  "SuperSportKosova3.xk",
+  "SuperSport Kosova 3"
+ ],
+ [
+  "SuperSportLaLiga.za",
+  "SuperSport LaLiga"
+ ],
+ [
+  "SuperSportMaximo1.za",
+  "SuperSport Maximo 1",
+  "SuperSport Máximo 1"
+ ],
+ [
+  "SuperSportMaximo2.za",
+  "SuperSport Maximo 2",
+  "SuperSport Máximo 2"
+ ],
+ [
+  "SuperSportMaximo360.za",
+  "SuperSport Maximo 360",
+  "SuperSport Máximo 360"
+ ],
+ [
+  "SuperSportMotorsport.za",
+  "SuperSport Motorsport"
+ ],
+ [
+  "SuperSportOTT1.za",
+  "SuperSport OTT 1"
+ ],
+ [
+  "SuperSportOTT2.za",
+  "SuperSport OTT 2"
+ ],
+ [
+  "SuperSportOTT3.za",
+  "SuperSport OTT 3"
+ ],
+ [
+  "SuperSportOTT4.za",
+  "SuperSport OTT 4"
+ ],
+ [
+  "SuperSportOTT5.za",
+  "SuperSport OTT 5"
+ ],
+ [
+  "SuperSportOTT6.za",
+  "SuperSport OTT 6"
+ ],
+ [
+  "SuperSportOTT7.za",
+  "SuperSport OTT 7"
+ ],
+ [
+  "SuperSportOTT8.za",
+  "SuperSport OTT 8"
+ ],
+ [
+  "SuperSportPSL.za",
+  "SuperSport PSL"
+ ],
+ [
+  "SuperSportPlay.za",
+  "SuperSport Play"
+ ],
+ [
+  "SuperSportPremierLeague.za",
+  "SuperSport Premier League"
+ ],
+ [
+  "SuperSportRugby.za",
+  "SuperSport Rugby"
+ ],
+ [
+  "SuperSportSchools.za",
+  "SuperSport Schools"
+ ],
+ [
+  "SuperSportSelect1.za",
+  "SuperSport Select 1"
+ ],
+ [
+  "SuperSportSelect2.za",
+  "SuperSport Select 2"
+ ],
+ [
+  "SuperSportTennis.za",
+  "SuperSport Tennis"
+ ],
+ [
+  "SuperSportVariety1.za",
+  "SuperSport Variety 1"
+ ],
+ [
+  "SuperSportVariety2.za",
+  "SuperSport Variety 2"
+ ],
+ [
+  "SuperSportVariety3.za",
+  "SuperSport Variety 3"
+ ],
+ [
+  "SuperSportVariety4.za",
+  "SuperSport Variety 4"
+ ],
+ [
+  "SuperTennis.it",
+  "SuperTennis"
+ ],
+ [
+  "SuperTennisPlus.it",
+  "SuperTennis+"
+ ],
+ [
+  "Surebet247HorseRacing.ng",
+  "Surebet 247 Horse Racing"
+ ],
+ [
+  "SurfNowTV.us",
+  "Surf Now TV"
+ ],
+ [
+  "SuspilneSport.ua",
+  "Suspilne. Sport",
+  "Суспільне. Спорт",
+  "Social. Sport",
+  "UΛ: Спорт"
+ ],
+ [
+  "SwerveCombat.us",
+  "Swerve Combat"
+ ],
+ [
+  "SwerveSports.us",
+  "Swerve Sports"
+ ],
+ [
+  "SwissSportTV.ch",
+  "Swiss Sport TV"
+ ],
+ [
+  "SyriaSportsTV.sy",
+  "Syria Sports TV"
+ ],
+ [
+  "TAPEdge.ph",
+  "TAP Edge",
+  "EDGEsport Philippines"
+ ],
+ [
+  "TAPSports.ph",
+  "TAP Sports"
+ ],
+ [
+  "TCC1.uy",
+  "TCC 1"
+ ],
+ [
+  "TCC2.uy",
+  "TCC 2"
+ ],
+ [
+  "TCC3.uy",
+  "TCC 3"
+ ],
+ [
+  "TDMSports.mo",
+  "TDM Sports",
+  "澳門體育頻道"
+ ],
+ [
+  "TDMas.cr",
+  "TD Mas",
+  "TD Más",
+  "TD+"
+ ],
+ [
+  "TDMas2.cr",
+  "TD Mas 2",
+  "TD Más 2",
+  "TD+ 2"
+ ],
+ [
+  "TJKTV.tr",
+  "TJK TV"
+ ],
+ [
+  "TJKTV2.tr",
+  "TJK TV 2"
+ ],
+ [
+  "TNAWrestlingChannel.us",
+  "TNA Wrestling Channel",
+  "TNA Wrestling"
+ ],
+ [
+  "TNCSports.bz",
+  "TNC Sports"
+ ],
+ [
+  "TNTSports.ar",
+  "TNT Sports"
+ ],
+ [
+  "TNTSports.br",
+  "TNT Sports",
+  "TNT Sports Brasil"
+ ],
+ [
+  "TNTSports.cl",
+  "TNT Sports",
+  "CDF"
+ ],
+ [
+  "TNTSports.mx",
+  "TNT Sports"
+ ],
+ [
+  "TNTSports.us",
+  "TNT Sports"
+ ],
+ [
+  "TNTSports1.uk",
+  "TNT Sports 1",
+  "BT Sport 1"
+ ],
+ [
+  "TNTSports10.uk",
+  "TNT Sports 10",
+  "BT Sport 10",
+  "BT Sport Extra 6"
+ ],
+ [
+  "TNTSports2.br",
+  "TNT Sports 2",
+  "TNT Sports 2 Brasil"
+ ],
+ [
+  "TNTSports2.cl",
+  "TNT Sports 2"
+ ],
+ [
+  "TNTSports2.uk",
+  "TNT Sports 2",
+  "BT Sport 2"
+ ],
+ [
+  "TNTSports3.br",
+  "TNT Sports 3",
+  "TNT Sports 3 Brasil"
+ ],
+ [
+  "TNTSports3.cl",
+  "TNT Sports 3"
+ ],
+ [
+  "TNTSports3.uk",
+  "TNT Sports 3",
+  "BT Sport 3"
+ ],
+ [
+  "TNTSports4.br",
+  "TNT Sports 4",
+  "TNT Sports 4 Brasil"
+ ],
+ [
+  "TNTSports4.uk",
+  "TNT Sports 4",
+  "BT Sport 4",
+  "BT Sport ESPN",
+  "ESPN"
+ ],
+ [
+  "TNTSports5.br",
+  "TNT Sports 5",
+  "TNT Sports 5 Brasil"
+ ],
+ [
+  "TNTSports5.uk",
+  "TNT Sports 5",
+  "BT Sport 5",
+  "BT Sport Extra 1",
+  "BT Sport Extra"
+ ],
+ [
+  "TNTSports6.uk",
+  "TNT Sports 6",
+  "BT Sport 6",
+  "BT Sport Extra 2"
+ ],
+ [
+  "TNTSports7.uk",
+  "TNT Sports 7",
+  "BT Sport 7",
+  "BT Sport Extra 3"
+ ],
+ [
+  "TNTSports8.uk",
+  "TNT Sports 8",
+  "BT Sport 8",
+  "BT Sport Extra 4"
+ ],
+ [
+  "TNTSports9.uk",
+  "TNT Sports 9",
+  "BT Sport 9",
+  "BT Sport Extra 5"
+ ],
+ [
+  "TNTSportsBoxOffice.uk",
+  "TNT Sports Box Office",
+  "BT Sport Box Office"
+ ],
+ [
+  "TNTSportsBoxOffice2.uk",
+  "TNT Sports Box Office 2",
+  "BT Sport Box Office 2"
+ ],
+ [
+  "TNTSportsMosaic.uk",
+  "TNT Sports Mosaic"
+ ],
+ [
+  "TNTSportsPremium.cl",
+  "TNT Sports Premium"
+ ],
+ [
+  "TNTSportsUltimate.uk",
+  "TNT Sports Ultimate"
+ ],
+ [
+  "TRSport.it",
+  "TR Sport"
+ ],
+ [
+  "TRTSpor.tr",
+  "TRT Spor"
+ ],
+ [
+  "TRTSporYildiz.tr",
+  "TRT Spor Yildiz"
+ ],
+ [
+  "TSN1.ca",
+  "TSN1"
+ ],
+ [
+  "TSN2.ca",
+  "TSN2"
+ ],
+ [
+  "TSN3.ca",
+  "TSN3"
+ ],
+ [
+  "TSN4.ca",
+  "TSN4"
+ ],
+ [
+  "TSN4K.ca",
+  "TSN 4K"
+ ],
+ [
+  "TSN5.ca",
+  "TSN5"
+ ],
+ [
+  "TSNTheOcho.ca",
+  "TSN The Ocho"
+ ],
+ [
+  "TSports.bd",
+  "T Sports"
+ ],
+ [
+  "TSports7.th",
+  "T Sports 7",
+  "T Sports Channel"
+ ],
+ [
+  "TUDN.mx",
+  "TUDN"
+ ],
+ [
+  "TUDN.us",
+  "TUDN"
+ ],
+ [
+  "TV2Sport.dk",
+  "TV 2 Sport"
+ ],
+ [
+  "TV2Sport1.no",
+  "TV 2 Sport 1"
+ ],
+ [
+  "TV2Sport2.no",
+  "TV 2 Sport 2"
+ ],
+ [
+  "TV2SportPremium.no",
+  "TV 2 Sport Premium"
+ ],
+ [
+  "TV2SportPremium2.no",
+  "TV 2 Sport Premium 2"
+ ],
+ [
+  "TV2SportX.dk",
+  "TV 2 Sport X"
+ ],
+ [
+  "TV3.tz",
+  "TV3"
+ ],
+ [
+  "TV3Sport.dk",
+  "TV3 Sport"
+ ],
+ [
+  "TV4.lv",
+  "TV4"
+ ],
+ [
+  "TV4Fotboll.se",
+  "TV4 Fotboll"
+ ],
+ [
+  "TV4Hockey.se",
+  "TV4 Hockey"
+ ],
+ [
+  "TV4Motor.se",
+  "TV4 Motor"
+ ],
+ [
+  "TV4SportLive1.se",
+  "TV4 Sport Live 1"
+ ],
+ [
+  "TV4SportLive2.se",
+  "TV4 Sport Live 2"
+ ],
+ [
+  "TV4SportLive3.se",
+  "TV4 Sport Live 3"
+ ],
+ [
+  "TV4SportLive4.se",
+  "TV4 Sport Live 4"
+ ],
+ [
+  "TV4Sportkanalen.se",
+  "TV4 Sportkanalen"
+ ],
+ [
+  "TV4Tennis.se",
+  "TV4 Tennis"
+ ],
+ [
+  "TVASport.ir",
+  "TVA Sport"
+ ],
+ [
+  "TVASport2.ir",
+  "TVA Sport 2"
+ ],
+ [
+  "TVASports.ca",
+  "TVA Sports"
+ ],
+ [
+  "TVASports2.ca",
+  "TVA Sports 2"
+ ],
+ [
+  "TVASports3.ca",
+  "TVA Sports 3"
+ ],
+ [
+  "TVBoin.me",
+  "TV Boin"
+ ],
+ [
+  "TVCuatro43.mx",
+  "TV Cuatro 4.3"
+ ],
+ [
+  "TVJSportsNetwork.jm",
+  "TVJ Sports Network"
+ ],
+ [
+  "TVMaticFight.br",
+  "TVMatic Fight"
+ ],
+ [
+  "TVMaticSport.br",
+  "TVMatic Sport"
+ ],
+ [
+  "TVMsportPlus.mt",
+  "TVMsport+"
+ ],
+ [
+  "TVO2.ge",
+  "TV O2"
+ ],
+ [
+  "TVPSport.pl",
+  "TVP Sport"
+ ],
+ [
+  "TVPartizan.rs",
+  "TV Partizan",
+  "ТВ Партизан"
+ ],
+ [
+  "TVQSports.gt",
+  "TVQ Sports"
+ ],
+ [
+  "TVRISport.id",
+  "TVRI Sport"
+ ],
+ [
+  "TVRSport.ro",
+  "TVR Sport"
+ ],
+ [
+  "TVSAllAmerican.us",
+  "TVS All American"
+ ],
+ [
+  "TVSBowlingNetwork.us",
+  "TVS Bowling Network"
+ ],
+ [
+  "TVSBoxing.us",
+  "TVS Boxing"
+ ],
+ [
+  "TVSClassicSports.us",
+  "TVS Classic Sports"
+ ],
+ [
+  "TVSSports.us",
+  "TVS Sports"
+ ],
+ [
+  "TVSSportsBureau.us",
+  "TVS Sports Bureau"
+ ],
+ [
+  "TVSTelRaNetwork.us",
+  "TVS Tel Ra Network"
+ ],
+ [
+  "TVSTeleSports.us",
+  "TVS TeleSports"
+ ],
+ [
+  "TVSTurbo.us",
+  "TVS Turbo"
+ ],
+ [
+  "TVSWomenSports.us",
+  "TVS Women Sports"
+ ],
+ [
+  "TVVarzish.tj",
+  "TV Varzish"
+ ],
+ [
+  "TVWANSports.pg",
+  "TVWAN Sports"
+ ],
+ [
+  "TVWANSports2.pg",
+  "TVWAN Sports 2"
+ ],
+ [
+  "TVWANSports3.pg",
+  "TVWAN Sports 3"
+ ],
+ [
+  "TVWANSports4.pg",
+  "TVWAN Sports 4"
+ ],
+ [
+  "TabiiSpor6.tr",
+  "Tabii Spor 6"
+ ],
+ [
+  "TalentTV.lk",
+  "Talent TV"
+ ],
+ [
+  "TeleRebelde.cu",
+  "Tele Rebelde"
+ ],
+ [
+  "Telebet.rs",
+  "Telebet"
+ ],
+ [
+  "Teledeporte.es",
+  "Teledeporte",
+  "TDP"
+ ],
+ [
+  "TelenorSports11.no",
+  "Telenor Sports 11"
+ ],
+ [
+  "TelenorSports12.no",
+  "Telenor Sports 12"
+ ],
+ [
+  "TelenorSports13.no",
+  "Telenor Sports 13"
+ ],
+ [
+  "TelenorSports14.no",
+  "Telenor Sports 14"
+ ],
+ [
+  "TelenorSports15.no",
+  "Telenor Sports 15"
+ ],
+ [
+  "Telesport.al",
+  "Telesport"
+ ],
+ [
+  "TeletrakTV.cl",
+  "Teletrak TV"
+ ],
+ [
+  "TelewebionSport.ir",
+  "Telewebion Sport"
+ ],
+ [
+  "TelewebionSport2.ir",
+  "Telewebion Sport 2"
+ ],
+ [
+  "TelewebionSport3.ir",
+  "Telewebion Sport 3"
+ ],
+ [
+  "Tellytrack1.za",
+  "Tellytrack 1"
+ ],
+ [
+  "Tellytrack2.za",
+  "Tellytrack 2"
+ ],
+ [
+  "Tellytrack3.za",
+  "Tellytrack 3"
+ ],
+ [
+  "Tellytrack4.za",
+  "Tellytrack 4"
+ ],
+ [
+  "TenCricket.in",
+  "Ten Cricket"
+ ],
+ [
+  "TenSportsPakistan.pk",
+  "Ten Sports Pakistan"
+ ],
+ [
+  "TennesseeValleySportsEntertainmentNetwork.us",
+  "Tennessee Valley Sports Entertainment Network",
+  "Tennessee Valley SEN"
+ ],
+ [
+  "TennisChannel.us",
+  "Tennis Channel"
+ ],
+ [
+  "TennisChannel2.us",
+  "Tennis Channel 2"
+ ],
+ [
+  "TheCowboyChannel.us",
+  "The Cowboy Channel"
+ ],
+ [
+  "TheCowboyChannelCanada.ca",
+  "The Cowboy Channel Canada"
+ ],
+ [
+  "TheCyclingChannel.at",
+  "The Cycling Channel"
+ ],
+ [
+  "Thmanyah1.sa",
+  "Thmanyah 1",
+  "ثمانية ١"
+ ],
+ [
+  "Thmanyah2.sa",
+  "Thmanyah 2",
+  "ثمانية ٢"
+ ],
+ [
+  "Thmanyah3.sa",
+  "Thmanyah 3",
+  "ثمانية ٣"
+ ],
+ [
+  "TicaVisionSports.cr",
+  "TicaVision Sports",
+  "TicaVisión Sports"
+ ],
+ [
+  "TigoSports.bo",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.cr",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.gt",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.hn",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.pa",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.py",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSports.sv",
+  "Tigo Sports"
+ ],
+ [
+  "TigoSportsPlus.py",
+  "Tigo Sports+"
+ ],
+ [
+  "TivibuSpor.tr",
+  "Tivibu Spor"
+ ],
+ [
+  "TivibuSpor2.tr",
+  "Tivibu Spor 2"
+ ],
+ [
+  "TivibuSpor3.tr",
+  "Tivibu Spor 3"
+ ],
+ [
+  "TivibuSpor4.tr",
+  "Tivibu Spor 4"
+ ],
+ [
+  "TodoDeportesTV.hn",
+  "Todo Deportes TV"
+ ],
+ [
+  "TopGainDogRacing.gn",
+  "TopGain Dog Racing"
+ ],
+ [
+  "TopGainKeno.gn",
+  "TopGain Keno"
+ ],
+ [
+  "TopGainLeague.gn",
+  "TopGain League"
+ ],
+ [
+  "TourSpotTV.do",
+  "Tour Spot TV"
+ ],
+ [
+  "TraceSportStars.fr",
+  "Trace Sport Stars"
+ ],
+ [
+  "TrillerTV247.us",
+  "TrillerTV 24/7"
+ ],
+ [
+  "TringSport1.al",
+  "Tring Sport 1"
+ ],
+ [
+  "TringSport2.al",
+  "Tring Sport 2"
+ ],
+ [
+  "TringSport3.al",
+  "Tring Sport 3"
+ ],
+ [
+  "TringSport4.al",
+  "Tring Sport 4"
+ ],
+ [
+  "TringSport5.al",
+  "Tring Sport 5"
+ ],
+ [
+  "TringSport6.al",
+  "Tring Sport 6"
+ ],
+ [
+  "TringSport7.al",
+  "Tring Sport 7"
+ ],
+ [
+  "TringSportNews.al",
+  "Tring Sport News"
+ ],
+ [
+  "TruePremierFootball1.th",
+  "True Premier Football 1",
+  "ทรู พรีเมียร์ ฟุตบอล 1"
+ ],
+ [
+  "TruePremierFootball2.th",
+  "True Premier Football 2",
+  "ทรู พรีเมียร์ ฟุตบอล 2"
+ ],
+ [
+  "TruePremierFootball3.th",
+  "True Premier Football 3",
+  "ทรู พรีเมียร์ ฟุตบอล 3"
+ ],
+ [
+  "TruePremierFootball4.th",
+  "True Premier Football 4",
+  "ทรู พรีเมียร์ ฟุตบอล 4"
+ ],
+ [
+  "TruePremierFootball5.th",
+  "True Premier Football 5",
+  "ทรู พรีเมียร์ ฟุตบอล 5"
+ ],
+ [
+  "TruePremierFootball6.th",
+  "True Premier Football 6",
+  "ทรู พรีเมียร์ ฟุตบอล 6"
+ ],
+ [
+  "TruePremierFootball7.th",
+  "True Premier Football 7",
+  "ทรู พรีเมียร์ ฟุตบอล 7"
+ ],
+ [
+  "TruePremierFootball8.th",
+  "True Premier Football 8",
+  "ทรู พรีเมียร์ ฟุตบอล 8"
+ ],
+ [
+  "TrueSports1.th",
+  "TrueSports 1",
+  "ทรูสปอร์ต 1"
+ ],
+ [
+  "TrueSports2.th",
+  "TrueSports 2",
+  "ทรูสปอร์ต 2"
+ ],
+ [
+  "TrueSports3.th",
+  "TrueSports 3",
+  "ทรูสปอร์ต 3"
+ ],
+ [
+  "TrueSports4.th",
+  "TrueSports 4",
+  "ทรูสปอร์ต 4"
+ ],
+ [
+  "TrueSports5.th",
+  "TrueSports 5",
+  "ทรูสปอร์ต 5"
+ ],
+ [
+  "TrueSports7.th",
+  "TrueSports 7",
+  "ทรูสปอร์ต 7"
+ ],
+ [
+  "TrueTennis.th",
+  "True Tennis"
+ ],
+ [
+  "TurfMovil.cl",
+  "Turf Movil",
+  "Turf Móvil"
+ ],
+ [
+  "TurkmenistanSport.tm",
+  "Turkmenistan Sport",
+  "Türkmenistan Sport",
+  "Türkmen Sporty"
+ ],
+ [
+  "TyCSports.ar",
+  "TyC Sports"
+ ],
+ [
+  "TyCSports2.ar",
+  "TyC Sports 2"
+ ],
+ [
+  "TyCSports3.ar",
+  "TyC Sports 3"
+ ],
+ [
+  "TyCSports4.ar",
+  "TyC Sports 4"
+ ],
+ [
+  "TyCSportsLatinAmerica.ar",
+  "TyC Sports Latin America"
+ ],
+ [
+  "TyCSportsUSA.ar",
+  "TyC Sports USA"
+ ],
+ [
+  "UAAPVarsityChannel.ph",
+  "UAAP Varsity Channel"
+ ],
+ [
+  "UDAR.ru",
+  "UDAR"
+ ],
+ [
+  "UDTV.es",
+  "UDTV",
+  "UD Las Palmas TV"
+ ],
+ [
+  "UPLTV.ua",
+  "UPL.TV"
+ ],
+ [
+  "USANetwork.us",
+  "USA Network"
+ ],
+ [
+  "USATODAYSPORTS.us",
+  "USA TODAY SPORTS"
+ ],
+ [
+  "UdineseTV.it",
+  "Udinese TV",
+  "TV 12"
+ ],
+ [
+  "Unbeaten.us",
+  "Unbeaten"
+ ],
+ [
+  "UnbeatenCombat.us",
+  "Unbeaten Combat"
+ ],
+ [
+  "UnbeatenEsports.us",
+  "Unbeaten Esports"
+ ],
+ [
+  "UniCOS.pa",
+  "UniCOS",
+  "ÚniCOS"
+ ],
+ [
+  "UnifiSports1.my",
+  "Unifi Sports 1"
+ ],
+ [
+  "Unite8Sports1.in",
+  "Unite8 Sports 1"
+ ],
+ [
+  "Unite8Sports2.in",
+  "Unite8 Sports 2"
+ ],
+ [
+  "UniversitarioTV.pe",
+  "Universitario TV"
+ ],
+ [
+  "UrbanEdgeNetwork.us",
+  "Urban Edge Network",
+  "UEN"
+ ],
+ [
+  "VOOsportWorld1.be",
+  "VOOsport World 1"
+ ],
+ [
+  "VOOsportWorld2.be",
+  "VOOsport World 2"
+ ],
+ [
+  "VOOsportWorld3.be",
+  "VOOsport World 3"
+ ],
+ [
+  "VOOsportWorld4.be",
+  "VOOsport World 4"
+ ],
+ [
+  "VSBetHD.vn",
+  "VSBet HD",
+  "ColaTV"
+ ],
+ [
+  "VSport1.no",
+  "V Sport 1"
+ ],
+ [
+  "VSport1.se",
+  "V Sport 1"
+ ],
+ [
+  "VSport2.no",
+  "V Sport 2"
+ ],
+ [
+  "VSport3.no",
+  "V Sport 3"
+ ],
+ [
+  "VSportExtra.se",
+  "V Sport Extra"
+ ],
+ [
+  "VSportFootball.se",
+  "V Sport Football"
+ ],
+ [
+  "VSportGolf.se",
+  "V Sport Golf"
+ ],
+ [
+  "VSportLive1.se",
+  "V Sport Live 1"
+ ],
+ [
+  "VSportLive2.se",
+  "V Sport Live 2"
+ ],
+ [
+  "VSportLive3.se",
+  "V Sport Live 3"
+ ],
+ [
+  "VSportLive4.se",
+  "V Sport Live 4"
+ ],
+ [
+  "VSportLive5.se",
+  "V Sport Live 5"
+ ],
+ [
+  "VSportMotor.se",
+  "V Sport Motor"
+ ],
+ [
+  "VSportPlus.no",
+  "V Sport +"
+ ],
+ [
+  "VSportPremierLeague.no",
+  "V Sport Premier League"
+ ],
+ [
+  "VSportPremierLeague1.no",
+  "V Sport Premier League 1"
+ ],
+ [
+  "VSportPremierLeague2.no",
+  "V Sport Premier League 2"
+ ],
+ [
+  "VSportPremierLeague3.no",
+  "V Sport Premier League 3"
+ ],
+ [
+  "VSportPremierLeague4.no",
+  "V Sport Premier League 4"
+ ],
+ [
+  "VSportPremium.se",
+  "V Sport Premium"
+ ],
+ [
+  "VSportUltraHD.se",
+  "V Sport Ultra HD"
+ ],
+ [
+  "VSportVinter.se",
+  "V Sport Vinter"
+ ],
+ [
+  "VTV6.vn",
+  "VTV6"
+ ],
+ [
+  "VTVFutbol.uy",
+  "VTV Futbol",
+  "VTV Fútbol"
+ ],
+ [
+  "VTVFutbol2.uy",
+  "VTV Futbol 2",
+  "VTV Fútbol 2"
+ ],
+ [
+  "VTVPlus.uy",
+  "VTV Plus"
+ ],
+ [
+  "VakaTV3.ck",
+  "Vaka TV 3"
+ ],
+ [
+  "VamosBarporMovistarPlusPlus.es",
+  "Vamos Bar por Movistar Plus+",
+  "#Vamos Bar por Movistar Plus+"
+ ],
+ [
+  "VamosporMovistarPlusPlus.es",
+  "Vamos por Movistar Plus+",
+  "#Vamos por Movistar Plus+",
+  "#Vamos"
+ ],
+ [
+  "VarzeshTV.ir",
+  "Varzesh TV"
+ ],
+ [
+  "VarzeshTVFarsi.ir",
+  "Varzesh TV Farsi"
+ ],
+ [
+  "ViXLoMejordeLaLiga.mx",
+  "ViX Lo Mejor de La Liga"
+ ],
+ [
+  "Viaplay1Urheilu.fi",
+  "Viaplay 1 Urheilu"
+ ],
+ [
+  "Viaplay2Urheilu.fi",
+  "Viaplay 2 Urheilu"
+ ],
+ [
+  "Viaplay3Urheilu.fi",
+  "Viaplay 3 Urheilu"
+ ],
+ [
+  "ViaplayTV.fi",
+  "Viaplay TV"
+ ],
+ [
+  "ViaplayTV.nl",
+  "Viaplay TV"
+ ],
+ [
+  "ViaplayTVPlus.nl",
+  "Viaplay TV+"
+ ],
+ [
+  "ViaplayXtra.uk",
+  "Viaplay Xtra",
+  "FreeSports"
+ ],
+ [
+  "VideolandSports.tw",
+  "Videoland Sports"
+ ],
+ [
+  "VinhLongTV4.vn",
+  "Vinh Long TV 4",
+  "THVL4"
+ ],
+ [
+  "VinxTV.es",
+  "Vinx TV"
+ ],
+ [
+  "VirginMediaExtra1.ie",
+  "Virgin Media Extra 1",
+  "Virgin Media Sport Extra 1"
+ ],
+ [
+  "VirginMediaExtra2.ie",
+  "Virgin Media Extra 2",
+  "Virgin Media Sport Extra 2"
+ ],
+ [
+  "VitalBasketball.ru",
+  "Vital Basketball"
+ ],
+ [
+  "VitalDrive.ru",
+  "Vital Drive"
+ ],
+ [
+  "VitalFootball.ru",
+  "Vital Football"
+ ],
+ [
+  "VitalPlus.ru",
+  "Vital Plus"
+ ],
+ [
+  "VitalSnooker.ru",
+  "Vital Snooker"
+ ],
+ [
+  "VitalSport.ru",
+  "Vital Sport"
+ ],
+ [
+  "VitalTennis.ru",
+  "Vital Tennis"
+ ],
+ [
+  "VoliTV.id",
+  "Voli TV"
+ ],
+ [
+  "Volleyball.ru",
+  "Volleyball",
+  "Волейбол"
+ ],
+ [
+  "VoyoEvents.ro",
+  "Voyo Events"
+ ],
+ [
+  "VoyoSport1.ro",
+  "Voyo Sport 1"
+ ],
+ [
+  "WAPATV42.pr",
+  "WAPA-TV 4.2",
+  "WAPA Deportes",
+  "WAPA 2 Deportes",
+  "WAPA2HD"
+ ],
+ [
+  "WAPATV43.pr",
+  "WAPA-TV 4.3",
+  "WAPA Deportes 4.3",
+  "WAPA3"
+ ],
+ [
+  "WESN.tt",
+  "WESN"
+ ],
+ [
+  "WGBDogRacing.ng",
+  "WGB Dog Racing"
+ ],
+ [
+  "WGBGlobalFootball.ng",
+  "WGB Global Football"
+ ],
+ [
+  "WNJXTV42.pr",
+  "WNJX-TV 4.2",
+  "WAPA 2 Deportes",
+  "WNJX2HD"
+ ],
+ [
+  "WOST146.pr",
+  "WOST 14.6"
+ ],
+ [
+  "WRStv.ni",
+  "WRStv",
+  "White River Sports"
+ ],
+ [
+  "WSport.za",
+  "W-Sport"
+ ],
+ [
+  "WWEChannel.au",
+  "WWE Channel"
+ ],
+ [
+  "WWEChannelAfrica.za",
+  "WWE Channel Africa"
+ ],
+ [
+  "WWENetwork.ca",
+  "WWE Network"
+ ],
+ [
+  "WWENetwork.us",
+  "WWE Network"
+ ],
+ [
+  "WXXATV232.us",
+  "WXXA-TV 23.2",
+  "OTB TV",
+  "WXXA-OT"
+ ],
+ [
+  "WataniaSports.tn",
+  "Watania Sports"
+ ],
+ [
+  "WeSportTV.md",
+  "We Sport TV"
+ ],
+ [
+  "WeddingatFirstSightChannel.il",
+  "Wedding at First Sight Channel",
+  "ערוץ חתונה ממבט ראשון"
+ ],
+ [
+  "WestOhioSportsNetwork.us",
+  "West Ohio Sports Network",
+  "WOSN"
+ ],
+ [
+  "WhistleSports.us",
+  "Whistle Sports"
+ ],
+ [
+  "Willow.us",
+  "Willow",
+  "Willow TV"
+ ],
+ [
+  "WillowSports.us",
+  "Willow Sports"
+ ],
+ [
+  "WillowXtra.us",
+  "Willow Xtra",
+  "Willow 2"
+ ],
+ [
+  "WinPlusFutbol.co",
+  "Win+ Futbol",
+  "Win+ Fútbol",
+  "Win Sports+"
+ ],
+ [
+  "WinSports.co",
+  "Win Sports"
+ ],
+ [
+  "WinnersTV.lc",
+  "Winners TV"
+ ],
+ [
+  "WorldPokerTour.us",
+  "World Poker Tour"
+ ],
+ [
+  "WorldofFreesports.de",
+  "World of Freesports"
+ ],
+ [
+  "Wow.uk",
+  "Wow"
+ ],
+ [
+  "XFCTV.us",
+  "XFC TV"
+ ],
+ [
+  "XSport.ua",
+  "XSport",
+  "Хоккей"
+ ],
+ [
+  "XSportPlus.ua",
+  "XSport+"
+ ],
+ [
+  "Xsports.br",
+  "Xsports"
+ ],
+ [
+  "YES.mv",
+  "YES"
+ ],
+ [
+  "YahooSportsNetwork.us",
+  "Yahoo Sports Network",
+  "Yahoo! Sports Network"
+ ],
+ [
+  "YesNetwork.us",
+  "Yes Network",
+  "Yankees Entertainment & Sports Network"
+ ],
+ [
+  "ZSports1HD.ao",
+  "Z Sports 1 HD"
+ ],
+ [
+  "ZSports2HD.ao",
+  "Z Sports 2 HD"
+ ],
+ [
+  "ZamalekTV.eg",
+  "Zamalek TV"
+ ],
+ [
+  "ZapLigue1.ao",
+  "Zap Ligue 1"
+ ],
+ [
+  "ZiggoSport.nl",
+  "Ziggo Sport",
+  "Ziggo Sport 1"
+ ],
+ [
+  "ZiggoSport2.nl",
+  "Ziggo Sport 2",
+  "Ziggo Sport Voetbal"
+ ],
+ [
+  "ZiggoSport3.nl",
+  "Ziggo Sport 3",
+  "Ziggo Sport Racing"
+ ],
+ [
+  "ZiggoSport4.nl",
+  "Ziggo Sport 4",
+  "Ziggo Sport Tennis"
+ ],
+ [
+  "ZiggoSport5.nl",
+  "Ziggo Sport 5",
+  "Ziggo Sport Docu"
+ ],
+ [
+  "ZiggoSport6.nl",
+  "Ziggo Sport 6",
+  "Ziggo Sport Golf"
+ ],
+ [
+  "ZiggoSportExtra.nl",
+  "Ziggo Sport Extra"
+ ],
+ [
+  "ZonaDAZN.it",
+  "Zona DAZN"
+ ],
+ [
+  "ZonaDAZN2.it",
+  "Zona DAZN 2"
+ ],
+ [
+  "ZonaDAZN3.it",
+  "Zona DAZN 3"
+ ],
+ [
+  "ZonaDAZN4.it",
+  "Zona DAZN 4"
+ ],
+ [
+  "ZonaDAZN5.it",
+  "Zona DAZN 5"
+ ],
+ [
+  "ZonaTUDN.us",
+  "Zona TUDN",
+  "TUDN Zona"
+ ],
+ [
+  "ZoyTVSports1.bo",
+  "Zoy TV Sports 1"
+ ],
+ [
+  "ZoyTVSports2.bo",
+  "Zoy TV Sports 2"
+ ],
+ [
+  "ZoyTVSports3.bo",
+  "Zoy TV Sports 3"
+ ],
+ [
+  "ZoyTVSports4.bo",
+  "Zoy TV Sports 4"
+ ],
+ [
+  "ZoyTVSports5.bo",
+  "Zoy TV Sports 5"
+ ],
+ [
+  "ZvezdaTV.rs",
+  "Zvezda TV",
+  "Звезда ТВ"
+ ],
+ [
+  "b1bbox.bg",
+  "b1b.box"
+ ],
+ [
+  "beINSPORTSXTRA.us",
+  "beIN SPORTS XTRA"
+ ],
+ [
+  "beINSPORTSXTRAenEspanol.us",
+  "beIN SPORTS XTRA en Espanol",
+  "beIN SPORTS XTRA en Español"
+ ],
+ [
+  "beINSports.qa",
+  "beIN Sports"
+ ],
+ [
+  "beINSports1.qa",
+  "beIN Sports 1"
+ ],
+ [
+  "beINSports1Turk.tr",
+  "beIN Sports 1 Turk"
+ ],
+ [
+  "beINSports2.qa",
+  "beIN Sports 2"
+ ],
+ [
+  "beINSports2Turk.tr",
+  "beIN Sports 2 Turk"
+ ],
+ [
+  "beINSports3.qa",
+  "beIN Sports 3"
+ ],
+ [
+  "beINSports3Turk.tr",
+  "beIN Sports 3 Turk"
+ ],
+ [
+  "beINSports4.qa",
+  "beIN Sports 4"
+ ],
+ [
+  "beINSports4KHDR.qa",
+  "beIN Sports 4K HDR"
+ ],
+ [
+  "beINSports4Turk.tr",
+  "beIN Sports 4 Turk"
+ ],
+ [
+  "beINSports5.qa",
+  "beIN Sports 5"
+ ],
+ [
+  "beINSports5Turk.tr",
+  "beIN Sports 5 Turk"
+ ],
+ [
+  "beINSports6.qa",
+  "beIN Sports 6"
+ ],
+ [
+  "beINSports7.qa",
+  "beIN Sports 7"
+ ],
+ [
+  "beINSports8.qa",
+  "beIN Sports 8"
+ ],
+ [
+  "beINSportsAFC.qa",
+  "beIN Sports AFC"
+ ],
+ [
+  "beINSportsAFC1.qa",
+  "beIN Sports AFC 1"
+ ],
+ [
+  "beINSportsAFC2.qa",
+  "beIN Sports AFC 2"
+ ],
+ [
+  "beINSportsAFC3.qa",
+  "beIN Sports AFC 3"
+ ],
+ [
+  "beINSportsEnglish1.qa",
+  "beIN Sports English 1"
+ ],
+ [
+  "beINSportsEnglish2.qa",
+  "beIN Sports English 2"
+ ],
+ [
+  "beINSportsEnglish3.qa",
+  "beIN Sports English 3"
+ ],
+ [
+  "beINSportsFrench1.qa",
+  "beIN Sports French 1"
+ ],
+ [
+  "beINSportsFrench2.qa",
+  "beIN Sports French 2"
+ ],
+ [
+  "beINSportsFrench3.qa",
+  "beIN Sports French 3"
+ ],
+ [
+  "beINSportsHaber.tr",
+  "beIN Sports Haber"
+ ],
+ [
+  "beINSportsMax1.qa",
+  "beIN Sports Max 1"
+ ],
+ [
+  "beINSportsMax10.qa",
+  "beIN Sports Max 10"
+ ],
+ [
+  "beINSportsMax2.qa",
+  "beIN Sports Max 2"
+ ],
+ [
+  "beINSportsMax3.qa",
+  "beIN Sports Max 3"
+ ],
+ [
+  "beINSportsMax4.qa",
+  "beIN Sports Max 4"
+ ],
+ [
+  "beINSportsMax5.qa",
+  "beIN Sports Max 5"
+ ],
+ [
+  "beINSportsMax6.qa",
+  "beIN Sports Max 6"
+ ],
+ [
+  "beINSportsMax7.qa",
+  "beIN Sports Max 7"
+ ],
+ [
+  "beINSportsMax8.qa",
+  "beIN Sports Max 8"
+ ],
+ [
+  "beINSportsMax9.qa",
+  "beIN Sports Max 9"
+ ],
+ [
+  "beINSportsNBA.qa",
+  "beIN Sports NBA"
+ ],
+ [
+  "beINSportsNews.qa",
+  "beIN Sports News"
+ ],
+ [
+  "beINSportsPremium1.qa",
+  "beIN Sports Premium 1"
+ ],
+ [
+  "beINSportsPremium2.qa",
+  "beIN Sports Premium 2"
+ ],
+ [
+  "beINSportsPremium3.qa",
+  "beIN Sports Premium 3"
+ ],
+ [
+  "beINSportsUSA.us",
+  "beIN Sports USA",
+  "beIN Sports"
+ ],
+ [
+  "beINSportsXtra1.qa",
+  "beIN Sports Xtra 1"
+ ],
+ [
+  "beINSportsXtra2.qa",
+  "beIN Sports Xtra 2"
+ ],
+ [
+  "beINSportsXtra3.qa",
+  "beIN Sports Xtra 3"
+ ],
+ [
+  "beINSportsXtra4.qa",
+  "beIN Sports Xtra 4"
+ ],
+ [
+  "beINSportsXtra5.qa",
+  "beIN Sports Xtra 5"
+ ],
+ [
+  "beINSportsXtra6.qa",
+  "beIN Sports Xtra 6"
+ ],
+ [
+  "beINSportsXtra7.qa",
+  "beIN Sports Xtra 7"
+ ],
+ [
+  "beINSportsXtra8.qa",
+  "beIN Sports Xtra 8"
+ ],
+ [
+  "beINSportsXtra9.qa",
+  "beIN Sports Xtra 9"
+ ],
+ [
+  "beINSportsenEspanol.qa",
+  "beIN Sports en Espanol",
+  "beIN Sports en Español"
+ ],
+ [
+  "eCLUTCHAcesss.fr",
+  "eCLUTCH Acesss"
+ ],
+ [
+  "eCLUTCHArabic.fr",
+  "eCLUTCH Arabic",
+  "eClutch عربي"
+ ],
+ [
+  "eCLUTCHLive1.fr",
+  "eCLUTCH Live 1"
+ ],
+ [
+  "eCLUTCHLive2.fr",
+  "eCLUTCH Live 2"
+ ],
+ [
+  "eSports1.de",
+  "eSports1"
+ ],
+ [
+  "eSportsTV.se",
+  "eSportsTV"
+ ],
+ [
+  "geTV.br",
+  "ge TV",
+  "ge Fast",
+  "Globo Esporte Fast",
+  "Globo Esporte TV"
+ ],
+ [
+  "grvty.us",
+  "grvty"
+ ],
+ [
+  "iCABLEChannel18.hk",
+  "i-CABLE Channel 18",
+  "有线18台"
+ ],
+ [
+  "iCABLEHD603.hk",
+  "i-CABLE HD 603",
+  "有线高清603台"
+ ],
+ [
+  "iCABLEHorseRacing1.hk",
+  "i-CABLE Horse Racing 1",
+  "有线赛马1台"
+ ],
+ [
+  "iCABLEHorseRacing2.hk",
+  "i-CABLE Horse Racing 2",
+  "有线赛马2台"
+ ],
+ [
+  "iCABLESportsChannel.hk",
+  "i-CABLE Sports Channel",
+  "有線體育台"
+ ],
+ [
+  "iCABLESportsPlus1.hk",
+  "i-CABLE Sports Plus 1"
+ ],
+ [
+  "iCABLESportsPlus2.hk",
+  "i-CABLE Sports Plus 2"
+ ],
+ [
+  "iCABLESportsPlus3.hk",
+  "i-CABLE Sports Plus 3"
+ ],
+ [
+  "mioStadium102.sg",
+  "mio Stadium 102"
+ ],
+ [
+  "mioStadium103.sg",
+  "mio Stadium 103"
+ ],
+ [
+  "mioStadium104.sg",
+  "mio Stadium 104"
+ ],
+ [
+  "mioStadium105.sg",
+  "mio Stadium 105"
+ ],
+ [
+  "mioStadium106.sg",
+  "mio Stadium 106"
+ ],
+ [
+  "mioStadium107.sg",
+  "mio Stadium 107"
+ ],
+ [
+  "mioStadium108.sg",
+  "mio Stadium 108"
+ ],
+ [
+  "myTVSUPER18.hk",
+  "myTV SUPER 18",
+  "myTV SUPER 18台"
+ ],
+ [
+  "myTVSUPERLiveSoccer1.hk",
+  "myTV SUPER Live Soccer 1",
+  "myTV SUPER直播足球1台"
+ ],
+ [
+  "myTVSUPERLiveSoccer2.hk",
+  "myTV SUPER Live Soccer 2",
+  "myTV SUPER直播足球2台"
+ ],
+ [
+  "myTVSUPERLiveSoccer3.hk",
+  "myTV SUPER Live Soccer 3",
+  "myTV SUPER直播足球3台"
+ ],
+ [
+  "myTVSUPERLiveSoccer4.hk",
+  "myTV SUPER Live Soccer 4",
+  "myTV SUPER直播足球4台"
+ ],
+ [
+  "myTVSUPERLiveSoccer5.hk",
+  "myTV SUPER Live Soccer 5",
+  "myTV SUPER直播足球5台"
+ ],
+ [
+  "now668.hk",
+  "now 668"
+ ],
+ [
+  "nowGolf2.hk",
+  "now Golf 2"
+ ],
+ [
+  "nowGolf3.hk",
+  "now Golf 3"
+ ],
+ [
+  "nowSports.hk",
+  "now Sports"
+ ],
+ [
+  "nowSports1.hk",
+  "now Sports 1"
+ ],
+ [
+  "nowSports2.hk",
+  "now Sports 2"
+ ],
+ [
+  "nowSports3.hk",
+  "now Sports 3"
+ ],
+ [
+  "nowSports4.hk",
+  "now Sports 4"
+ ],
+ [
+  "nowSports4K1.hk",
+  "now Sports 4K 1"
+ ],
+ [
+  "nowSports4K2.hk",
+  "now Sports 4K 2"
+ ],
+ [
+  "nowSports4K616.hk",
+  "now Sports 4K 616"
+ ],
+ [
+  "nowSports4K617.hk",
+  "now Sports 4K 617"
+ ],
+ [
+  "nowSports5.hk",
+  "now Sports 5"
+ ],
+ [
+  "nowSports6.hk",
+  "now Sports 6"
+ ],
+ [
+  "nowSports618.hk",
+  "now Sports 618"
+ ],
+ [
+  "nowSports619.hk",
+  "now Sports 619"
+ ],
+ [
+  "nowSports650.hk",
+  "now Sports 650"
+ ],
+ [
+  "nowSports651.hk",
+  "now Sports 651"
+ ],
+ [
+  "nowSports681.hk",
+  "now Sports 681"
+ ],
+ [
+  "nowSports7.hk",
+  "now Sports 7"
+ ],
+ [
+  "nowSportsPlus.hk",
+  "now Sports Plus"
+ ],
+ [
+  "nowSportsPremierLeague1.hk",
+  "now Sports Premier League 1"
+ ],
+ [
+  "nowSportsPremierLeague2.hk",
+  "now Sports Premier League 2"
+ ],
+ [
+  "nowSportsPremierLeague3.hk",
+  "now Sports Premier League 3"
+ ],
+ [
+  "nowSportsPremierLeague4.hk",
+  "now Sports Premier League 4"
+ ],
+ [
+  "nowSportsPremierLeague5.hk",
+  "now Sports Premier League 5"
+ ],
+ [
+  "nowSportsPremierLeague6.hk",
+  "now Sports Premier League 6"
+ ],
+ [
+  "nowSportsPremierLeagueTV.hk",
+  "now Sports Premier League TV"
+ ],
+ [
+  "nowSportsPrime.hk",
+  "now Sports Prime"
+ ],
+ [
+  "skySports.kr",
+  "skySports",
+  "스카이 스포츠"
+ ],
+ [
+  "talkSPORT.uk",
+  "talkSPORT"
+ ],
+ [
+  "tvNSports.kr",
+  "tvN Sports",
+  "올리브",
+  "Olive",
+  "OnStyle"
+ ],
+ [
+  "vijuPlusSport.ru",
+  "viju+ Sport",
+  "Viasat Sport"
+ ],
+ [
+  "wedotvSports.ch",
+  "wedotv Sports"
+ ]
+]

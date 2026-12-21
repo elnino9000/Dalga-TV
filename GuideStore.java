@@ -90,7 +90,9 @@ final class GuideStore {
       r.guide.regional(new String[]{spec[0],spec[1],spec[2],new java.net.URL(entry.getKey()).getHost()},html);r.guides++;
      }catch(Exception ex){r.failed++;}
     }
-    r.guide.extend(r.pool,done(jobs.get("world"),limit));
+    String world=done(jobs.get("world"),limit);
+    r.guide.extend(r.pool,world);
+    try{r.guide.editions(r.pool,world,read(app.getAssets().open("stations.json")));}catch(Exception bad){r.failed++;}
     r.guide.connect(r.pool);
     r.guide.games.sort(Comparator.comparingInt((BroadcastGuide.Game g)->g.match.scheduled?1:0)
      .thenComparingInt(g->"tr".equals(BroadcastGuide.iso(g.match.country))||g.channels.values().stream().anyMatch(c->"tr".equals(c.region))?0:1)

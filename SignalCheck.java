@@ -15,7 +15,19 @@ final class SignalCheck {
  final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(4);
  final Set<String> pending=new HashSet<>();
  final Map<String,Signal> results=new HashMap<>();
- boolean closed;
+ boolean closed,scheduled;
+ final Map<String,Integer> generation=new HashMap<>();
+ void record(String url,int h,int rate){
+  generation.merge(url,1,Integer::sum);
+  results.put(url,new Signal(h>=1080?h:0,rate));
+ }
+ List<BroadcastGuide.Channel> verified(Collection<BroadcastGuide.Channel> channels){
+  List<BroadcastGuide.Channel> list=new ArrayList<>();
+  for(BroadcastGuide.Channel c:channels)if(best(c)>=1080)list.add(c);
+  list.sort(Comparator.comparingInt((BroadcastGuide.Channel c)->-best(c))
+    .thenComparingInt(c->"tr".equals(c.region)?0:1).thenComparing(c->c.name));
+  return list;
+ }
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
  void close(){closed=true;threads.shutdownNow();main.removeCallbacksAndMessages(null);}
@@ -31,6 +43,7 @@ final class SignalCheck {
   sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
   for(String url:sorted){
    if(valid(url)!=null||!pending.add(url))continue;
+   int token=generation.getOrDefault(url,0);
    threads.execute(()->{
     Signal result;
     try{
@@ -41,8 +54,8 @@ final class SignalCheck {
     Signal value=result;
     main.post(()->{
      if(closed)return;
-     pending.remove(url);results.put(url,value);
-     main.removeCallbacks(changed);main.postDelayed(changed,140);
+     pending.remove(url);if(generation.getOrDefault(url,0)==token)results.put(url,value);
+     if(!scheduled){scheduled=true;main.postDelayed(()->{scheduled=false;if(!closed)changed.run();},140);}
     });
    });
   }

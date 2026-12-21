@@ -651,7 +651,7 @@ class Feeds {
   if(!media.matches("https://[A-Za-z0-9-]+[.]azplay[0-9]+[.]me/hls/[^ ]+"))return null;
   return liveSample(media,measure);
  }
- // For direct HLS, probe only same-origin unencrypted media playlists.
+ // Only probe unencrypted HLS and explicitly recognized delivery networks.
  // Keep the master URL for playback, including external audio renditions.
  static boolean normalPort(URL url){
   int port=url.getPort();
@@ -663,6 +663,16 @@ class Feeds {
     root.getProtocol().equals(child.getProtocol())&&root.getHost().equalsIgnoreCase(child.getHost())&&
     (root.getPort()<0?root.getDefaultPort():root.getPort())==(child.getPort()<0?child.getDefaultPort():child.getPort());
  }
+ // CDN handoffs observed on public playlists. Do not transfer cookies,
+ // authorization headers or query parameters between hosts.
+ static boolean delivery(URL root,URL child){
+  if(sameOrigin(root,child))return true;
+  if(!"https".equals(root.getProtocol())||!"https".equals(child.getProtocol())
+      ||!normalPort(root)||!normalPort(child)||root.getUserInfo()!=null||child.getUserInfo()!=null)return false;
+  String src=root.getHost().toLowerCase(Locale.ROOT),dst=child.getHost().toLowerCase(Locale.ROOT);
+  if(src.equals("trt.daioncdn.net"))return dst.endsWith(".medya.trt.com.tr");
+  return src.endsWith(".il.cdn-redge.media")&&dst.endsWith(".il.cdn-redge.media");
+ }
  static List<String> hdLayers(String base,String manifest)throws Exception{
   URL root=new URL(base);
   Set<String> choices=new LinkedHashSet<>();
@@ -670,7 +680,7 @@ class Feeds {
   if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>4320||!sameOrigin(root,child)||layer.url.equals(base))continue;
+    if(layer.h>4320||!delivery(root,child)||layer.url.equals(base))continue;
     // A high bitrate is only a sampling hint. Publish the measured size.
     if(layer.h>=1080)choices.add(layer.url);
     else if(layer.h==0&&layer.rate>=256000)unknown.add(layer.url);
@@ -737,15 +747,16 @@ class Feeds {
     String path=manifest.getHeaderField("Location");
     if(path==null||path.trim().isEmpty())return null;
     URL target=new URL(root,path);
-    if(!sameOrigin(root,target)||target.toString().equals(media))return null;
+    if(!delivery(root,target)||target.toString().equals(media))return null;
     manifest.disconnect();
     return manifestSample(target,master,measure,redirects-1);
    }
    if(status!=200)return null;
    try(InputStream input=manifest.getInputStream()){
-    byte[] bytes=new byte[131072];int used=0;
+    byte[] bytes=new byte[32768];int used=0;
     while(used<bytes.length){
      int count=input.read(bytes,used,bytes.length-used);if(count<0)break;used+=count;
+     if(used==bytes.length&&used<2097152)bytes=Arrays.copyOf(bytes,used*2);
     }
     if(used==bytes.length)return null;
     body=new String(bytes,0,used,"UTF-8");
@@ -786,7 +797,7 @@ class Feeds {
    java.util.regex.Matcher map=java.util.regex.Pattern.compile("#EXT-X-MAP:.*?URI=\"([^\"]+)\"").matcher(body);
    if(!map.find()||body.contains("BYTERANGE="))return null;
    URL header=new URL(root,map.group(1));
-   if(map.find()||!sameOrigin(root,header))return null;
+   if(map.find()||!delivery(root,header))return null;
    HttpURLConnection c=(HttpURLConnection)header.openConnection();
    c.setConnectTimeout(3500);c.setReadTimeout(4500);c.setInstanceFollowRedirects(false);
    c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
@@ -855,7 +866,7 @@ class Feeds {
   return 0;
  }
  private static Sample readPart(URL root,URL part,double previous,byte[] init)throws Exception{
-  if(!sameOrigin(root,part))return null;
+  if(!delivery(root,part))return null;
   HttpURLConnection c=(HttpURLConnection)part.openConnection();
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
   c.setRequestProperty("User-Agent",NetworkPolicy.AGENT);c.setRequestProperty("Accept-Encoding","identity");

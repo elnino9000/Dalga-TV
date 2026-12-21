@@ -12,3 +12,9 @@ Android 8 ve sonrası için hazırlanan telefon ve Google TV sürümü `lydia/11
 ## Geliştirme
 
 `bash tests/run.sh` veri ve ad eşleştirme testlerini, `gradle -p mobile testDebugUnitTest` yeni Android test grubunu çalıştırır. Eski arayüzün testleri yalnızca 10.6 için tutulmuştur. Derleme komutu `bash build.sh`. İmzalama anahtarını depoya koymayın.
+
+## 11.1 • Canlı kanal sırası
+
+Canlı ekranı maç seçmeden etkin rehber kanallarını tarar. En az 1080p görüntü örneği alınan kanallar üstte tek dokunuşla açılır. Aynı kanal iki maçta listeleniyorsa o maçlara kesin yayın olarak atanmaz. Kanalın kendisi üst sıradan açılabilir. Ölçüm ülkeye, bağlantıya ve zamana göre değişir. Ayrıntı ekranındaki Dene ve Rehber satırları ölçülmüş yayın sayısına girmez.
+
+Kanal adları ve ülke kimlikleri için [iptv-org](https://iptv-org.github.io/api/) verilerinden derlenen dizini güncellemek üzere proje kökünde `python3 tools/stations.py` çalıştırın. Dizin akış adresleri içermez.
