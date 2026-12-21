@@ -139,6 +139,7 @@ final class GuideStore {
    String body=get(path.startsWith("https://")?path:NetworkPolicy.ROOT+path,
      path.equals("bein.json")?120000:240000,force);
    if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
+   else if(path.equals("tools/bein_sources.json"))BroadcastGuide.primaryCandidates(part.pool,body);
    else if(path.equals("channels.json"))BroadcastGuide.domestic(part.pool,body);
    else{
     BroadcastGuide.playlist(part.pool,body);
@@ -188,7 +189,7 @@ final class GuideStore {
     catch(Exception unavailable){r.failed++;}
     try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
     catch(Exception unavailable){r.failed++;}
-    String[] directories={"bein.json","channels.json","sports.m3u","tools/football_hd.m3u",
+    String[] directories={"bein.json","tools/bein_sources.json","channels.json","sports.m3u","tools/football_hd.m3u",
      "https://iptv-org.github.io/iptv/categories/sports.m3u"};
     CompletionService<Result> queue=new ExecutorCompletionService<>(io);
     for(String path:directories)queue.submit(()->directory(path,force,sports));

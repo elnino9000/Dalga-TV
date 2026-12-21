@@ -266,6 +266,15 @@ final class BroadcastGuide {
    if(Feeds.validSport(url))c.offer(url,entry.optInt("height"));
   }
  }
+ // The supplementary directory contains candidates, never measurements.
+ static void primaryCandidates(Map<String,Channel> pool,String raw)throws JSONException{
+  JSONObject entries=new JSONObject(raw).getJSONObject("candidates");
+  for(Iterator<String> it=entries.keys();it.hasNext();){
+   String url=it.next();
+   if(Feeds.validSport(url)&&SportsDirectory.publicUrl(url))
+    channel(pool,"beIN SPORTS 1 TR","tr").offer(url,0);
+  }
+ }
  // Older channel lists mix domestic and imported stations without country fields.
  static String edition(JSONObject row)throws JSONException{
   String explicit=iso(row.optString("country", ""));
@@ -343,6 +352,18 @@ final class BroadcastGuide {
     if(label.isEmpty())label=tvgName;
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
+    // A label may carry the edition even when tvg-country is absent.
+    if(!label.isEmpty()&&(region.isEmpty()||region.equals("tr"))&&
+      (label.toLowerCase(Locale.ROOT).contains("bein")||region.equals("tr")||label.contains("🇹🇷"))){
+     if(StationId.trOne(label,region.equals("tr"))&&
+       (tvgName.isEmpty()||StationId.parse(tvgName)==null||StationId.trOne(tvgName,true))){
+      Channel first=channel(pool,"beIN SPORTS 1 TR","tr");
+      if(SportsDirectory.publicUrl(line))first.offer(line,hint);
+      if(Feeds.validSport(backup)&&SportsDirectory.publicUrl(backup))first.offer(backup,0);
+      label="";
+      continue;
+     }
+    }
     if(sports!=null&&!label.isEmpty()){
      String[] parts=id.split("@",2);
      if(!sports.names.containsKey(parts[0])){

@@ -24,7 +24,6 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  boolean tv,foreground,loading,ready,stopped=true;
  int playId;
  boolean freshEntry=true;
- final List<String> spares=new ArrayList<>();
  final Map<String,Channel> visibleChannels=new LinkedHashMap<>();
 
  String query="",label="",preparedStream="",error="";
@@ -169,7 +168,13 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    }
    data.mergeStations(instant.pool.values());
    Channel first=instant.pool.get(FIRST);
-   if(!stopped)return;
+   if(!stopped){
+    if(current!=null&&FIRST.equals(current.id)&&first!=null){
+     scanBackups(first);
+     updatePicker();resumeRecovery();
+    }
+    return;
+   }
    if(first!=null)check.scan(Collections.singletonList(first));
    check.scan(instant.pool.values(),true);
    render(false);updatePicker();
@@ -187,21 +192,22 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    updatePicker();resumeRecovery();
   }));
  }
+ void scanBackups(Channel incoming){
+  if(!foreground||stopped||incoming==null||current==null||!current.id.equals(incoming.id))return;
+  Channel backups=new Channel(current.name,current.region);
+  incoming.urls.forEach((url,h)->{
+   current.urls.merge(url,h,Math::max);
+   if(!url.equals(preparedStream)&&!tried.contains(url))backups.offer(url,h);
+  });
+  if(!backups.urls.isEmpty())check.scan(Collections.singletonList(backups));
+ }
  void scanStations(){
   if(!foreground)return;
   if(!stopped&&current!=null){
    if(ready&&engine.isPlaying()&&engine.getVideoSize().height>=1080)
     check.record(preparedStream,engine.getVideoSize().height,0);
-   Channel latest=data.guide.broadcasters.get(current.id);
-   if(latest==null)latest=data.pool.get(current.id);
-   if(latest!=null){
-    if(!latest.urls.isEmpty()){
-     current.urls.putAll(latest.urls);
-    }
-    Channel backups=new Channel(current.name,current.region);
-    backups.urls.putAll(current.urls);backups.urls.remove(preparedStream);
-    check.scan(Collections.singletonList(backups));
-   }
+   scanBackups(data.guide.broadcasters.get(current.id));
+   scanBackups(data.pool.get(current.id));
    return;
   }
   Channel first=data.guide.broadcasters.get(FIRST);
@@ -234,7 +240,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.10").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.11").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -453,6 +459,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(!stopped&&ready&&engine.isPlaying()&&engine.getVideoSize().height>=1080)
    check.record(preparedStream,engine.getVideoSize().height,0);
   if(check.best(c)==0)check.retry(c);
+  else if(foreground&&FIRST.equals(c.id)&&check.ready(c).size()<2){
+   // Check outstanding backups without resetting confirmed or in-flight results.
+   check.scan(Collections.singletonList(c));
+  }
   updatePicker();
  }
  void updatePicker(){
@@ -535,19 +545,23 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  void choose(Channel c,String url){
   if((check.height(url)<1080&&!check.canMeasure(url))||!c.urls.containsKey(url)){showAlternatives(c);return;}
   recovering=false;renewed=false;current=c;requested=url;tried.clear();
-  spares.clear();spares.addAll(check.allReady(c,Collections.emptySet()));advance();
+  advance();
  }
  List<String> alternatives(){
   List<String> all=check.allReady(current,tried);
-  // Never reuse expired signed links.
-  for(String u:spares)if(!tried.contains(u)&&!all.contains(u)&&check.valid(u)==null
-    &&!NetworkPolicy.expired(u,System.currentTimeMillis()))all.add(u);
+  if(FIRST.equals(current.id)&&!tried.isEmpty()){
+   Set<String> used=new HashSet<>();
+   for(String url:tried)used.add(check.host(url));
+   // Stable partition preserves quality order within each group.
+   all.sort(Comparator.comparingInt(url->used.contains(check.host(url))?1:0));
+  }
   return all;
  }
  boolean recovering,renewed;
  void resumeRecovery(){
   if(!recovering||stopped||!foreground)return;
   if(!alternatives().isEmpty()){recovering=false;advance();return;}
+  if(loading&&FIRST.equals(current.id))return;
   if(Collections.disjoint(check.pending,current.urls.keySet())){
    recovering=false;stopVideo();note("Yeni bir 1080p kaynak doğrulanamadı");
   }
@@ -557,13 +571,15 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(requested!=null&&(all.remove(requested)||check.canMeasure(requested)))all.add(0,requested);
   requested=null;
   if(all.isEmpty()){
-   if(renewed||!foreground||!data.guide.broadcasters.containsKey(current.id)&&!data.pool.containsKey(current.id)){
+   boolean awaiting=FIRST.equals(current.id)&&(loading||!Collections.disjoint(check.pending,current.urls.keySet()));
+   boolean known=data.guide.broadcasters.containsKey(current.id)||data.pool.containsKey(current.id);
+   if(!foreground||!known||(renewed&&!awaiting)){
     stopVideo();note("Başka 1080p kaynak doğrulanamadı");return;
    }
+   boolean retryAllowed=!renewed;
    renewed=true;recovering=true;ready=false;int recoveryId=++playId;
    engine.stop();mask.setVisibility(View.VISIBLE);quality.setText(label+"  ·  Yeni kaynak aranıyor…");
-   tried.clear();
-   check.retry(current);
+   if(retryAllowed){tried.clear();check.retry(current);}
    resumeRecovery();
    handler.postDelayed(()->{
     if(recovering&&playId==recoveryId){stopVideo();note("Kaynak yenileme zaman aşımına uğradı");}

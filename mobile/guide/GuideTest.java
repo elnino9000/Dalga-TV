@@ -347,4 +347,45 @@ public class GuideTest {
   assertTrue(pool.containsKey(key("Diema Sport 2","bg")));
   assertEquals(1,pool.get(key("Canal+ Foot","fr")).urls.size());
  }
+
+ @Test public void primarySupplementNeedsVerification()throws Exception{
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  String one="https://a.example/main.m3u8",two="https://b.example/second.m3u8";
+  BroadcastGuide.primaryCandidates(pool,"{candidates:{'"+one+"':false,'"+two+"':true,'https://bad.example/page.html':true}}");
+  String text="#EXTINF:-1 tvg-backup=\""+two+"\",beIN Sports 1 TR (7/24)\n"+one+"\n"+
+   "#EXTINF:-1,TR beIN Sport 01 HD\nhttps://c.example/ch.m3u8\n"+
+   "#EXTINF:-1 tvg-country=\"FR\",beIN Sports 1\nhttps://fr.example/ch.m3u8\n"+
+   "#EXTINF:-1,beIN Sports 2 TR\nhttps://tr.example/other.m3u8\n";
+  BroadcastGuide guide=new BroadcastGuide();
+  guide.remember("beIN Sports 1 TR","tr");
+  guide.extend(pool,text);
+  Channel c=pool.get(FIRST);
+  assertEquals(3,c.urls.size());
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   assertTrue(check.ready(c).isEmpty());
+   check.record(one,720,0);check.record(two,1080,0);
+   assertEquals(Collections.singletonList(two),check.ready(c));
+  }finally{check.close();}
+ }
+ @Test public void activePrimaryReceivesLateBackups(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   a.foreground=true;a.stopped=false;a.loading=true;
+   a.current=new Channel("beIN Sports 1 TR","tr");
+   String broken="https://a.example/live.m3u8",mirror="https://a.example/mirror.m3u8";
+   String other="https://b.example/live.m3u8",low="https://c.example/low.m3u8";
+   a.current.offer(broken,1080);a.preparedStream=broken;a.tried.add(broken);
+   a.recovering=true;a.resumeRecovery();assertTrue(a.recovering);
+   a.recovering=false;
+   Channel late=new Channel("beIN Sport 1","tr");
+   late.offer(mirror,2160);late.offer(other,1080);late.offer(low,720);
+   a.check.record(mirror,2160,4000);a.check.record(other,1080,3000);a.check.record(low,720,0);
+   a.scanBackups(late);
+   assertEquals(Arrays.asList(other,mirror),a.alternatives());
+   a.tried.add(other);
+   assertEquals(Collections.singletonList(mirror),a.alternatives());
+   a.tried.add(mirror);assertTrue(a.alternatives().isEmpty());
+  }
+ }
 }
