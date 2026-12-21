@@ -121,33 +121,32 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   setupPlayer();render(true);
  }
  void load(boolean force){
-  if(force)freshEntry=true;
   if(loading||!foreground)return;
+  if(force)freshEntry=true;
   boolean refreshSources=freshEntry;
   freshEntry=false;
-  if(refreshSources&&stopped){closePicker();check.restart();}
+  if(refreshSources&&stopped){closePicker();check.refresh();}
   loading=true;refresh.setText("…");handler.removeCallbacks(cycle);
   if(refreshSources)render(false);
   GuideStore owner=store;
   owner.load(refreshSources,instant->runOnUiThread(()->{
-   if(!foreground||owner!=store)return;
-   if(!isDestroyed()&&data.date==0&&stopped){
-    if(instant.guide.broadcasters.isEmpty())instant.guide.broadcasters.putAll(data.guide.broadcasters);
-    data=instant;render(false);
+   if(!foreground||owner!=store||isDestroyed()||isFinishing()||!stopped||freshEntry)return;
+   if(instant.pool.isEmpty()){
+    if(data.date==0)data.guide.broadcasters.putAll(instant.guide.broadcasters);
+    return;
    }
+   data.mergeStations(instant.pool.values());
+   Channel first=instant.pool.get(FIRST);
+   if(first!=null)check.scan(Collections.singletonList(first));
+   check.scan(instant.pool.values(),true);
+   render(false);
   }),result->runOnUiThread(()->{
    if(!foreground||owner!=store||isDestroyed()||isFinishing())return;
    loading=false;refresh.setText("↻");
-   if(freshEntry&&foreground){load(true);return;}
-   error=result.success?"":"Veri alınamadı";
-   if(result.success||data.date==0){
-    if(result.pool.isEmpty()&&!refreshSources)result.pool.putAll(data.pool);
-    data=result;
-    scanStations();
-   }
-   if(!result.success&&data!=result){
-    scanStations();
-   }
+   if(freshEntry){load(true);return;}
+   error=result.success?"":"Kanal adresleri alınamadı";
+   if(result.success||!data.hasAddresses())data=result;
+   scanStations();
    if(stopped)render(false);
    updatePicker();resumeRecovery();
    if(foreground)handler.postDelayed(cycle,stopped?35000:90000);
@@ -182,20 +181,34 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    .setNeutralButton("Temizle",(d,w)->{query="";render(true);}).show();
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.5").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.6").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
    if(i==2){toggleFps();note(matchFps()?"Uyum açık":"Uyum kapalı");}
    if(i==3){
-    Collection<Channel> stations=data.guide.broadcasters.values();
+    Map<String,Channel> known=new LinkedHashMap<>(data.pool);
+    known.putAll(data.guide.broadcasters);
+    Collection<Channel> stations=known.values();
+    Set<String> addresses=new HashSet<>();
+    for(Channel c:stations)addresses.addAll(c.urls.keySet());
+    Map<String,Integer> failures=new TreeMap<>();
+    for(String url:addresses){
+     SignalCheck.Signal measurement=check.valid(url);
+     if(measurement==null||measurement.height>=1080||check.pending.contains(url))continue;
+     String reason=measurement.reason;
+     if(reason.endsWith("p ölçüldü"))reason="1080p altında";
+     failures.merge(reason.isEmpty()?"Doğrulanamadı":reason,1,Integer::sum);
+    }
+    StringBuilder detail=new StringBuilder();
+    failures.forEach((reason,count)->detail.append("\n").append(reason).append(" · ").append(count));
     int linked=0,verified=0,sources=0;
     for(Channel c:stations){
      if(!c.urls.isEmpty())linked++;
      int count=check.allReady(c,Collections.emptySet()).size();
      if(count>0){verified++;sources+=count;}
     }
-    dialog().setTitle("Kaynak durumu").setMessage(stations.size()+" bölgesel yayıncı\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+check.pending.size()+" bekleyen ölçüm\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
+    dialog().setTitle("Kaynak durumu").setMessage(stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+check.pending.size()+" bekleyen ölçüm"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
    }
   }).show();
  }
@@ -214,7 +227,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
     docs.add(uri.toString());
    }catch(SecurityException e){note("Bir dosya için kalıcı okuma izni alınamadı");}
   }
-  prefs.edit().remove("personal").putStringSet("playlists",docs).apply();load(true);
+  prefs.edit().remove("personal").putStringSet("playlists",docs).apply();
+  if(selection==null){data=new GuideStore.Result();check.restart();render(false);}
+  if(loading)freshEntry=true;
+  else load(true);
  }
  @Override protected void onActivityResult(int id,int result,Intent data){
   super.onActivityResult(id,result,data);if(id==11&&result==RESULT_OK&&data!=null)documents(data);
@@ -285,7 +301,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  void render(boolean reset){
   if(!stopped||isDestroyed())return;
   if(visitingGuide&&!resumed){
-   if(foreground&&!loading)check.scan(data.pool.values(),true);
+   if(foreground)check.scan(data.pool.values(),true);
    return;
   }
   int first=list.getFirstVisiblePosition(),y=list.getChildCount()>0?list.getChildAt(0).getTop():0;
@@ -296,7 +312,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   for(Channel c:data.pool.values())if(!c.urls.isEmpty())source.putIfAbsent(c.id,c);
   ArrayList<Channel> channels=new ArrayList<>(source.values());
   // Keep discovery independent of the visible list, including during a search.
-  if(foreground&&!loading&&!data.pool.isEmpty())check.scan(channels,true);
+  if(foreground&&!data.pool.isEmpty())check.scan(channels,true);
   Map<String,List<String>> options=new HashMap<>();
   for(Channel c:channels){
    if(c.urls.isEmpty())continue;
@@ -636,6 +652,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(store.closed)createScanners();
   foreground=true;
   load(false);
+ }
+ @Override public void onWindowFocusChanged(boolean focused){
+  super.onWindowFocusChanged(focused);
+  if(focused&&resumed&&!visitingGuide&&!foreground)resumeScanning();
  }
  @Override protected void onResume(){
   super.onResume();resumed=true;frameSync.visible(true);

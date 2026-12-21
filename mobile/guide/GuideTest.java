@@ -122,6 +122,10 @@ public class GuideTest {
    assertEquals(Arrays.asList(a,d),check.ready(c));
    assertEquals(Arrays.asList(a,d,b),check.allReady(c,Collections.emptySet()));
    check.record(a,0,0);assertEquals(Arrays.asList(d,b),check.ready(c));
+   check.pending.add("in-flight");
+   check.refresh();
+   assertEquals(Arrays.asList(d,b),check.ready(c));
+   assertTrue(check.pending.contains("in-flight"));assertFalse(check.results.containsKey(a));
    check.restart();assertTrue(check.ready(c).isEmpty());
   }finally{check.close();}
  }
@@ -147,6 +151,26 @@ public class GuideTest {
   String item="{\"channel\":\"Goal.uk\",\"feed\":\"SD\",\"url\":\"https://media.example/top.m3u8\"}";
   directory.read(pool,"["+item+","+item.replace("top","alternate").replace("{","{\"referrer\":\"private\",")+"]");
   assertEquals(1,pool.get("gb/goaltv").urls.size());
+ }
+ @Test public void partialDirectorySurvivesFailure()throws Exception{
+  GuideStore store=new GuideStore(RuntimeEnvironment.getApplication());
+  try{
+   java.util.concurrent.ExecutorCompletionService<GuideStore.Result> jobs=
+     new java.util.concurrent.ExecutorCompletionService<>(Runnable::run);
+   GuideStore.Result total=new GuideStore.Result(),piece=new GuideStore.Result();
+   Channel archive=channel(total.guide.broadcasters,"Sport 1","tr");
+   assertFalse(total.hasAddresses());
+   String url="https://one.example/live.m3u8";
+   channel(piece.pool,"Sport 1","tr").offer(url,1080);
+   jobs.submit(()->{throw new java.io.IOException();});
+   jobs.submit(()->piece);
+   List<GuideStore.Result> updates=new ArrayList<>();
+   store.collectDirectories(jobs,3,System.nanoTime(),total,updates::add);
+   assertEquals(2,total.failed);assertEquals(1,updates.size());
+   piece.pool.get(archive.id).urls.clear();
+   assertTrue(total.hasAddresses());assertTrue(archive.urls.containsKey(url));
+   assertTrue(total.pool.get(archive.id).urls.containsKey(url));
+  }finally{store.close();}
  }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}

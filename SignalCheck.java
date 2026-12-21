@@ -26,6 +26,10 @@ final class SignalCheck {
  boolean closed,scheduled;
  int session;
  final Map<String,Integer> lastHeight=new HashMap<>();
+ void refresh(){
+  // Retain live measurements until their normal expiry and let pending checks finish.
+  results.entrySet().removeIf(e->e.getValue().height<1080||valid(e.getKey())==null);
+ }
  void restart(){
   session++;
   threads.getQueue().clear();

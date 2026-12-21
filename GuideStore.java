@@ -16,6 +16,19 @@ final class GuideStore {
   boolean success;
   int guides,failed;
   long date;
+  boolean hasAddresses(){
+   return pool.values().stream().anyMatch(c->!c.urls.isEmpty())||
+    guide.broadcasters.values().stream().anyMatch(c->!c.urls.isEmpty());
+  }
+  void mergeStations(Collection<BroadcastGuide.Channel> incoming){
+   for(BroadcastGuide.Channel c:incoming){
+    if(c.urls.isEmpty())continue;
+    BroadcastGuide.Channel target=BroadcastGuide.channel(pool,c.name,c.region);
+    c.urls.forEach(target::offer);
+    BroadcastGuide.Channel station=guide.broadcasters.get(c.id);
+    if(station!=null&&station!=target)c.urls.forEach(station::offer);
+   }
+  }
  }
  final Feeds.ScanScope requests=new Feeds.ScanScope();
  final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests);
@@ -120,6 +133,32 @@ final class GuideStore {
   }catch(Exception ignored){}
   learn(app.getSharedPreferences("broadcast_memory_v1",0),guide);
  }
+ Result directory(String path,boolean force){
+  Result part=new Result();
+  try{
+   String body=get(path.startsWith("https://")?path:NetworkPolicy.ROOT+path,
+     path.equals("bein.json")?120000:240000,force);
+   if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
+   else if(path.equals("channels.json"))BroadcastGuide.domestic(part.pool,body);
+   else BroadcastGuide.playlist(part.pool,body);
+  }catch(Exception ignored){part.failed++;}
+  return part;
+ }
+ void collectDirectories(CompletionService<Result> queue,int count,long limit,Result total,
+                         Consumer<Result> early)throws InterruptedException{
+  for(int i=0;i<count&&!closed;i++){
+   Future<Result> job=queue.poll(Math.max(0,limit-System.nanoTime()),TimeUnit.NANOSECONDS);
+   if(job==null){total.failed+=count-i;break;}
+   try{
+    Result part=job.get();
+    if(!part.hasAddresses()){total.failed++;continue;}
+    // The UI and the worker must never mutate the same channel maps.
+    total.mergeStations(part.pool.values());
+    total.failed+=part.failed;
+    if(!closed)early.accept(part);
+   }catch(ExecutionException|CancellationException ex){total.failed++;}
+  }
+ }
  void load(boolean force,Consumer<Result> early,Consumer<Result> listener){
   if(closed)return;
   worker.execute(()->{
@@ -144,13 +183,12 @@ final class GuideStore {
       batch.put(url,catalogIO.submit(()->Feeds.quick(url)));
      }
     }catch(Exception ignored){r.failed++;}
-    String root=NetworkPolicy.ROOT;
+    String[] directories={"bein.json","channels.json","sports.m3u","tools/football_hd.m3u",
+     "https://iptv-org.github.io/iptv/categories/sports.m3u"};
+    CompletionService<Result> queue=new ExecutorCompletionService<>(io);
+    for(String path:directories)queue.submit(()->directory(path,force));
     jobs.put("odd",io.submit(()->get(BroadcastGuide.ODD,40000,force)));
-    jobs.put("primary",io.submit(()->get(root+"bein.json",120000,force)));
     jobs.put("report",io.submit(()->get(Feeds.WORLD,35000,force)));
-    for(String path:new String[]{"channels.json","sports.m3u","tools/football_hd.m3u"})
-     jobs.put(path,io.submit(()->get(root+path,240000,force)));
-    jobs.put("public",io.submit(()->get("https://iptv-org.github.io/iptv/categories/sports.m3u",240000,force)));
     jobs.put("free",io.submit(()->get("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",240000,force)));
     jobs.put("streams",io.submit(()->get(SportsDirectory.FEED,600000,force)));
     jobs.put("world",io.submit(()->get("https://iptv-org.github.io/iptv/index.m3u",600000,force)));
@@ -162,18 +200,15 @@ final class GuideStore {
      if(!archive.guide.learned.isEmpty())early.accept(archive);
     }
     if(closed)return;
+    collectDirectories(queue,directories.length,limit,r,early);
+    if(closed)return;
     long now=System.currentTimeMillis();
     String odd=done(jobs.get("odd"),limit);
-    if(!odd.isEmpty()){r.guide.odd(odd,now);r.guides++;}
-    else r.failed++;
-    try{r.guide.report(done(jobs.get("report"),limit),now);}catch(Exception ignored){}
     try{
-     String primary=done(jobs.get("primary"),limit);
-     if(!primary.isEmpty())BroadcastGuide.primary(r.pool,primary);
-    }catch(Exception unavailable){r.failed++;}
-    try{BroadcastGuide.domestic(r.pool,done(jobs.get("channels.json"),limit));}catch(Exception ignored){}
-    for(String path:new String[]{"sports.m3u","tools/football_hd.m3u"})BroadcastGuide.playlist(r.pool,done(jobs.get(path),limit));
-    BroadcastGuide.playlist(r.pool,done(jobs.get("public"),limit));
+     if(!odd.isEmpty()){r.guide.odd(odd,now);r.guides++;}
+     else r.failed++;
+    }catch(RuntimeException invalid){r.failed++;}
+    try{r.guide.report(done(jobs.get("report"),limit),now);}catch(Exception ignored){}
     for(Map.Entry<String,String[]> entry:guides.entrySet()){
      if(closed)return;
      String html=done(jobs.get(entry.getKey()),limit);
@@ -218,9 +253,9 @@ final class GuideStore {
     if(closed)return;
     if(!batch.isEmpty())app.getSharedPreferences("guide11",0).edit().putInt("catalogCursor",cursor).apply();
     r.guide.connect(r.pool);
-    r.success=r.guides>0||r.pool.values().stream().anyMatch(c->!c.urls.isEmpty());
-    r.date=System.currentTimeMillis();
-   }catch(Exception ex){r.success=false;}
+   }catch(Exception ex){r.failed++;}
+   r.success=r.hasAddresses();
+   r.date=System.currentTimeMillis();
    if(!closed)listener.accept(r);
   });
  }
