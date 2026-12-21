@@ -5,12 +5,39 @@ import android.util.JsonToken;
 import java.io.*;
 import java.util.*;
 import org.json.JSONArray;
+import java.util.regex.Pattern;
 import static app.dalgatv.izle.BroadcastGuide.*;
 
 // Read the public stream metadata incrementally. An advertised quality only
 // orders the probes. A foreign edition must not inherit a domestic channel.
 final class SportsDirectory {
  static final String FEED="https://iptv-org.github.io/api/streams.json";
+ final Map<String,Integer> nationalIds=new HashMap<>();
+ final Set<String> sharedIds=new HashSet<>();
+ final Map<String,Channel> nationalNames=new HashMap<>();
+ void classify(Collection<Channel> channels){
+  for(Channel c:channels){
+   Channel known=nationalNames.get(c.id);
+   if(known!=null)c.inheritMenu(known);
+  }
+ }
+ void includeNational(String raw)throws Exception{
+  JSONArray rows=new JSONArray(raw);
+  for(int i=0;i<rows.length();i++){
+   JSONArray row=rows.getJSONArray(i);
+   String id=row.getString(0).toLowerCase(Locale.ROOT);
+   if(!id.endsWith(".tr"))continue;
+   names.put(id,row.getString(1));
+   nationalIds.put(id,10000+i);
+   if(row.optBoolean(2))sharedIds.add(id);
+   Channel known=new Channel(row.getString(1),"tr");
+   if(!known.id.isEmpty()){
+    known.nationalOrder=10000+i;
+    known.alsoLive=row.optBoolean(2);
+    nationalNames.put(known.id,known);
+   }
+  }
+ }
  final Map<String,String> names=new HashMap<>();
  SportsDirectory(String raw)throws Exception{
   JSONArray rows=new JSONArray(raw);
@@ -19,29 +46,56 @@ final class SportsDirectory {
    names.put(row.getString(0).toLowerCase(Locale.ROOT),row.getString(1));
   }
  }
- void add(Map<String,Channel> pool,String tvg,String feed,String title,String url,String quality){
-  tvg=tvg.toLowerCase(Locale.ROOT);
-  String canonical=names.get(tvg);
-  if(canonical==null)return;
+ static boolean publicUrl(String url){
   try{
    java.net.URL endpoint=new java.net.URL(url);
    if(!Feeds.normalPort(endpoint)||!endpoint.getHost().matches("(?i)[a-z0-9.-]+[.][a-z]{2,}")||
-     endpoint.getHost().toLowerCase(Locale.ROOT).endsWith(".local"))return;
-  }catch(java.net.MalformedURLException invalid){return;}
-  if(feed.equalsIgnoreCase("international"))return;
+     endpoint.getHost().toLowerCase(Locale.ROOT).endsWith(".local"))return false;
+  }catch(java.net.MalformedURLException invalid){return false;}
+  return true;
+ }
+ // Metadata in independent playlists often lacks a stable TVG ID.
+ static final Pattern SPORTS=Pattern.compile("(?iu)(?<![\\p{L}\\p{N}])(?:sports?|sporttv|sporting|deportes?|esportes?|spor|calcio|f[uú]tbol|futebol|fußball|football|soccer|tennis|basketball|motorsport|cricket|rugby|golf|спорт|футбол|الرياضية|رياضة|体育|體育|スポーツ|스포츠)(?!\\p{L})");
+ static final Pattern EVENT=Pattern.compile("(?iu)\\d{1,2}:\\d{2}|\\b(?:highlights|replay|schedule|offline|promo|trailer|event|test)\\b");
+ void addLabel(Map<String,Channel> pool,String title,String region,String group,String url,int hint){
+  if(title.isEmpty()||title.length()>100||(!SPORTS.matcher(group).find()&&!SPORTS.matcher(title).find()))return;
+  if(EVENT.matcher(title).find()||Directory.VERSUS.matcher(title).find()||!publicUrl(url))return;
+  if(region.isEmpty())region=iso(group);
+  if(region.isEmpty())region="int";
+  String id=key(title,region);
+  if(id.isEmpty())return;
+  Channel c=channel(pool,title,region);
+  c.offer(url,hint);
+  if(c.urls.isEmpty())pool.remove(id);
+ }
+ void add(Map<String,Channel> pool,String tvg,String feed,String title,String url,String quality){
+  tvg=tvg.toLowerCase(Locale.ROOT);
+  String canonical=names.get(tvg);
+  if(canonical==null){
+   String country=tvg.contains(".")?iso(tvg.substring(tvg.lastIndexOf('.')+1)):"";
+   if(!feed.isEmpty()&&!feed.matches("(?i)sd|hd|fhd|uhd|4k|default|main|english"))country=iso(feed);
+   addLabel(pool,title,country,"",url,Scout.hint(quality));
+   return;
+  }
+  if(!publicUrl(url))return;
   String region=iso(tvg.substring(tvg.lastIndexOf('.')+1));
   if(region.length()!=2)return;
   // Country-labelled services such as a Spanish feed of a UK platform
   // belong to the feed territory. Do not guess an ambiguous edition.
   String override=feed.matches("(?i)sd|hd|fhd|uhd|4k")?"":iso(feed);
-  if(override.length()==2)region=override;
+  if(override.length()==2||override.equals("int"))region=override;
   else if(!feed.toLowerCase(Locale.ROOT).matches("(|sd|hd|fhd|uhd|4k|english|europe|main|default|international)"))return;
-  if(title.isEmpty())title=canonical;
+  boolean domestic=nationalIds.containsKey(tvg)&&region.equals("tr");
+  if(domestic||title.isEmpty())title=canonical;
   if(override.isEmpty()&&key(title,region).equals(key(canonical,region)))title=canonical;
   String id=key(title,region);
   if(id.isEmpty())return;
   int h=Scout.hint(quality);
   Channel c=channel(pool,title,region);
+  if(domestic){
+   c.nationalOrder=Math.min(c.nationalOrder,nationalIds.get(tvg));
+   c.alsoLive|=sharedIds.contains(tvg);
+  }
   c.offer(url,h);
   if(c.urls.isEmpty())pool.remove(id);
  }

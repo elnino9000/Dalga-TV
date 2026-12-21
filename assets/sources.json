@@ -180,6 +180,21 @@
   "https://raw.githubusercontent.com/eakcabag/canli-tv/main/paket.m3u",
   "https://raw.githubusercontent.com/gsenbasak-stack/tivimate-tr/main/output/tivimate_tr.m3u",
   "https://raw.githubusercontent.com/Kacrut88/IPTV_inspirationlinks/live/Freetv.m3u",
-  "https://raw.githubusercontent.com/luchochavezfacebook-byte/lista-clasica-/main/lista_clasica.m3u"
+  "https://raw.githubusercontent.com/luchochavezfacebook-byte/lista-clasica-/main/lista_clasica.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_pluto.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_samsung.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_tubi.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_roku.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_plex.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/us_stirr.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/in.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ca.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/au.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/id.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/za.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ae.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/pl.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sa.m3u",
+  "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/co.m3u"
  ]
 }

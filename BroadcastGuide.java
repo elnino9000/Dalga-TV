@@ -57,7 +57,19 @@ final class BroadcastGuide {
  static class Channel {
   final String name,region,id;
   int nationalOrder=Integer.MAX_VALUE;
+  boolean alsoLive;
   boolean national(){return nationalOrder<Integer.MAX_VALUE;}
+  boolean inMenu(boolean nationalMenu){return nationalMenu?national():!national()||alsoLive;}
+  void inheritMenu(Channel from){
+   nationalOrder=Math.min(nationalOrder,from.nationalOrder);
+   alsoLive|=from.alsoLive;
+  }
+  String territory(){
+   if(!region.matches("[a-z]{2}"))return "🌐 "+country();
+   int base=0x1f1e6-'a';
+   return new StringBuilder().appendCodePoint(base+region.charAt(0))
+    .appendCodePoint(base+region.charAt(1)).append(" ").append(country()).toString();
+  }
   final Set<String> guides=new LinkedHashSet<>();
   final Map<String,Integer> urls=new LinkedHashMap<>();
   Channel(String n,String r){name=n;region=r;id=key(n,r);}
@@ -92,7 +104,7 @@ final class BroadcastGuide {
    for(Channel c:channels.values()){
     if(c.region.isEmpty())continue;
     Channel known=pool.get(c.id);
-    if(known!=null)c.urls.putAll(known.urls);
+    if(known!=null){c.urls.putAll(known.urls);c.inheritMenu(known);}
    }
    Set<String> names=new HashSet<>();
    for(Channel c:channels.values())if(!c.region.isEmpty())names.add(key(c.name,""));
@@ -220,7 +232,7 @@ final class BroadcastGuide {
    for(Channel c:g.channels.values())if(c!=g.backup){
     Channel known=channel(broadcasters,c.name,c.region);
     known.guides.addAll(c.guides);
-    known.urls.putAll(c.urls);
+    known.urls.putAll(c.urls);known.inheritMenu(c);
    }
    if(g.match.scheduled||!g.match.live(System.currentTimeMillis()))continue;
    // A simulcast conflict prevents assigning the event. Keep the channel
@@ -238,7 +250,7 @@ final class BroadcastGuide {
   for(Channel saved:learned.values()){
    Channel c=channel(broadcasters,saved.name,saved.region);
    Channel found=pool.get(c.id);
-   if(found!=null)found.urls.forEach(c::offer);
+   if(found!=null){found.urls.forEach(c::offer);c.inheritMenu(found);}
   }
  }
  static Channel channel(Map<String,Channel> result,String name,String r){
@@ -254,21 +266,50 @@ final class BroadcastGuide {
    if(Feeds.validSport(url))c.offer(url,entry.optInt("height"));
   }
  }
+ // Older channel lists mix domestic and imported stations without country fields.
+ static String edition(JSONObject row)throws JSONException{
+  String explicit=iso(row.optString("country", ""));
+  if(!explicit.isEmpty())return explicit;
+  switch(Feeds.norm(row.getString("name"))){
+   case "cbcsport":case "idmantv":return "az";
+   case "sportitalia":case "acisporttv":return "it";
+   case "teledeporte":case "teledeportertve":case "la1":case "realmadridtv":return "es";
+   case "zdf":case "daserste":case "ard":case "morethansportstv":return "de";
+   case "s4c":return "gb";
+   case "cbsnews":case "livenowfromfox":case "cbssportsgolazonetwork":
+   case "tennischannel2":case "floracing":return "us";
+   case "france24english":return "fr";
+   case "tabantv":case "barantv":case "aflaktv":case "khozestantv":return "ir";
+   case "vtv6":return "vn";
+   case "aliraqiasport":return "iq";
+   case "jordansport":return "jo";
+   case "ktvsport":return "kw";
+   case "nbaantenaplay":return "ro";
+   case "tycsports":return "ar";
+   case "reuterstv":case "travelxp":case "moviesphere":case "moviemusicbystingray":return "int";
+   case "brt1":return "";
+   default:return row.optString("category","").matches("International|Dünya Spor")?"int":"tr";
+  }
+ }
  static void domestic(Map<String,Channel> pool,String raw)throws Exception{
   JSONArray list=new JSONArray(raw);
   for(int i=0;i<list.length();i++){
    JSONObject row=list.getJSONObject(i);String name=row.getString("name");
-   if(key(name,"tr").isEmpty())continue;
-   Channel c=channel(pool,name,"tr");
+   String region=edition(row);
+   if(key(name,region).isEmpty())continue;
+   Channel c=channel(pool,name,region);
    String category=row.optString("category","");
-   if(category.matches("Genel|Haber|Müzik|Kültür|Dizi ve film|Çocuk|İnanç|Ekonomi|Yaşam")&&!FIRST.equals(c.id))
+   if(region.equals("tr")&&category.matches("Genel|Haber|Müzik|Kültür|Dizi ve film|Çocuk|İnanç|Ekonomi|Yaşam|Spor")&&!FIRST.equals(c.id)){
     c.nationalOrder=Math.min(c.nationalOrder,i);
+    c.alsoLive|=category.equals("Spor");
+   }
    JSONArray urls=row.getJSONArray("urls"),h=row.optJSONArray("heights");
    for(int j=0;j<urls.length();j++)c.offer(urls.getString(j),h==null?0:h.optInt(j));
   }
  }
  // Only materialize exact regional matches from the worldwide directory.
  static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup\\s*=\\s*[\"']([^\"']+)[\"']");
+ static final java.util.regex.Pattern GROUP_TITLE=java.util.regex.Pattern.compile("(?i)\\bgroup-title\\s*=\\s*[\"']([^\"']+)[\"']");
  void extend(Map<String,Channel> pool,String body){
   extend(pool,body,null);
  }
@@ -276,10 +317,12 @@ final class BroadcastGuide {
   Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
   if(wanted.isEmpty()&&sports==null)return;
-  String label="",region="",id="",backup="";int hint=0;
+  String label="",region="",id="",backup="",group="";int hint=0;
   for(String line:body.split("\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
+    java.util.regex.Matcher category=GROUP_TITLE.matcher(line);
+    group=category.find()?category.group(1).trim():"";
     java.util.regex.Matcher alt=BACKUP.matcher(line);
     backup=alt.find()?alt.group(1).trim():"";
     hint=Scout.hint(line.substring(line.lastIndexOf(',')+1));
@@ -296,9 +339,10 @@ final class BroadcastGuide {
     label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").replaceAll("[Ⓐ-Ⓩ]+$","").trim();
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
-    if(sports!=null&&!label.isEmpty()&&!id.isEmpty()){
+    if(sports!=null&&!label.isEmpty()){
      String[] parts=id.split("@",2);
-     sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
+     if(!sports.names.containsKey(parts[0]))sports.addLabel(pool,label,region,group,line,hint);
+     else sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
     }
     if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){
      Channel matched=channel(pool,label,region);

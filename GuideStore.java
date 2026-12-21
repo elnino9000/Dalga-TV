@@ -24,11 +24,11 @@ final class GuideStore {
    for(BroadcastGuide.Channel c:incoming){
     if(c.urls.isEmpty())continue;
     BroadcastGuide.Channel target=BroadcastGuide.channel(pool,c.name,c.region);
-    target.nationalOrder=Math.min(target.nationalOrder,c.nationalOrder);
+    target.inheritMenu(c);
     c.urls.forEach(target::offer);
     BroadcastGuide.Channel station=guide.broadcasters.get(c.id);
     if(station!=null&&station!=target){
-     station.nationalOrder=Math.min(station.nationalOrder,c.nationalOrder);
+     station.inheritMenu(c);
      c.urls.forEach(station::offer);
     }
    }
@@ -57,6 +57,7 @@ final class GuideStore {
         !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
      }catch(Exception invalid){return true;}
     });
+    sports.classify(found.values());
     partial.mergeStations(found.values());
    }catch(RuntimeException ignored){r.failed++;}
   }
@@ -227,6 +228,9 @@ final class GuideStore {
     }
     String stations=read(app.getAssets().open("stations.json"));
     SportsDirectory sports=new SportsDirectory(stations);
+    try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
+    catch(Exception unavailable){r.failed++;}
+    for(BroadcastGuide.Channel known:sports.nationalNames.values())r.guide.remember(known.name,"tr");
     r.guide.extend(r.pool,world,sports);
     try{r.guide.editions(r.pool,world,stations);}catch(Exception bad){r.failed++;}
     try{
@@ -241,9 +245,10 @@ final class GuideStore {
     }catch(Exception bad){r.failed++;}
     for(BroadcastGuide.Channel c:extra.values()){
      BroadcastGuide.Channel entry=BroadcastGuide.channel(r.pool,c.name,c.region);
-     c.urls.forEach(entry::offer);
+     entry.inheritMenu(c);c.urls.forEach(entry::offer);
     }
     if(closed)return;
+    sports.classify(r.pool.values());
     Result initial=new Result();
     initial.mergeStations(r.pool.values());
     if(initial.hasAddresses())early.accept(initial);
@@ -255,6 +260,7 @@ final class GuideStore {
     }
     if(closed)return;
     r.guide.connect(r.pool);
+    sports.classify(r.guide.broadcasters.values());
    }catch(Exception ex){r.failed++;}
    r.success=r.hasAddresses();
    r.date=System.currentTimeMillis();

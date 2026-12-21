@@ -15,7 +15,7 @@ import java.util.*;
 import static app.dalgatv.izle.BroadcastGuide.*;
 
 public class Main extends androidx.fragment.app.FragmentActivity implements Player.Listener {
- static final int BG=0xff101019,PANEL=0xff202031,TEXT=0xfff7f6ff,MUTED=0xffb5b4c9,LILAC=0xffc2acff,GREEN=0xff71f2c4;
+ static final int BG=0xff0c0b0b,PANEL=0xff201d1d,TEXT=0xfffffaf2,MUTED=0xffbeb5b1,ACCENT=0xffff534a,GREEN=0xff71f2c4;
  final Handler handler=new Handler(Looper.getMainLooper());
  boolean resumed,visitingGuide;
  GuideStore store;
@@ -39,6 +39,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  ProgressBar busy;
  boolean fill,frameSeen;
  int sizeToken;
+ Typeface display;
  View mask;
  SurfaceView surface;
  TvFrameSync frameSync;
@@ -46,6 +47,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  CastOutput cast;
  final ArrayList<Row> items=new ArrayList<>();
  boolean national,loaded;
+ final java.text.Collator countryOrder=java.text.Collator.getInstance(BroadcastGuide.TR);
+ final Map<String,String> countryLabels=new HashMap<>();
  final Map<String,Channel> sessionChannels=new LinkedHashMap<>();
  final Runnable hide=()->{if(ready&&picker==null&&engine.isPlaying())controls.setVisibility(View.GONE);};
  int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -61,9 +64,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  StateListDrawable states(int color){
   StateListDrawable s=new StateListDrawable();
   for(int state:new int[]{android.R.attr.state_pressed,android.R.attr.state_focused}){
-   GradientDrawable d=pill(0xff565275,15);d.setStroke(dp(2),GREEN);s.addState(new int[]{state},d);
+   GradientDrawable d=pill(color==ACCENT?0xffff8177:0xff702321,10);d.setStroke(dp(2),TEXT);s.addState(new int[]{state},d);
   }
-  s.addState(new int[]{},pill(color,15));return s;
+  s.addState(new int[]{},pill(color,10));return s;
  }
  TextView txt(String s,int size,int color,boolean bold){
   TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
@@ -78,6 +81,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  @Override protected void onCreate(Bundle state){
   super.onCreate(state);
+  display=Typeface.createFromAsset(getAssets(),"anton.ttf");
   tv=(getResources().getConfiguration().uiMode&15)==Configuration.UI_MODE_TYPE_TELEVISION;
   prefs=getSharedPreferences("guide11",0);
   createScanners();
@@ -94,8 +98,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    v.setPadding(pad+i.getSystemWindowInsetLeft(),top+i.getSystemWindowInsetTop(),pad+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
   });
   LinearLayout top=box(false);
-  TextView brand=txt("lydia",27,TEXT,true);brand.setLetterSpacing(-.05f);
-  top.addView(brand);TextView live=txt("  ● LIVE  ",11,GREEN,true);live.setBackground(pill(0xff163731,9));live.setGravity(17);
+  TextView brand=txt("LYDIA",30,TEXT,true);brand.setTypeface(display);brand.setLetterSpacing(.02f);
+  top.addView(brand);TextView live=txt("  ● LIVE  ",11,Color.WHITE,true);live.setBackground(pill(0xffcf161e,16));live.setGravity(17);
   LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,dp(24));badge.leftMargin=dp(8);top.addView(live,badge);
   top.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
   top.addView(button("Ara",this::search),-2,dp(44));
@@ -110,7 +114,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   flex(tabs,heading,46);flex(tabs,nationalTab,46);page.addView(tabs,-1,dp(54));
   styleMenu();
   sub=txt("",13,MUTED,false);sub.setPadding(0,dp(5),0,dp(10));page.addView(sub);
-  list=new ListView(this);list.setDivider(null);GradientDrawable ring=pill(0x126ef5c3,17);ring.setStroke(dp(2),GREEN);
+  list=new ListView(this);list.setDivider(new ColorDrawable(0xff352e2c));list.setDividerHeight(dp(1));
+  GradientDrawable ring=pill(0x24ff534a,10);ring.setStroke(dp(2),ACCENT);
   list.setSelector(ring);list.setDrawSelectorOnTop(true);
   list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->{if(i<items.size())items.get(i).action.run();});
   list.setOnItemLongClickListener((parent,v,i,id)->{
@@ -126,7 +131,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  void styleMenu(){
   TextView active=national?nationalTab:heading,other=national?heading:nationalTab;
-  active.setBackground(states(LILAC));active.setTextColor(BG);active.setSelected(true);
+  active.setBackground(states(ACCENT));active.setTextColor(BG);active.setSelected(true);
   other.setBackground(states(PANEL));other.setTextColor(TEXT);other.setSelected(false);
  }
  void selectMenu(boolean next){
@@ -197,7 +202,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    .setNeutralButton("Temizle",(d,w)->{query="";render(true);}).show();
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.7").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.8").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -265,13 +270,15 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   public boolean hasStableIds(){return true;}
   public View getView(int i,View old,ViewGroup parent){
    Row r=items.get(i);LinearLayout wrap=box(false);wrap.setPadding(0,dp(4),0,dp(4));
-   LinearLayout card=box(false);card.setBackground(pill(PANEL,17));card.setPadding(dp(15),dp(16),dp(12),dp(16));
+   LinearLayout card=box(false);card.setPadding(dp(8),dp(11),dp(6),dp(11));
+   TextView number=txt(String.format(Locale.ROOT,"%02d",i+1),tv?31:26,0xff887b76,true);number.setTypeface(display);
+   number.setPadding(0,0,dp(10),0);card.addView(number);
    LinearLayout left=box(true);
-   TextView meta=txt(r.meta,12,MUTED,false);meta.setMaxLines(2);meta.setPadding(0,0,0,dp(7));left.addView(meta);
-   TextView title=txt(r.title,tv?20:17,TEXT,true);title.setLineSpacing(dp(3),1);left.addView(title);
+   TextView meta=txt(r.meta,12,ACCENT,true);meta.setMaxLines(2);meta.setPadding(0,0,0,dp(7));left.addView(meta);
+   TextView title=txt(r.title.toUpperCase(r.id.startsWith("tr/")?new Locale("tr"):Locale.ROOT),tv?22:19,TEXT,true);title.setTypeface(display);title.setLineSpacing(dp(3),1);left.addView(title);
    card.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-   TextView tag=txt(r.tag,13,r.color,true);tag.setGravity(17);tag.setBackground(pill(0xff151523,12));tag.setPadding(dp(8),dp(10),dp(8),dp(10));
-   LinearLayout badge=box(false);badge.setBackground(pill(0xff151523,12));
+   TextView tag=txt(r.tag,13,r.color==GREEN?TEXT:r.color,true);tag.setGravity(17);tag.setBackground(pill(PANEL,9));tag.setPadding(dp(8),dp(10),dp(8),dp(10));
+   LinearLayout badge=box(false);badge.setBackground(pill(PANEL,9));
    badge.setPadding(dp(10),0,0,0);
    View dot=new View(Main.this){
     @Override protected void onDraw(Canvas canvas){
@@ -342,18 +349,21 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    }
    saved.urls.putAll(c.urls);
    saved.guides.addAll(c.guides);
-   saved.nationalOrder=Math.min(saved.nationalOrder,c.nationalOrder);
+   saved.inheritMenu(c);
   }
   channels=new ArrayList<>(sessionChannels.values());
-  channels.removeIf(c->c.national()!=national||!query.isEmpty()&&!matches(c.searchText()));
-  // Stable insertion order within each group. Quality only sorts the source picker.
-  channels.sort(Comparator.comparingInt((Channel c)->FIRST.equals(c.id)?-1:c.nationalOrder));
+  channels.removeIf(c->!c.inMenu(national)||!query.isEmpty()&&!matches(c.searchText()));
+  // Sort by country, keeping the order of discovery inside each country.
+  channels.sort(Comparator.comparingInt((Channel c)->c.region.equals("tr")?0:c.region.length()==2?1:2)
+   .thenComparing(c->countryLabels.computeIfAbsent(c.region,k->c.country()),countryOrder)
+   .thenComparing(c->c.region)
+   .thenComparingInt(c->FIRST.equals(c.id)?-1:national?c.nationalOrder:Integer.MAX_VALUE));
   for(Channel c:channels){
    List<String> links=check.allReady(c,Collections.emptySet());
    String tag=links.isEmpty()?(!Collections.disjoint(c.urls.keySet(),check.pending)?"Ölçülüyor":"Tekrar dene")
     :"▶ "+check.results.get(links.get(0)).height+"p"+(links.size()>1?"\n"+links.size()+" bağlantı":"");
    visibleChannels.put(c.id,c);
-   String meta=c.country();
+   String meta=c.territory();
    if(!c.guides.isEmpty())meta+="  ·  "+String.join(" • ",c.guides);
    items.add(new Row(c.id,meta,c.name,tag,links.isEmpty()?MUTED:GREEN,()->showAlternatives(c)));
   }
@@ -363,7 +373,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   empty.setText(!query.isEmpty()?"Aramayla eşleşen kanal yok":
    scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:"Şu an 1080p ve üzeri yayın doğrulanamadı");
   adapter.notifyDataSetChanged();
-  if(reset)list.setSelection(0);
+  if(reset||!tv&&first==0&&y>=0)list.setSelection(0);
   else for(int i=0;i<items.size();i++){
    if(tv&&list.hasFocus()&&items.get(i).id.equals(active)){list.setSelection(i);break;}
    if(!tv&&items.get(i).id.equals(anchor)){list.setSelectionFromTop(i,y);break;}
@@ -437,7 +447,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   TextView heading=txt(c.name,tv?24:21,TEXT,true);choices.addView(heading);
   String status=links.size()+" bağlantı  ·  "+check.ready(c).size()+" sunucu";
   if(pending>0)status+="  ·  "+pending+" ölçülüyor";
-  TextView summary=txt(c.country()+"  ·  "+status,13,LILAC,true);
+  TextView summary=txt(c.territory()+"  ·  "+status,13,ACCENT,true);
   summary.setPadding(0,dp(6),0,dp(14));choices.addView(summary);
   Map<String,Integer> hosts=new LinkedHashMap<>();
   for(String url:links){
@@ -549,7 +559,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   cinema.addView(busy,new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.CENTER));
   controls=box(true);controls.setPadding(dp(tv?36:16),dp(36),dp(tv?36:16),dp(tv?26:16));
   controls.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-    new int[]{0x00101019,0xbc090913,0xf0090912}));
+    new int[]{0x000c0b0b,0xbc0c0909,0xfa0c0909}));
   LinearLayout header=box(false);controls.addView(header,-1,dp(40));
   stationTitle=txt("",tv?25:20,TEXT,true);stationTitle.setSingleLine(true);
   stationTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -561,9 +571,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   header.addView(resize,-2,dp(40));
   quality=txt("",tv?15:13,GREEN,true);quality.setPadding(0,dp(4),0,dp(6));controls.addView(quality);
   outputs=box(false);controls.addView(outputs,-1,dp(62));
-  flex(outputs,button("‹  Geri",this::stopVideo),48);
+  TextView stop=button("■",this::stopVideo);stop.setTextSize(24);stop.setTextColor(ACCENT);
+  stop.setContentDescription("Yayını durdur ve listeye dön");outputs.addView(stop,dp(50),dp(48));
   pause=button("Duraklat",()->{if(engine.getPlayWhenReady())engine.pause();else{engine.seekToDefaultPosition();engine.play();}reveal();});
-  pause.setBackground(states(GREEN));pause.setTextColor(BG);pause.setPadding(0,0,0,0);
+  pause.setBackground(states(ACCENT));pause.setTextColor(BG);pause.setPadding(0,0,0,0);
   flex(outputs,pause,48);
   TextView sources=button("Kaynaklar",()->{if(!recovering)showAlternatives(current);});
   sources.setPadding(dp(3),0,dp(3),0);flex(outputs,sources,48);
@@ -633,11 +644,17 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  @Override public void onPlayWhenReadyChanged(boolean play,int reason){pause.setText(play?"Duraklat":"Oynat");}
  @Override public void onPlayerError(PlaybackException e){failed();}
  void stopVideo(){
-  closePicker();fill=false;resize.setText("Sığdır");recovering=false;stopped=true;ready=false;playId++;engine.stop();engine.clearMediaItems();
+  closePicker();fill=false;resize.setText("Sığdır");recovering=false;stopped=true;ready=false;playId++;
+  handler.removeCallbacks(hide);mask.setVisibility(View.VISIBLE);engine.pause();engine.setVolume(0);
+  engine.stop();engine.clearMediaItems();
   getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);screen.setSystemUiVisibility(0);
   cinema.setVisibility(View.GONE);page.setVisibility(View.VISIBLE);render(false);
  }
  @Override public boolean dispatchKeyEvent(KeyEvent e){
+  if(!stopped&&e.getKeyCode()==KeyEvent.KEYCODE_MEDIA_STOP){
+   if(e.getAction()==KeyEvent.ACTION_DOWN)stopVideo();
+   return true;
+  }
   if(!stopped&&e.getAction()==KeyEvent.ACTION_DOWN&&controls.getVisibility()!=View.VISIBLE&&
    (e.getKeyCode()>=19&&e.getKeyCode()<=23||e.getKeyCode()==66)){reveal();pause.requestFocus();return true;}
   return super.dispatchKeyEvent(e);

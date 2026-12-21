@@ -187,10 +187,46 @@ public class GuideTest {
  @Test public void nationalCategories()throws Exception{
   GuideStore.Result part=new GuideStore.Result(),total=new GuideStore.Result();
   BroadcastGuide.domestic(part.pool,"[{name:'News TV',category:'Haber',urls:['https://media.example/a.m3u8']},"+
-   "{name:'Sport TV',category:'Spor',urls:['https://media.example/b.m3u8']}]");
+   "{name:'TRT Spor',category:'Spor',urls:['https://media.example/b.m3u8']},"+
+   "{name:'A Spor',category:'Spor',urls:['https://media.example/c.m3u8']},"+
+   "{name:'ZDF',category:'International',urls:['https://media.example/d.m3u8']}]");
   total.mergeStations(part.pool.values());
   assertTrue(total.pool.get(key("News TV","tr")).national());
-  assertFalse(total.pool.get(key("Sport TV","tr")).national());
+  assertFalse(total.pool.get(key("News TV","tr")).inMenu(false));
+  for(String name:Arrays.asList("TRT Spor","A Spor")){
+   Channel sport=total.pool.get(key(name,"tr"));
+   assertTrue(sport.inMenu(false));assertTrue(sport.inMenu(true));
+  }
+  assertTrue(total.pool.get(key("ZDF","de")).territory().startsWith("🇩🇪"));
+  assertFalse(total.pool.containsKey(key("ZDF","tr")));
+ }
+ @Test public void countryGrouping(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   int i=0;
+   for(String region:Arrays.asList("es","de","tr","es","de")){
+    Channel station=channel(a.data.pool,"Network "+(++i),region);
+    String link="https://media.example/"+i+".m3u8";
+    station.offer(link,1080);a.check.record(link,1080,0);a.render(false);
+   }
+   List<String> regions=new ArrayList<>();
+   for(Channel c:a.visibleChannels.values())regions.add(c.region);
+   assertEquals(Arrays.asList("tr","de","de","es","es"),regions);
+   assertTrue(a.items.get(0).meta.startsWith("🇹🇷"));
+   assertTrue(a.items.get(4).meta.startsWith("🇪🇸"));
+   assertTrue(new Channel("World","int").territory().startsWith("🌐"));
+  }
+ }
+ @Test public void nationalDirectory()throws Exception{
+  SportsDirectory d=new SportsDirectory("[]");
+  d.includeNational("[['Demo.tr','Demo',false],['DemoSport.tr','Demo Sport',true]]");
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  d.add(pool,"Demo.tr","HD","Demo FHD","https://media.example/hd.m3u8","1080p");
+  d.add(pool,"DemoSport.tr","HD","Demo Sport","https://media.example/live.m3u8","1080p");
+  assertTrue(pool.get(key("Demo","tr")).national());
+  assertFalse(pool.get(key("Demo","tr")).inMenu(false));
+  assertTrue(pool.get(key("Demo Sport","tr")).inMenu(true));
+  assertTrue(pool.get(key("Demo Sport","tr")).inMenu(false));
  }
  @Test public void phone(){navigation();}
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
@@ -246,6 +282,32 @@ public class GuideTest {
    a.data.pool.clear();a.render(false);a.nationalTab.performClick();
    assertEquals(1,a.items.size());assertEquals(national.id,a.items.get(0).id);
    assertEquals(3,a.data.guide.broadcasters.size());
+  }
+ }
+
+ @Test public void sportsWithoutIdentifier()throws Exception{
+  BroadcastGuide g=new BroadcastGuide();
+  SportsDirectory d=new SportsDirectory("[]");
+  Map<String,Channel> pool=new LinkedHashMap<>();
+  String body="#EXTINF:-1 tvg-country=\"ES\" group-title=\"Deportes\",Arena Uno\nhttps://media.example/a.m3u8\n"+
+   "#EXTINF:-1 tvg-id=\"New.de\",Arena Sport 2\nhttps://media.example/b.m3u8\n"+
+   "#EXTINF:-1 group-title=\"News\",Local TV\nhttps://media.example/c.m3u8\n"+
+   "#EXTINF:-1 group-title=\"Sports\",Arena 21:30\nhttps://media.example/d.m3u8\n"+
+   "#EXTINF:-1 group-title=\"Sports\",Arena Three\n#EXTVLCOPT:http-referrer=x\nhttps://media.example/e.m3u8\n";
+  g.extend(pool,body+body,d);
+  assertEquals(2,pool.size());
+  assertEquals(1,pool.get(key("Arena Uno","es")).urls.size());
+  assertTrue(pool.containsKey(key("Arena Sport 2","de")));
+ }
+ @Test public void squareStopsAndReturns(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   a.stopped=false;a.cinema.setVisibility(0);a.page.setVisibility(8);
+   a.engine.setMediaItem(androidx.media3.common.MediaItem.fromUri("https://media.example/t.m3u8"));
+   a.engine.play();
+   assertTrue(a.outputs.getChildAt(0).performClick());
+   assertTrue(a.stopped);assertEquals(8,a.cinema.getVisibility());assertEquals(0,a.page.getVisibility());
+   assertEquals(0,a.engine.getMediaItemCount());assertFalse(a.engine.getPlayWhenReady());
   }
  }
 }
