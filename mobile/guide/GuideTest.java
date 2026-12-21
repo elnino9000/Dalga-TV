@@ -152,9 +152,17 @@ public class GuideTest {
  @Test @Config(qualifiers="w960dp-h540dp-land-television-mdpi") public void tv(){navigation();}
  void navigation(){
   try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
-   Main a=ctrl.create().get();a.data.guide.odd(sample,0);a.render(true);
-   assertEquals(1,a.items.size());a.items.get(0).action.run();assertEquals(3,a.items.size());
-   Channel c=a.selected.channels.get("tr/sport1");
+   Main a=ctrl.create().get();
+   assertEquals("Canlı TV",a.heading.getText().toString());
+   String[] sites={"https://www.sporekrani.com/","https://www.oddalerts.com/tv-guide","https://www.livesoccertv.com/"};
+   assertEquals(sites.length,a.sites.getChildCount());
+   for(int i=0;i<sites.length;i++){
+    a.sites.getChildAt(i).performClick();
+    android.content.Intent external=Shadows.shadowOf(a).getNextStartedActivity();
+    assertEquals(android.content.Intent.ACTION_VIEW,external.getAction());
+    assertEquals(sites[i],external.getDataString());
+   }
+   Channel c=channel(a.data.guide.broadcasters,"Sport 1","tr");
    for(int h:new int[]{720,1080,2160,1440}){
     String url="https://h"+h+".example/live.m3u8";
     c.offer(url,720);a.check.results.put(url,new SignalCheck.Signal(h,1200));
@@ -164,22 +172,16 @@ public class GuideTest {
    a.items.get(0).action.run();assertTrue(a.picker.isShowing());
    assertEquals("https://h2160.example/live.m3u8",a.choices.getChildAt(2).getTag());
    a.closePicker();
-   a.stopVideo();a.onBackPressed();assertNull(a.selected);
-   a.data.guide.liveStations.put(c.id,c);
-   Channel low=new Channel("Low","de");String l="https://media.example/sl.m3u8";
-   low.offer(l,2160);a.data.guide.liveStations.put(low.id,low);a.check.record(l,720,0);
-   a.render(true);
-   assertEquals(1,a.quick.getChildCount());assertEquals(0,a.rail.getVisibility());
-   assertTrue(a.items.get(0).tag.contains("2160p"));
-   assertTrue(((android.widget.TextView)a.quick.getChildAt(0)).getText().toString().contains("2160p"));
-   a.data.guide.broadcasters.put(c.id,c);a.data.guide.broadcasters.put(low.id,low);
-   a.nav.getChildAt(2).performClick();assertEquals(2,a.tab);assertEquals(8,a.rail.getVisibility());
-   assertEquals(1,a.items.size());
-   low.guides.add("OddAlerts");a.render(false);assertEquals(2,a.items.size());
+   Channel low=channel(a.data.guide.broadcasters,"Low","de");
+   String l="https://media.example/sl.m3u8";
+   low.offer(l,2160);a.check.record(l,720,0);
+   a.render(false);assertEquals(2,a.items.size());
    assertFalse(a.items.get(1).tag.contains("▶"));
-   a.scope.getChildAt(2).performClick();assertEquals(2,a.items.size());
    channel(a.data.guide.broadcasters,"beIN SPORTS 1 TR","tr");
    a.render(false);assertEquals(FIRST,a.items.get(0).id);
+   a.query="sport 1";a.render(true);
+   assertEquals(c.id,a.items.get(0).id);
+   a.onBackPressed();assertEquals(3,a.items.size());assertEquals(FIRST,a.items.get(0).id);
   }
  }
 }

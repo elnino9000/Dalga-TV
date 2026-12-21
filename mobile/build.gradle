@@ -7,8 +7,8 @@ android {
         applicationId 'app.dalgatv.izle'
         minSdk 26
         targetSdk 35
-        versionCode 95
-        versionName '11.2'
+        versionCode 96
+        versionName '11.3'
     }
     sourceSets.test.java.srcDirs = ['guide']
     sourceSets.main {

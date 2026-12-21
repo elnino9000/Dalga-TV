@@ -25,12 +25,11 @@ final class SignalCheck {
  final Map<String,Signal> results=new HashMap<>();
  boolean closed,scheduled;
  int session;
- final Set<String> libraryTried=new HashSet<>();
  final Map<String,Integer> lastHeight=new HashMap<>();
  void restart(){
   session++;
   threads.getQueue().clear();
-  pending.clear();generation.clear();libraryTried.clear();
+  pending.clear();generation.clear();
   lastHeight.clear();
   results.forEach((url,s)->{if(s.height>=1080)lastHeight.put(url,s.height);});
   results.clear();
@@ -68,13 +67,17 @@ final class SignalCheck {
   Map<String,Integer> tasks=new LinkedHashMap<>();
   for(BroadcastGuide.Channel c:channels)c.urls.forEach((url,h)->tasks.merge(url,Math.max(h,lastHeight.getOrDefault(url,0)),Math::max));
   List<String> sorted=new ArrayList<>(tasks.keySet());
-  sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
+  // Visit new library entries first, then recheck older measurements fairly.
+  Comparator<String> quality=Comparator.comparingInt(u->-tasks.get(u));
+  sorted.sort(library?Comparator.comparingLong((String u)->{
+   Signal last=results.get(u);
+   return last==null?-1L:last.when;
+  }).thenComparing(quality):quality);
   for(String url:sorted){
    if(library&&pending.size()>=8)break;
    Signal old=valid(url);
    if(pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
    if(old!=null&&(library||old.height<1080||SystemClock.elapsedRealtime()-old.when<135000))continue;
-   if(library&&!libraryTried.add(url))continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
    threads.execute(()->{

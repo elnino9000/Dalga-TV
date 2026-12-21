@@ -27,7 +27,7 @@ public class BackgroundScanTest {
    assertFalse(a.handler.hasCallbacks(a.cycle));
    assertTrue(probes.pending.isEmpty());assertTrue(probes.threads.isShutdown());
    assertTrue(store.closed);assertTrue(store.catalogIO.isShutdown());
-   assertTrue(store.worker.isShutdown());assertTrue(store.io.isShutdown());assertTrue(store.scores.isShutdown());
+   assertTrue(store.worker.isShutdown());assertTrue(store.io.isShutdown());
    a.screenState.onReceive(a,new Intent(Intent.ACTION_SCREEN_ON));
    assertFalse(a.foreground);assertSame(store,a.store);
    a.load(true);assertFalse(a.loading);

@@ -159,7 +159,12 @@ final class BroadcastGuide {
   List<Feeds.Match> rows=new ArrayList<>();Feeds.world(rows,body,now);
   for(Feeds.Match row:rows){
    Feeds.Match hit=index.guide(row);
-   if(hit==null)continue;
+   // A station can be learned even when the other guide omits this fixture.
+   if(hit==null){
+    if(row.stations.isEmpty())continue;
+    add(row);
+    hit=row;
+   }
    Game g=lookup.get(hit);
    for(String s:row.stations.keySet())g.station(s,"Yayın rehberi");
    // A measured station may only supplement the named regional edition.

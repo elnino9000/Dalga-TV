@@ -18,7 +18,7 @@ final class GuideStore {
   long date;
  }
  final Feeds.ScanScope requests=new Feeds.ScanScope();
- final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests),scores=Executors.newFixedThreadPool(ScoreBoard.URLS.length,requests);
+ final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests);
  final Context app;
  final ExecutorService catalogIO=Executors.newFixedThreadPool(3,requests);
  final Map<String,Map<String,BroadcastGuide.Channel>> catalogHits=new LinkedHashMap<>();
@@ -60,8 +60,11 @@ final class GuideStore {
  Map<String,BroadcastGuide.Channel> extra=Collections.emptyMap();
  String previousFeed="";
  volatile boolean closed;
- GuideStore(Context c){app=c.getApplicationContext();}
- void close(){closed=true;requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();scores.shutdownNow();}
+ GuideStore(Context c){
+  app=c.getApplicationContext();
+  cursor=Math.max(0,app.getSharedPreferences("guide11",0).getInt("catalogCursor",0));
+ }
+ void close(){closed=true;requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
  String get(String url,long ttl,boolean fresh){
   long age=System.currentTimeMillis()-times.getOrDefault(url,0L);
   if(!fresh&&age>=0&&age<ttl)return saved.getOrDefault(url,"");
@@ -158,18 +161,11 @@ final class GuideStore {
      archive.guide.broadcasters.putAll(archive.guide.learned);
      if(!archive.guide.learned.isEmpty())early.accept(archive);
     }
-    ScoreBoard board=ScoreBoard.load(Feeds::quick,Collections.emptyList(),scores,8500,partial->{
-     if(closed)return;
-     Result instant=new Result();instant.success=true;
-     for(Feeds.Match m:partial.rows)if(m.live(System.currentTimeMillis()))instant.guide.add(m);
-     if(!instant.guide.games.isEmpty())early.accept(instant);
-    });
     if(closed)return;
     long now=System.currentTimeMillis();
-    for(Feeds.Match m:board.rows)if(m.live(now))r.guide.add(m);
     String odd=done(jobs.get("odd"),limit);
     if(!odd.isEmpty()){r.guide.odd(odd,now);r.guides++;}
-    r.success=board.success||!odd.isEmpty();
+    else r.failed++;
     try{r.guide.report(done(jobs.get("report"),limit),now);}catch(Exception ignored){}
     try{
      String primary=done(jobs.get("primary"),limit);
@@ -219,10 +215,10 @@ final class GuideStore {
     }
     if(closed)return;
     mergeCatalogs(r,batch,limit);
+    if(closed)return;
+    if(!batch.isEmpty())app.getSharedPreferences("guide11",0).edit().putInt("catalogCursor",cursor).apply();
     r.guide.connect(r.pool);
-    r.guide.games.sort(Comparator.comparingInt((BroadcastGuide.Game g)->g.match.scheduled?1:0)
-     .thenComparingInt(g->"tr".equals(BroadcastGuide.iso(g.match.country))||g.channels.values().stream().anyMatch(c->"tr".equals(c.region))?0:1)
-     .thenComparingLong(g->g.match.start));
+    r.success=r.guides>0||r.pool.values().stream().anyMatch(c->!c.urls.isEmpty());
     r.date=System.currentTimeMillis();
    }catch(Exception ex){r.success=false;}
    if(!closed)listener.accept(r);
