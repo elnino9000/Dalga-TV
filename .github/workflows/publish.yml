@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 10.3
+on:
+  push:
+    branches: ['distribution/v10.3']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "a09ac6ca1b6628380588edf60b5659c000b75d1fb2c5ff265ce8769f8c19667c  Lydia-Live-10.3.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-10.3.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.3 Lydia-Live-10.3.apk SHA256SUMS --target 787b6627123f541993097b43b1d97465eed23491 --title 'Lydia Live 10.3' --notes 'Android telefon ve Google TV için Lydia-Live-10.3.apk dosyasını indirin. Mevcut sürümün üzerine kurulabilir.
+
+          Canlı Maçlar ekranında başlayan tarama arka planda devam eder. Son uygulamalardan kaldırınca veya bildirimden durdurunca sona erer. Android arka plan ve pil sınırlamaları geçerlidir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50810824428) mevcut uygulama anahtarıyla yerelde imzalandı.'
