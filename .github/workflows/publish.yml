@@ -1,0 +1,29 @@
+name: Publish signed Lydia Live 11.0
+on:
+  push:
+    branches: ['distribution/v11.0']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Actions package
+        run: |
+          set -euo pipefail
+          echo "d73f50b88013407e8a6af2951d3db0ec2f56fafd55a2c3ce48eba2d348d25210  Lydia-Live-11.0.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-11.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v11.0 Lydia-Live-11.0.apk SHA256SUMS --target 915d79595a8f5fd6ae924c32956f41c81bdcf5f6 --title 'Lydia Live 11.0' --notes 'Android 8+ ve Google TV için Lydia Live 11.0. Yeni Canlı, Takvim ve Kanallar menüleri. 10.6 üzerine kurulabilir. Tamamen temiz başlangıç için önceki verilerinizi yedekleyerek uygulama verilerini temizleyebilirsiniz.
+
+          Rehberdeki kanallar ülkeye göre ayrılır. Ölçülen yayınlar yüksek çözünürlükten başlayarak sıralanır. Oynatma alt sınırı 1080p. Her kanal için erişilebilir bağlantı garantisi yoktur. Kişisel M3U dosyaları yeni menüden yeniden seçilmelidir.
+
+          [GitHub Actions derlemesi](https://github.com/elnino9000/Dalga-TV/actions/runs/50853589495) mevcut uygulama anahtarıyla yerelde imzalandı.'
