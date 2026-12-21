@@ -35,6 +35,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  FrameLayout screen,cinema;
  AlertDialog picker;
  ListView list;
+ EditText searchField;
+ final List<Row> menuRows=new ArrayList<>();
+ final Map<String,String> searchIndex=new HashMap<>();
  TextView heading,sub,empty,quality,pause,nationalTab,stationTitle,resize;
  ProgressBar busy;
  boolean fill,frameSeen;
@@ -102,7 +105,6 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   top.addView(brand);TextView live=txt("  ● LIVE  ",11,Color.WHITE,true);live.setBackground(pill(0xffcf161e,16));live.setGravity(17);
   LinearLayout.LayoutParams badge=new LinearLayout.LayoutParams(-2,dp(24));badge.leftMargin=dp(8);top.addView(live,badge);
   top.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-  top.addView(button("Ara",this::search),-2,dp(44));
   top.addView(button("•••",this::settings),-2,dp(44));page.addView(top,-1,dp(48));
   sites=box(false);page.addView(sites,-1,dp(64));
   site("Spor Ekranı","https://www.sporekrani.com/");
@@ -113,6 +115,14 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   nationalTab=button("TR ULUSAL",()->selectMenu(true));
   flex(tabs,heading,46);flex(tabs,nationalTab,46);page.addView(tabs,-1,dp(54));
   styleMenu();
+  setupSearch();
+  // Keep room for results when the on-screen keyboard shrinks the page.
+  page.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+   int available=b-t-v.getPaddingTop()-v.getPaddingBottom();
+   boolean typing=searchField.hasFocus()&&available<dp(330);
+   sites.setVisibility(typing?View.GONE:View.VISIBLE);
+   top.setVisibility(typing&&available<dp(240)?View.GONE:View.VISIBLE);
+  });
   sub=txt("",13,MUTED,false);sub.setPadding(0,dp(5),0,dp(10));page.addView(sub);
   list=new ListView(this);list.setDivider(new ColorDrawable(0xff352e2c));list.setDividerHeight(dp(1));
   GradientDrawable ring=pill(0x24ff534a,10);ring.setStroke(dp(2),ACCENT);
@@ -136,7 +146,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  void selectMenu(boolean next){
   if(national==next)return;
-  national=next;query="";styleMenu();render(true);
+  national=next;styleMenu();
+  query="";
+  if(searchField.length()>0)searchField.setText("");
+  render(true);
  }
  void load(boolean force){
   if(loading||!foreground||loaded&&!force)return;
@@ -196,13 +209,32 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   check.scan(data.guide.liveStations.values(),true);
   check.scan(data.guide.broadcasters.values(),true);
  }
- void search(){
-  EditText input=new EditText(this);input.setSingleLine();input.setText(query);input.setHint("Kanal veya ülke");
-  dialog().setTitle("Canlı TV’de ara").setView(input).setPositiveButton("Ara",(d,w)->{query=input.getText().toString().trim();render(true);})
-   .setNeutralButton("Temizle",(d,w)->{query="";render(true);}).show();
+ void setupSearch(){
+  searchField=new EditText(this);
+  searchField.setSingleLine();
+  searchField.setHint("Kanal veya ülke ara");
+  searchField.setHintTextColor(MUTED);searchField.setTextColor(TEXT);
+  searchField.setTextSize(tv?18:16);
+  searchField.setBackground(null);searchField.setPadding(dp(5),0,dp(5),0);
+  searchField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+    |android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+  page.addView(searchField,-1,dp(46));
+  View underline=new View(this);underline.setBackgroundColor(0xff655b58);
+  page.addView(underline,-1,dp(2));
+  searchField.setOnFocusChangeListener((v,focused)->underline.setBackgroundColor(focused?ACCENT:0xff655b58));
+  searchField.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+   public void onTextChanged(CharSequence s,int start,int before,int count){}
+   public void afterTextChanged(android.text.Editable text){
+    String next=Feeds.norm(text.toString());
+    if(next.equals(query))return;
+    query=next;
+    if(stopped&&list!=null)filterRows(true);
+   }
+  });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.9").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.10").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -250,7 +282,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   }
   prefs.edit().remove("personal").putStringSet("playlists",docs).apply();
   if(selection==null){
-   sessionChannels.clear();data=new GuideStore.Result();check.restart();render(false);
+   sessionChannels.clear();menuRows.clear();searchIndex.clear();data=new GuideStore.Result();check.restart();render(false);
   }
   if(loading)freshEntry=true;
   else load(true);
@@ -303,7 +335,6 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    card.addView(badge);wrap.addView(card,-1,-2);return wrap;
   }
  };
- boolean matches(String s){return query.isEmpty()||Feeds.norm(s).contains(Feeds.norm(query));}
  void site(String name,String url){
   TextView link=button(name+" ↗",()->{
    if(resumed&&foreground&&stopped){
@@ -329,10 +360,6 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    if(foreground)check.scan(data.pool.values(),true);
    return;
   }
-  int first=list.getFirstVisiblePosition(),y=list.getChildCount()>0?list.getChildAt(0).getTop():0;
-  String anchor=first>=0&&first<items.size()?items.get(first).id:"";
-  int focus=list.getSelectedItemPosition();String active=focus>=0&&focus<items.size()?items.get(focus).id:"";
-  items.clear();visibleChannels.clear();
   Map<String,Channel> source=new LinkedHashMap<>(data.guide.broadcasters);
   for(Channel c:data.pool.values())if(!c.urls.isEmpty())source.putIfAbsent(c.id,c);
   ArrayList<Channel> channels=new ArrayList<>(source.values());
@@ -352,7 +379,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    saved.inheritMenu(c);
   }
   channels=new ArrayList<>(sessionChannels.values());
-  channels.removeIf(c->!c.inMenu(national)||!query.isEmpty()&&!matches(c.searchText()));
+  channels.removeIf(c->!c.inMenu(national));
+  menuRows.clear();
   // Sort by country, keeping the order of discovery inside each country.
   channels.sort(Comparator.comparingInt((Channel c)->c.region.equals("tr")?0:c.region.length()==2?1:2)
    .thenComparing(c->countryLabels.computeIfAbsent(c.region,k->c.country()),countryOrder)
@@ -362,14 +390,27 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    List<String> links=check.allReady(c,Collections.emptySet());
    String tag=links.isEmpty()?(!Collections.disjoint(c.urls.keySet(),check.pending)?"Ölçülüyor":"Tekrar dene")
     :"▶ "+check.results.get(links.get(0)).height+"p"+(links.size()>1?"\n"+links.size()+" bağlantı":"");
-   visibleChannels.put(c.id,c);
+   searchIndex.computeIfAbsent(c.id,k->Feeds.norm(c.searchText()));
    String meta=c.territory();
    if(!c.guides.isEmpty())meta+="  ·  "+String.join(" • ",c.guides);
-   items.add(new Row(c.id,meta,c.name,tag,links.isEmpty()?MUTED:GREEN,()->showAlternatives(c)));
+   menuRows.add(new Row(c.id,meta,c.name,tag,links.isEmpty()?MUTED:GREEN,()->showAlternatives(c)));
+  }
+  filterRows(reset);
+ }
+ // Keystrokes filter the last rendered menu without touching the discovery queue.
+ void filterRows(boolean reset){
+  int first=list.getFirstVisiblePosition(),y=list.getChildCount()>0?list.getChildAt(0).getTop():0;
+  String anchor=first>=0&&first<items.size()?items.get(first).id:"";
+  int focus=list.getSelectedItemPosition();String active=focus>=0&&focus<items.size()?items.get(focus).id:"";
+  items.clear();visibleChannels.clear();
+  for(Row row:menuRows){
+   if(!query.isEmpty()&&!searchIndex.get(row.id).contains(query))continue;
+   items.add(row);
+   visibleChannels.put(row.id,sessionChannels.get(row.id));
   }
   boolean scanning=loading||!check.pending.isEmpty()||data.date==0&&error.isEmpty();
   sub.setText(items.size()+" kanal"+(scanning?" · Taranıyor…":"")
-   +(query.isEmpty()?"":"  ·  "+query)+(error.isEmpty()?"":"  ·  "+error));
+   +(error.isEmpty()?"":"  ·  "+error));
   empty.setText(!query.isEmpty()?"Aramayla eşleşen kanal yok":
    scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:"Şu an 1080p ve üzeri yayın doğrulanamadı");
   adapter.notifyDataSetChanged();
@@ -660,7 +701,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   return super.dispatchKeyEvent(e);
  }
  @Override public void onBackPressed(){
-  if(!stopped)stopVideo();else if(!query.isEmpty()){query="";render(true);}else if(national)selectMenu(false);else super.onBackPressed();
+  if(!stopped)stopVideo();else if(searchField.length()>0)searchField.setText("");else if(national)selectMenu(false);else super.onBackPressed();
  }
  final BroadcastReceiver screenState=new BroadcastReceiver(){
   @Override public void onReceive(Context context,Intent intent){
