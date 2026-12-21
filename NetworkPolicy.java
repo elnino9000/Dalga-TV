@@ -5,7 +5,7 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/10.6 (Android; Media3)";
+ static final String AGENT="LydiaLive/11.0 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
 
  private static String saved="";

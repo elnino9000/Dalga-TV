@@ -327,7 +327,7 @@ final class Scout {
    }
    for(Element channel:row.select(field)){
     String label=(attr.isEmpty()?channel.text():channel.attr(attr)).replaceFirst("[:(].*$","").trim();
-    if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(youtube|stake|bet365|espn).*"))continue;
+    if(label.isEmpty()||label.length()>65||Feeds.norm(label).matches(".*(stake|bet365).*"))continue;
     if(m.stations.putIfAbsent(label+" · "+region,"")==null)n++;
    }
   }

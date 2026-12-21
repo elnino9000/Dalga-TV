@@ -1,0 +1,192 @@
+package app.dalgatv.izle;
+
+import java.util.*;
+import java.time.*;
+import org.json.*;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+
+// An edition is a channel in one territory. Never match a bare name across countries.
+final class BroadcastGuide {
+ static final String ODD="https://www.oddalerts.com/tv-guide";
+ static final Locale TR=new Locale("tr");
+ static String iso(String name){
+  String k=Feeds.norm(name);
+  if(k.matches("uk|england|scotland|wales|northernireland"))return "gb";
+  if(k.equals("republicofireland"))return "ie";
+  if(k.equals("southkorea"))return "kr";
+  if(k.equals("russia"))return "ru";
+  if(k.equals("international"))return "int";
+  if(k.equals("uae"))return "ae";
+  if(k.length()==2&&Directory.countries.containsValue(k))return k;
+  return Directory.countries.getOrDefault(k,"");
+ }
+ static String key(String name,String region){
+  String cleaned=name.replace("+"," Plus ").replaceAll("(?i)\\s*\\((?:[0-9]{3,4}p|HD|FHD)\\)$","").trim();
+  int tail=cleaned.lastIndexOf(' ');
+  if(tail>2&&region.length()==2){
+   String suffix=cleaned.substring(tail+1);
+   if(region.equals(iso(suffix))&&(suffix.length()>2||suffix.equalsIgnoreCase(region)))cleaned=cleaned.substring(0,tail);
+  }
+  StationId id=StationId.parse(cleaned);
+  if(id!=null&&!id.region.isEmpty()&&!id.region.equals(region))return "";
+  String title=Directory.key(cleaned);
+  return title.isEmpty()?"":region+"/"+title;
+ }
+ static class Channel {
+  final String name,region,id;
+  final Set<String> guides=new LinkedHashSet<>();
+  final Map<String,Integer> urls=new LinkedHashMap<>();
+  Channel(String n,String r){name=n;region=r;id=key(n,r);}
+  String country(){return region.equals("int")?"Uluslararası":region.isEmpty()?"Bölge belirtilmedi":new Locale("",region).getDisplayCountry(TR);}
+  void offer(String url,int hint){
+   try{if(!NetworkPolicy.media(url).isEmpty()&&!NetworkPolicy.expired(url,System.currentTimeMillis()))urls.merge(url,hint,Math::max);}catch(Exception ignored){}
+  }
+ }
+ static class Game {
+  final Feeds.Match match;
+  final Map<String,Channel> channels=new LinkedHashMap<>();
+  final Channel backup=new Channel("Maça özel yayın","");
+  Game(Feeds.Match m){match=m;}
+  void add(String name,String country,String source){
+   String r=iso(country),k=key(name,r);
+   if(k.isEmpty()||name.isEmpty()||name.length()>100||name.toLowerCase(Locale.ROOT).contains("radio"))return;
+   channels.computeIfAbsent(k,x->new Channel(name,r)).guides.add(source);
+  }
+  void station(String station,String source){
+   String[] fields=station.split(" · ",2);
+   add(fields[0],fields.length>1?fields[1]:"",source);
+  }
+  void attach(Map<String,Channel> pool){
+   for(Channel c:channels.values()){
+    if(c.region.isEmpty())continue;
+    Channel known=pool.get(c.id);
+    if(known!=null)c.urls.putAll(known.urls);
+   }
+   Set<String> names=new HashSet<>();
+   for(Channel c:channels.values())if(!c.region.isEmpty())names.add(key(c.name,""));
+   channels.values().removeIf(c->c.region.isEmpty()&&names.contains(c.id));
+   for(Channel c:channels.values())backup.urls.keySet().removeAll(c.urls.keySet());
+   if(!backup.urls.isEmpty())channels.put("event",backup);
+  }
+ }
+ final List<Game> games=new ArrayList<>();
+ final List<Feeds.Match> matches=new ArrayList<>();
+ final Map<Feeds.Match,Game> lookup=new IdentityHashMap<>();
+ final ScoreBoard.Index index=new ScoreBoard.Index();
+ void add(Feeds.Match m){
+  Game g=new Game(m);games.add(g);matches.add(m);lookup.put(m,g);index.register(m);
+ }
+ void odd(String html,long now){
+  for(Element row:Jsoup.parse(html).select(".tvg-row[data-row]")){
+   if(row.hasClass("tvg-row--finished"))continue;
+   String h=row.select(".tvg-team .tvg-row__link span:not(.tvg-sr)").first()!=null?
+    row.select(".tvg-team .tvg-row__link span:not(.tvg-sr)").first().text():"";
+   String a=row.select(".tvg-team > span[aria-hidden=true]").text();
+   if(h.isEmpty()||a.isEmpty())continue;
+   boolean live=row.hasClass("tvg-row--live");
+   long time=0;
+   if(!live)try{
+    time=Instant.parse(row.select("time[datetime]").attr("datetime")).toEpochMilli();
+    if(time<now-600000||time>now+86400000)continue;
+   }catch(Exception invalid){continue;}
+   Feeds.Match m=Feeds.lookup(matches,h,a,"",time);
+   if(m==null&&live){
+    Feeds.Match lookupRow=new Feeds.Match();lookupRow.home=h;lookupRow.away=a;
+    m=index.guide(lookupRow);
+   }
+   if(m==null){
+    m=new Feeds.Match();m.home=h;m.away=a;m.start=time;m.league=row.select(".tvg-row__comp").text();
+    m.time=row.select(".tvg-row__time").text();m.scheduled=!live;m.evidence.add("OddAlerts");
+    add(m);
+   }
+   Game g=lookup.get(m);
+   for(Element chip:row.select(".tvg-channels .tvg-chip")){
+    String name=chip.children().select("span").first()==null?"":chip.children().select("span").first().text();
+    String title=chip.attr("title");
+    if(title.contains(": "))name=title.substring(0,title.lastIndexOf(": "));
+    String regions=title.startsWith(name+":")?title.substring(name.length()+1):chip.select("small").text();
+    for(String country:regions.split(", *"))g.add(name,country.trim(),"OddAlerts");
+   }
+  }
+ }
+ void report(String body,long now)throws Exception{
+  long stamp=NetworkPolicy.stamp(body,now);
+  if(stamp<=0||now-stamp>900000)return;
+  JSONArray air=new JSONObject(body).optJSONArray("air");
+  if(air!=null){
+   Scout.air(matches,air,now);
+   for(Game g:games)for(String st:g.match.stations.keySet())g.station(st,"TV programı");
+  }
+  List<Feeds.Match> rows=new ArrayList<>();Feeds.world(rows,body,now);
+  for(Feeds.Match row:rows){
+   Feeds.Match hit=index.guide(row);
+   if(hit==null)continue;
+   Game g=lookup.get(hit);
+   for(String s:row.stations.keySet())g.station(s,"Yayın rehberi");
+   for(String url:row.checked.values())if(!row.stationOnly.contains(url)&&row.checkedSizes.getOrDefault(url,0)>=1080)
+     g.backup.offer(url,row.checkedSizes.get(url));
+  }
+ }
+ void regional(String[] spec,String html){
+  List<Feeds.Match> copies=new ArrayList<>();
+  for(Feeds.Match m:matches){Feeds.Match copy=m.copy();copy.stations.clear();copies.add(copy);}
+  Scout.guide(copies,spec,html);
+  for(int i=0;i<games.size();i++)for(String s:copies.get(i).stations.keySet())games.get(i).station(s,spec[3]);
+ }
+ void connect(Map<String,Channel> pool){
+  Map<String,Game> owner=new HashMap<>();
+  Set<String> ambiguous=new HashSet<>();
+  for(Game g:games){
+   g.attach(pool);
+   if(g.match.scheduled)continue;
+   for(Channel c:g.channels.values())for(String url:c.urls.keySet()){
+    Game first=owner.putIfAbsent(url,g);
+    if(first!=null&&first!=g)ambiguous.add(url);
+   }
+  }
+  for(Game g:games)if(!g.match.scheduled)for(Channel c:g.channels.values())c.urls.keySet().removeAll(ambiguous);
+ }
+ static Channel channel(Map<String,Channel> result,String name,String r){
+  return result.computeIfAbsent(key(name,r),k->new Channel(name,r));
+ }
+ static void domestic(Map<String,Channel> pool,String raw)throws Exception{
+  JSONArray list=new JSONArray(raw);
+  for(int i=0;i<list.length();i++){
+   JSONObject row=list.getJSONObject(i);String name=row.getString("name");
+   if(key(name,"tr").isEmpty())continue;
+   Channel c=channel(pool,name,"tr");JSONArray urls=row.getJSONArray("urls"),h=row.optJSONArray("heights");
+   for(int j=0;j<urls.length();j++)c.offer(urls.getString(j),h==null?0:h.optInt(j));
+  }
+ }
+ // Only materialize exact regional matches from the worldwide directory.
+ void extend(Map<String,Channel> pool,String body){
+  Set<String> wanted=new HashSet<>();
+  for(Game g:games)wanted.addAll(g.channels.keySet());
+  if(wanted.isEmpty())return;
+  String label="",region="",id="";
+  for(String line:body.split("\n")){
+   line=line.trim();
+   if(line.startsWith("#EXTINF:")){
+    id=Directory.channelId(line);
+    java.util.regex.Matcher m=Directory.ID.matcher(id);
+    region=m.matches()?m.group(2):"";
+    if(region.equals("uk"))region="gb";
+    if(id.endsWith("@france"))region="fr";
+    label=Directory.PAREN.matcher(line.substring(line.lastIndexOf(',')+1)).replaceAll("").trim();
+   }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
+   else if(!line.startsWith("#")&&!line.isEmpty()){
+    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region)))
+     channel(pool,label,region).offer(line,Scout.hint(label));
+    label="";
+   }
+  }
+ }
+ static void playlist(Map<String,Channel> pool,String body){
+  Directory dir=new Directory();dir.parse(body);
+  for(List<Directory.Entry> entries:dir.map.values())for(Directory.Entry e:entries){
+   if(e.iso.isEmpty()||e.fixture!=null||key(e.label,e.iso).isEmpty())continue;
+   channel(pool,e.label,e.iso).offer(e.url,e.height);
+  }
+ }
+}

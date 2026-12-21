@@ -1,9 +1,9 @@
 <resources>
  <color name="lydia_backdrop">#302E35</color>
  <style name="LydiaDialog" parent="@android:style/Theme.Material.Dialog.Alert">
-  <item name="android:colorAccent">#FF5446</item>
-  <item name="android:colorBackground">#181514</item>
-  <item name="android:textColorPrimary">#FAF6EF</item>
+  <item name="android:colorAccent">#C2ACFF</item>
+  <item name="android:colorBackground">#202031</item>
+  <item name="android:textColorPrimary">#F7F6FF</item>
   <item name="android:windowBackground">@drawable/sheet</item>
  </style>
 </resources>
