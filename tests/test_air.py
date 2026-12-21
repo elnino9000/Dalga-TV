@@ -31,3 +31,16 @@ class AirTest(unittest.TestCase):
             return list(air.parse(gzip.compress(raw.encode()),'Turkey',1797613200,with_id=True))
         self.assertEqual(parse(xml)[0][-2:],['Team One vs Team Two','sports.2.tr'])
         self.assertFalse(parse(xml.replace('</programme>','<previously-shown/></programme>')))
+
+    def test_timezones_titles_and_description(self):
+        def parse(body):
+            xml = f'''<tv><channel id="test"><display-name>Channel</display-name></channel>
+            <programme channel="test" start="202612182000 +03:00" stop="20261218190000Z">
+            {body}</programme></tv>'''
+            return list(air.parse(gzip.compress(xml.encode()),'Turkey',1797613200))
+        for sep in ('—',' @ ',' v.s. ',' karşısında '):
+            title = 'Harbour'+sep+'Valley'
+            self.assertEqual(parse(f'<title>{title}</title>')[0][-1],title)
+        self.assertTrue(parse('<title>Football</title><desc>North vs East</desc>'))
+        self.assertFalse(parse('<title>Football</title><desc>Replay North vs East</desc>'))
+        self.assertFalse(parse('<title>News</title><desc>North vs East</desc>'))

@@ -31,9 +31,24 @@ REGIONS = {'TR1':'Turkey', 'TR3':'Turkey', 'IL1':'Israel', 'SA2':'Saudi Arabia',
            'CA1':'Canada', 'EG1':'Egypt', 'SA1':'Saudi Arabia', 'ZA1':'South Africa',
            'NG1':'Nigeria', 'NZ1':'New Zealand', 'PA1':'Panama', 'SV1':'El Salvador',
            'KE1':'Kenya', 'JP1':'Japan', 'JP2':'Japan', 'KR1':'South Korea',
-           'SPORTKLUB1':'Serbia', 'SK1':'Slovakia', 'UA1':'Ukraine'}
-FIXTURE = re.compile(r'\s+(?:/|vs?\.?|[-–—]|x|contra|contre|gegen|versus|frente a|karşı|مقابل|ضد|против)\s+', re.I)
+           'SPORTKLUB1':'Serbia', 'SK1':'Slovakia', 'UA1':'Ukraine',
+           'VN1':'Vietnam', 'HK1':'Hong Kong', 'ID1':'Indonesia',
+           'IN1':'India', 'IN2':'India', 'IN4':'India', 'KZ1':'Kazakhstan',
+           'MN1':'Mongolia', 'MY1':'Malaysia', 'PH2':'Philippines',
+           'SG1':'Singapore', 'TH1':'Thailand', 'US2':'USA', 'PEACOCK1':'USA'}
+FIXTURE = re.compile(r'\s+(?:[/@:-]|v\.?s?\.?|x|contra|contre|gegen|versus|frente a|karşı|karşısında|مقابل|ضد|против)\s+|[–—]|[-_]vs[-_]', re.I)
+FOOTBALL = re.compile(r'\b(?:football|soccer|futbol|fútbol|futebol|calcio|fußball|футбол)\b', re.I)
 REPEAT = re.compile(r'\b(replay|repeat|highlights|tekrar|özet|özetler|rerun|repriza|repríza|ismétlés|повтор|VT|a venir|reprise|repetición)\b', re.I)
+
+
+def timestamp(value):
+    # XMLTV uses UTC in the absence of a zone.
+    match = re.fullmatch(r'(\d{12}(?:\d{2})?)\s*(Z|UTC|[+-]\d{2}:?\d{2})?', value.strip())
+    if not match:
+        raise ValueError('invalid XMLTV date')
+    date, zone = match.groups()
+    return int(datetime.strptime(date.ljust(14, '0') + ('Z' if zone in (None,'UTC') else zone),
+                                 '%Y%m%d%H%M%S%z').timestamp())
 
 
 def parse(data, region, now, with_id=False, lookahead=0):
@@ -57,15 +72,23 @@ def parse(data, region, now, with_id=False, lookahead=0):
                 node.clear()
                 continue
             # Prefer the match subtitle to a competition with a hyphen.
-            title = next((t for t in reversed(titles) if FIXTURE.search(t)), '')
+            title = ''
+            for t in reversed(titles):
+                cleaned = re.sub(r'(?i)\s+[-–—]\s+(?:ao vivo|live|en direct)$', '', t)
+                if FIXTURE.search(cleaned):
+                    title = cleaned
+                    break
+            if not title and FOOTBALL.search(' '.join(titles)):
+                desc = node.findtext('desc','').strip()
+                if len(desc) <= 120 and len(FIXTURE.findall(desc)) == 1 and not REPEAT.search(desc):
+                    title = desc
             title = re.sub(r'(?i),? +(?:[0-9]+[.] +(?:kolo|forduló)|[(]uživo[)]|uživo|na żywo)$', '', title)
-            title = re.sub(r'(?i)\s+[-–]\s+(?:ao vivo|live|en direct)$', '', title)
             start, stop = node.get('start',''), node.get('stop','')
             node.clear()
             if not name or not FIXTURE.search(title) or REPEAT.search(title):
                 continue
             try:
-                a,b = [int(datetime.strptime(x,'%Y%m%d%H%M%S %z').timestamp()) for x in (start,stop)]
+                a,b = [timestamp(x) for x in (start,stop)]
             except ValueError:
                 continue
             if a <= now + lookahead and now < b and 1800 <= b-a <= 18000:

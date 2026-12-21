@@ -2,15 +2,20 @@ name: Dünya spor yayınları
 on:
   workflow_dispatch:
   schedule:
-    - cron: '4,14,24,34,44,54 * * * *'
+    - cron: '3-58/5 * * * *'
+  workflow_run:
+    workflows: ['Kanal kontrolü', 'beIN Sports 1 TR kontrolü']
+    types: [completed]
+    branches: [main]
   push:
-    paths: ['Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tests/ProgrammeCheck.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/picture.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'MatchNames.java', 'Kickoff.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'Directory.java', '.github/workflows/world.yml']
+    paths: ['ScoreBoard.java', 'LiveResults.java', 'tests/test_air.py', 'Competitions.java', 'Scout.java', 'assets/sources.json', 'events.json', 'tools/World.java', 'tests/ProgrammeCheck.java', 'tools/Quality.java', 'tests/QualityCheck.java', 'tools/air.py', 'tools/streams.py', 'tools/picture.py', 'tools/football_hd.py', 'tools/football_hd.m3u', 'tools/tv.py', 'Feeds.java', 'NetworkPolicy.java', 'TeamNames.java', 'MatchNames.java', 'Kickoff.java', 'TeamIndex.java', 'StationId.java', 'StreamOptions.java', 'Directory.java', '.github/workflows/world.yml']
     branches: [main]
 permissions:
   contents: write
 concurrency: football-index
 jobs:
   index:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -18,18 +23,36 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 10
+          ref: main
+          fetch-depth: 16
+      - name: Skip redundant scheduled scans
+        id: freshness
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          try:
+              age = time.time() - json.load(open("live.json"))["updated"]/1000
+          except (ValueError, KeyError, TypeError, OSError):
+              age = -1
+          scan = os.environ["GITHUB_EVENT_NAME"] in ("workflow_dispatch","push") or not 0 <= age < 480
+          print(f"Index age {age:.0f}s, scan={scan}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("scan=" + str(scan).lower(), file=out)
+          PY
       - uses: actions/setup-java@v5
+        if: steps.freshness.outputs.scan == 'true'
         with:
           distribution: temurin
           java-version: '17'
-      - run: |
+      - if: steps.freshness.outputs.scan == 'true'
+        run: |
           echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  tools/json-20240303.jar" | sha256sum -c -
           mkdir -p out/index "$MATCH_SAMPLES"
-          javac -cp jsoup.jar:tools/json-20240303.jar -d out/index Competitions.java Scout.java Directory.java NetworkPolicy.java TeamNames.java MatchNames.java Kickoff.java TeamIndex.java StationId.java StreamOptions.java Feeds.java tools/World.java tests/ProgrammeCheck.java
+          javac -cp jsoup.jar:tools/json-20240303.jar -d out/index Competitions.java Scout.java Directory.java NetworkPolicy.java TeamNames.java MatchNames.java Kickoff.java TeamIndex.java StationId.java StreamOptions.java Feeds.java LiveResults.java ScoreBoard.java tools/World.java tests/ProgrammeCheck.java
           java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.ProgrammeCheck
           command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
           python3 -m unittest discover -s tests -p test_football_hd.py
+          python3 -m unittest discover -s tests -p test_air.py
           python3 tools/football_hd.py
           python3 tools/air.py
           i=0
@@ -40,6 +63,7 @@ jobs:
           java -cp out/index:jsoup.jar:tools/json-20240303.jar app.dalgatv.izle.World
           python3 tools/streams.py
       - name: Measure live video samples
+        if: steps.freshness.outputs.scan == 'true'
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -48,14 +72,20 @@ jobs:
           java -cp "$cp" app.dalgatv.izle.QualityCheck
           java -cp "$cp" app.dalgatv.izle.Quality
       - name: Check scoreboards and pitch on sampled frames
+        if: steps.freshness.outputs.scan == 'true'
         continue-on-error: true
         run: |
           command -v tesseract || (sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr) || true
           python3 tools/picture.py
-      - run: |
+      - if: steps.freshness.outputs.scan == 'true'
+        run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add live.json
           git commit -m 'Dünya maç yayınlarını güncelle'
-          git pull --rebase
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            git push origin HEAD:main && exit 0
+            sleep "$((attempt*2))"
+          done
+          exit 1

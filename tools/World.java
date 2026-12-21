@@ -84,13 +84,75 @@ public class World {
    return found;
   }
  }
+ // Live observations use the same deterministic identity index as Android.
+ static List<Feeds.Match> enrich(List<Feeds.Match> primary,long stamp)throws Exception{
+  ScoreBoard.Index index=new ScoreBoard.Index();
+  for(Feeds.Match m:primary)index.add(m);
+  int baseline=index.rows.size();
+  for(int i=0;i<LiveResults.URLS.length;i++){
+   String body=fetch(LiveResults.URLS[i]).get();
+   String source=LiveResults.NAMES[i];
+   if(body.isBlank()){System.out.println(source+" unavailable");continue;}
+   List<Feeds.Match> extra;
+   try{extra=new LiveResults(i,stamp).parse(body);}
+   catch(Exception bad){System.out.println(source+" unreadable "+bad.getClass().getSimpleName());continue;}
+   int before=index.rows.size();
+   for(Feeds.Match m:extra)index.add(m);
+   System.out.println(source+" live="+extra.size()+" new="+(index.rows.size()-before));
+  }
+  System.out.println("Fixture merge primary="+primary.size()+" distinct="+baseline+" combined="+index.rows.size());
+  return index.rows;
+ }
+ // A missing country is only recoverable for a distinctive, single-market label.
+ // Do not promote inferred names to exact XMLTV programme evidence.
+ static class RegionalIndex{
+  final Directory directory;
+  final Map<String,List<Directory.Entry>> brands=new HashMap<>();
+  static String brand(String label){
+   String key=Directory.key(label.replaceFirst("(?i)\\s+FHD$",""));
+   return key.replaceFirst("sports?(?:hd)?0*([1-9][0-9]*)$","sport$1");
+  }
+  RegionalIndex(Directory d){
+   directory=d;
+   for(List<Directory.Entry> group:d.map.values())for(Directory.Entry e:group){
+    String key=brand(e.label);
+    if(key.length()<5||key.startsWith("bein")||key.matches("(?:sport|sports|tv|canal|channel)[0-9]*"))continue;
+    brands.computeIfAbsent(key,k->new ArrayList<>()).add(e);
+   }
+  }
+  Map<String,Directory.Entry> find(Feeds.Match game){
+   Feeds.Match scoped=game.copy();
+   scoped.stations.keySet().removeIf(name->{
+    String[] parts=name.split(" · ",2);
+    StationId station=StationId.parse(name);
+    if(station!=null&&!station.region.isEmpty())return false;
+    return parts.length!=2||!Directory.countries.containsKey(Feeds.norm(parts[1]));
+   });
+   Map<String,Directory.Entry> hits=directory.find(scoped);
+   for(String station:game.stations.keySet()){
+    String[] parts=station.split(" · ",2);
+    String iso=parts.length==2?Directory.countries.get(Feeds.norm(parts[1])):"";
+    if(iso==null)continue;
+    List<Directory.Entry> group=brands.get(brand(parts[0]));
+    if(group==null)continue;
+    Set<String> identities=new HashSet<>();
+    for(Directory.Entry e:group)if(iso.isEmpty()||iso.equals(e.iso))
+     identities.add(e.iso+"|"+Directory.key(e.label));
+    if(identities.size()!=1)continue;
+    for(Directory.Entry e:group)if(iso.isEmpty()||iso.equals(e.iso))hits.putIfAbsent(e.url,e);
+   }
+   return hits;
+  }
+ }
  static void run()throws Exception{
   long stamp=System.currentTimeMillis();
   Scout scout=new Scout(Files.readString(Paths.get("assets/sources.json")));
   Future<String> foot=fetch(scout.scores),flash=fetch(Scout.FLASH),stats=fetch(Scout.STATS);
   Future<String> scores=fetch("https://prod-public-api.livescore.com/v1/api/app/live/soccer/0");
+  for(String url:LiveResults.URLS)fetch(url);
   List<String> leagues=Collections.emptyList();
   List<Feeds.Match> matches=Scout.detect(scores.get(),foot.get(),flash.get(),stats.get(),leagues,stamp,true);
+  matches=enrich(matches,stamp);
   boolean scoresOk=scores.get().contains("\"Stages\"");
   System.out.println("Live fixtures "+matches.size()+" confirmed by at least two sources "+matches.stream().filter(m->m.evidence.size()>=2).count());
   Future<String> day=fetch(Scout.dated(stamp,0)),yesterday=fetch(Scout.dated(stamp,-1));
@@ -111,7 +173,9 @@ public class World {
   System.out.println("Localized fixture variants "+learned);
   Competitions.filter(matches);
   if(!matches.isEmpty())for(String url:scout.guides.keySet()){
-   int n=Scout.guide(matches,scout.guides.get(url),fetch(url).get());
+   String body=fetch(url).get();
+   if(body.isBlank()){System.out.println(scout.guides.get(url)[1]+" guide unavailable");continue;}
+   int n=Scout.guide(matches,scout.guides.get(url),body);
    System.out.println(scout.guides.get(url)[1]+" guide matches "+n);
   }
   // Revisit earlier pages from the in-memory fetch cache after later guides
@@ -171,6 +235,7 @@ public class World {
   Path regionFile=Paths.get("out/regional.m3u");
   if(Files.exists(regionFile))regionalHd.parse(Files.readString(regionFile));
   regionalHd.events.clear(); // require a guide ID or a named station with its country
+  RegionalIndex regional=new RegionalIndex(regionalHd);
   playlists.add(hdList);
   Directory directory=Directory.build(playlists);
   ProgrammeIndex programmes=new ProgrammeIndex(directory,regionalHd);
@@ -282,14 +347,7 @@ public class World {
     if(entry.iso.isEmpty())candidates.put(entry.url,"Sportschau");
     hd.put(entry.url);
    }
-   Feeds.Match scoped=m.copy();
-   scoped.stations.keySet().removeIf(name->{
-    String[] parts=name.split(" · ",2);
-    StationId station=StationId.parse(name);
-    if(station!=null&&!station.region.isEmpty())return false;
-    return parts.length!=2||!Directory.countries.containsKey(Feeds.norm(parts[1]));
-   });
-   Map<String,Directory.Entry> regionHits=regionalHd.find(scoped);
+   Map<String,Directory.Entry> regionHits=regional.find(m);
    for(Directory.Entry e:regionHits.values()){
     if(!Feeds.validSport(e.url)||candidates.containsKey(e.url))continue;
     candidates.put(e.url,e.label+" · "+e.iso.toUpperCase(Locale.ROOT));
@@ -316,7 +374,7 @@ public class World {
    row.put("hdCandidates",hd);
    row.put("candidates",new JSONObject(candidates));
    output.put(row);web+=m.web.size();
-   System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size());
+   System.out.println(m.name()+" guide="+m.stations.size()+" players="+m.web.size()+" regional="+regionHits.size()+" candidates="+candidates.size());
   }
   Files.writeString(Paths.get("out/scan-hints.json"),hints.toString());
   if(output.length()==0&&!scoresOk)throw new IllegalStateException("No match data received, keeping previous file");
