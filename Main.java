@@ -261,7 +261,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.15").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.16").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -300,7 +300,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      (national?"":"\n"+filtered+" kanal futbol filtresinin dışında")+"\n\nTüm sekmeler\n";
     int checked=0,waiting=0;
     for(String address:addresses){
-     if(check.pending.contains(address))waiting++;
+     if(check.pending.contains(address)||check.backoff.contains(address))waiting++;
      else if(check.results.containsKey(address))checked++;
     }
     dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
@@ -397,6 +397,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   flex(sites,link,48);
  }
  // Re-evaluate time windows from the existing guide, without reloading catalogs.
+ String scanProgress="";
  final Runnable updateProgramme=()->{if(foreground&&resumed&&stopped&&!national)render(false);};
  void scanLibrary(Collection<Channel> stations){
   if(!foreground||check.libraryFull())return;
@@ -420,6 +421,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   ArrayList<Channel> channels=new ArrayList<>(source.values());
   // Keep discovery independent of the visible list, including during a search.
   scanLibrary(channels);
+  scanProgress=check.progress(channels,football,data.schedule,national,loading,System.currentTimeMillis());
   // Discover across both menus. Keep the row even when the last URL later fails.
   for(Channel c:channels){
    if(c.urls.isEmpty())continue;
@@ -497,7 +499,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   }
   boolean scanning=loading||!check.pending.isEmpty()||!check.backoff.isEmpty()||data.date==0&&error.isEmpty();
   int count=visibleChannels.size();
-  sub.setText(count+" kanal"+(!items.isEmpty()&&!items.get(0).station.equals(items.get(0).id)?" · Kaynaklar için basılı tut":"")+(scanning?" · Taranıyor…":"")
+  sub.setText(count+" kanal"+(!items.isEmpty()&&!items.get(0).station.equals(items.get(0).id)?" · Kaynaklar için basılı tut":"")+(scanProgress.isEmpty()?(scanning?" · Taranıyor…":""):" · "+scanProgress)
    +(error.isEmpty()?"":"  ·  "+error));
   empty.setText(!query.isEmpty()?"Aramayla eşleşen kanal yok":
    scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:

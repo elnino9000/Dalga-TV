@@ -19,7 +19,22 @@ final class SignalCheck {
    height=h;this.rate=rate;this.host=host;reason=why;decoderTarget=target;
   }
  }
+ // Retain a verified layer even if a later rendition times out.
+ static final class Probe {
+  volatile Signal best;
+  void accept(Feeds.Sample sample,int height){
+   if(height<1080||best!=null&&best.height>=height)return;
+   Signal s=new Signal(height,sample.kbps,sample.deliveryHost);
+   s.fps=VideoHeight.fps(sample.data);
+   best=s;
+  }
+  Signal finish(Signal result){
+   Signal saved=best;
+   return saved!=null&&saved.height>result.height?saved:result;
+  }
+ }
  final Handler main=new Handler(Looper.getMainLooper());
+ final ScanDeadlines deadlines=new ScanDeadlines();
  final Feeds.ScanScope requests=new Feeds.ScanScope();
  final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(3,requests);
  // Explicit probes (including the pinned channel) cannot consume library slots.
@@ -42,6 +57,7 @@ final class SignalCheck {
  }
  void restart(){
   session++;
+  deadlines.cancelAll();
   threads.getQueue().clear();libraryThreads.getQueue().clear();
   active.clear();pending.clear();libraryPending.clear();generation.clear();
   lastHeight.clear();origins.clear();retried.clear();backoff.clear();preferred.clear();
@@ -69,12 +85,43 @@ final class SignalCheck {
  Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();deadlines.close();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
  }
  int height(String url){Signal s=valid(url);return s==null||s.height<1080?0:s.height;}
+ // Report only the selected tab. One URL may serve several aliases.
+ String progress(Collection<BroadcastGuide.Channel> stations,FootballChannels football,
+                 FootballChannels.Schedule schedule,boolean national,boolean loading,long now){
+  Set<String> addresses=new HashSet<>();
+  int done=0;
+  boolean discovering=false,retrying=false;
+  for(BroadcastGuide.Channel c:stations){
+   if(!c.inMenu(national)||c.urls.isEmpty()||football.rank(c,schedule,now)==FootballChannels.HIDDEN)continue;
+   boolean open=false,confirmed=false;
+   for(String u:c.urls.keySet()){
+    if(NetworkPolicy.expired(u,now))continue;
+    Signal s=results.get(u);
+    boolean retry=backoff.contains(u);
+    boolean finished=s!=null&&!retry&&!pending.contains(u);
+    if(addresses.add(u)&&finished)done++;
+    confirmed|=s!=null&&s.height>=1080;
+    open|=!finished;
+    retrying|=retry||(!finished&&retried.contains(u));
+   }
+   discovering|=open&&!confirmed;
+  }
+  String count=done+"/"+addresses.size()+" adres";
+  if(done<addresses.size()){
+   String stage=discovering?"Yeni kanal":"Yedekler";
+   if(retrying&&pending.isEmpty())stage="Tekrar deneme";
+   return stage+" · "+count;
+  }
+  if(loading)return "Kataloglar taranıyor…";
+  if(!pending.isEmpty()||!backoff.isEmpty())return national?"Spor Uluslararası taranıyor…":"TR ULUSAL taranıyor…";
+  return addresses.isEmpty()?"":"Tamamlandı · "+count;
+ }
  // Choose a single best untried address per station first. Preserve all
  // remaining alternatives for later rounds, regardless of the visible search.
  List<BroadcastGuide.Channel> nextStations(Collection<BroadcastGuide.Channel> channels,
@@ -91,11 +138,11 @@ final class SignalCheck {
    int rank=football.rank(c,schedule,now);
    if(rank==FootballChannels.HIDDEN)continue;
    int attempted=0,quality=-1;
-   boolean busy=false,verified=false,fast=false;
+   int busy=0;boolean verified=false,fast=false;
    String next=null;
    for(Map.Entry<String,Integer> entry:c.urls.entrySet()){
     String u=entry.getKey();
-    if(pending.contains(u)){busy=true;continue;}
+    if(pending.contains(u)){busy++;continue;}
     Signal measured=results.get(u);
     if(measured!=null){attempted++;verified|=measured.height>=1080;continue;}
     int hint=Math.max(entry.getValue(),lastHeight.getOrDefault(u,0));
@@ -108,8 +155,8 @@ final class SignalCheck {
     boolean previous=history!=null&&preferred.computeIfAbsent(u,history::recentSuccess);
     if(hint>quality||previous&&!fast){next=u;quality=hint;fast=previous;}
    }
-   if(next==null||busy)continue;
-   int order=(retried.contains(next)?200000:0)+(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
+   if(next==null||busy>=2)continue;
+   int order=(busy>0?50000:0)+(retried.contains(next)?200000:0)+(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
    selected.add(new Pick(c,next,order,quality));
   }
   selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));
@@ -163,11 +210,14 @@ final class SignalCheck {
    int token=generation.getOrDefault(url,0);
    String approved=paired.get(url);
    if(library)libraryPending.add(url);
-   (library?libraryThreads:threads).execute(()->{
+   long budget=library&&!retried.contains(url)?15000:30000;
+   Probe probe=new Probe();
+   deadlines.<Signal>submit(library?libraryThreads:threads,budget,()->{
     main.post(()->{if(!closed&&session==epoch&&pending.contains(url)){active.add(url);notifySoon();}});
     Signal result;
     try{
-     Feeds.Sample sample=Feeds.liveSample(url,true,VideoHeight::read,approved);
+     Feeds.Sample sample=Feeds.liveSample(url,true,VideoHeight::read,approved,probe::accept);
+     if(probe.best!=null)return probe.best;
      int h=sample==null?0:VideoHeight.read(sample.data);
      String why=h>=1080?"":h>0?h+"p ölçüldü":sample==null?"Akış okunamadı":"Görüntü ölçülemedi";
      result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost,why,sample!=null&&h==0?sample.decoderTarget:0);
@@ -175,7 +225,13 @@ final class SignalCheck {
     }catch(Feeds.Denied denied){result=new Signal(0,0,"","Erişim reddedildi");}
      catch(java.net.SocketTimeoutException timeout){result=new Signal(0,0,"","Zaman aşımı");}
      catch(Exception e){result=new Signal(0,0,"","Bağlantı hatası");}
-    Signal value=result;
+    return result;
+   },job->{
+    Signal measured;
+    try{measured=job.get();}
+    catch(CancellationException timeout){measured=new Signal(0,0,"","Zaman aşımı");}
+    catch(Exception failed){measured=new Signal(0,0,"","Bağlantı hatası");}
+    Signal value=probe.finish(measured);
     main.post(()->{
      if(closed||session!=epoch)return;
      active.remove(url);pending.remove(url);libraryPending.remove(url);

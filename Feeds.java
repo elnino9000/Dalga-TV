@@ -19,6 +19,12 @@ class Feeds {
     try{worker.run();}finally{owner.remove();}
    },"Lydia-scan");
   }
+  <T> T call(java.util.concurrent.Callable<T> work)throws Exception{
+   ScanScope parent=owner.get();
+   owner.set(this);
+   try{return work.call();}
+   finally{if(parent==null)owner.remove();else owner.set(parent);}
+  }
   static HttpURLConnection open(URL url)throws IOException{
    ScanScope scope=owner.get();
    if(scope==null)return (HttpURLConnection)url.openConnection();
@@ -799,12 +805,16 @@ class Feeds {
   return best;
  }
  static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure,String approved)throws Exception{
+  return liveSample(media,master,measure,approved,null);
+ }
+ static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure,String approved,
+                          java.util.function.BiConsumer<Sample,Integer> progress)throws Exception{
   URL root=new URL(media);
   if(root.getUserInfo()!=null||!normalPort(root)||
      (master&&!root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8")))return null;
-  return manifestSample(root,master,measure,2,approved);
+  return manifestSample(root,master,measure,2,approved,progress);
  }
- private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects,String approved)throws Exception{
+ private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects,String approved,java.util.function.BiConsumer<Sample,Integer> progress)throws Exception{
   String media=root.toString();
   HttpURLConnection manifest=ScanScope.open(root);
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
@@ -820,7 +830,7 @@ class Feeds {
     URL target=new URL(root,path);
     if(!delivery(root,target)||target.toString().equals(media))return null;
     manifest.disconnect();
-    return manifestSample(target,master,measure,redirects-1,null);
+    return manifestSample(target,master,measure,redirects-1,null,progress);
    }
    if(status!=200)return null;
    try(InputStream input=manifest.getInputStream()){
@@ -841,7 +851,7 @@ class Feeds {
    boolean externalAudio=body.contains("TYPE=AUDIO")||body.contains("AUDIO=");
    Set<String> lowOnly=new HashSet<>();
    Sample measured=bestSample(hdLayers(media,body,approved,lowOnly),layer->{
-    Sample selected=liveSample(layer,false,measure,approved);
+    Sample selected=liveSample(layer,false,measure,approved,progress);
     if(selected!=null&&!externalAudio)selected.standalone=layer;
     return selected;
    },measure,lowOnly);
@@ -893,7 +903,9 @@ class Feeds {
     Sample sample=readPart(root,segment,lag==3?older:lag==2?previous:seconds,init,approved!=null);
     if(sample!=null){
      sample.deliveryHost=segment.getHost();
-     if(measure.applyAsInt(sample.data)>0)return sample;
+     int height=measure.applyAsInt(sample.data);
+     if(height>=1080&&progress!=null)progress.accept(sample,height);
+     if(height>0)return sample;
      // The first transport packets may contain no parameter set.
      fallback=sample;
     }

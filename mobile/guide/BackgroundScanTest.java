@@ -133,9 +133,9 @@ public class BackgroundScanTest {
   CountDownLatch release=new CountDownLatch(1);
   try{
    GuideStore.Catalogs catalogs=store.new Catalogs(Collections.emptyList());
-   catalogs.queue.submit(()->{release.await();return "";});
-   catalogs.queue.submit(()->"#EXTM3U\n#EXTINF:-1 tvg-country=\"TR\",beIN Sports 1 TR\nhttps://media.example/test.m3u8");
-   catalogs.running=2;
+   catalogs.submit(()->{release.await();return "";});
+   catalogs.submit(()->"#EXTM3U\n#EXTINF:-1 tvg-country=\"TR\",beIN Sports 1 TR\nhttps://media.example/test.m3u8");
+
    GuideStore.Result r=new GuideStore.Result();
    SportsDirectory directory=new SportsDirectory("[]");
    List<GuideStore.Result> received=new ArrayList<>();
@@ -149,5 +149,56 @@ public class BackgroundScanTest {
    release.countDown();catalogs.collect(r,directory,received::add,true);
    assertEquals(1,r.failed);
   }finally{release.countDown();store.close();}
+ }
+
+ @Test public void deadlineReleasesSlotAndPublishesOnce()throws Exception{
+  ScanDeadlines timers=new ScanDeadlines();
+  ExecutorService workers=Executors.newSingleThreadExecutor();
+  BlockingQueue<Future<String>> completed=new LinkedBlockingQueue<>();
+  CountDownLatch started=new CountDownLatch(1),release=new CountDownLatch(1);
+  try{
+   timers.submit(workers,500,()->{started.countDown();release.await();return "late";},completed::add);
+   assertTrue(started.await(3,TimeUnit.SECONDS));
+   timers.submit(workers,2000,()->"next",completed::add);
+   Future<String> timedOut=completed.poll(4,TimeUnit.SECONDS);
+   assertNotNull(timedOut);assertTrue(timedOut.isCancelled());
+   Future<String> next=completed.poll(3,TimeUnit.SECONDS);
+   assertNotNull(next);assertEquals("next",next.get());
+   assertTrue(completed.isEmpty());
+  }finally{release.countDown();timers.close();workers.shutdownNow();}
+ }
+ @Test public void slowVariantCannotEraseConfirmedQuality(){
+  SignalCheck.Probe probe=new SignalCheck.Probe();
+  Feeds.Sample sample=new Feeds.Sample(new byte[0],0,0);
+  SignalCheck.Signal timeout=new SignalCheck.Signal(0,0,"","Zaman aşımı");
+  probe.accept(sample,720);assertSame(timeout,probe.finish(timeout));
+  probe.accept(sample,1080);probe.accept(sample,2160);probe.accept(sample,1080);
+  assertEquals(2160,probe.finish(timeout).height);
+ }
+ @Test public void progressAtSixtyNineAndSlowBackup(){
+  SignalCheck scans=new SignalCheck(()->{});
+  try{
+   FootballChannels rules=new FootballChannels();
+   FootballChannels.Schedule schedule=new FootballChannels.Schedule();
+   List<Channel> stations=new ArrayList<>();
+   long now=System.currentTimeMillis();
+   for(int i=0;i<69;i++){
+    Channel c=new Channel("Football "+i,"gb");
+    String url="https://media.example/"+i+".m3u8";
+    c.offer(url,1080);scans.record(url,1080,3000);stations.add(c);
+   }
+   Channel next=new Channel("Football 70","gb");
+   String slow="https://slow.example/live.m3u8",fast="https://fast.example/live.m3u8";
+   next.offer(slow,2160);next.offer(fast,1080);stations.add(next);
+   scans.pending.add(slow);
+   assertEquals("Yeni kanal · 69/71 adres",scans.progress(stations,rules,schedule,false,false,now));
+   assertTrue(scans.nextStations(stations,rules,schedule,false,now).get(0).urls.containsKey(fast));
+   scans.record(fast,1080,3000);
+   assertEquals("Yedekler · 70/71 adres",scans.progress(stations,rules,schedule,false,false,now));
+   scans.pending.remove(slow);scans.record(slow,0,0);
+   assertEquals("Tamamlandı · 71/71 adres",scans.progress(stations,rules,schedule,false,false,now));
+   scans.pending.add("https://other.example/tr.m3u8");
+   assertEquals("TR ULUSAL taranıyor…",scans.progress(stations,rules,schedule,false,false,now));
+  }finally{scans.close();}
  }
 }

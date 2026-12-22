@@ -39,18 +39,23 @@ final class GuideStore {
  final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests);
  final Context app;
  static final int CATALOG_WINDOW=6;
+ final ScanDeadlines deadlines=new ScanDeadlines();
  final ExecutorService catalogIO=Executors.newFixedThreadPool(CATALOG_WINDOW,requests);
  // Only the worker parses and merges results. Download ahead without retaining
  // a body for every catalogue, and never wait on the first URL in a batch.
  final class Catalogs {
-  final CompletionService<String> queue=new ExecutorCompletionService<>(catalogIO);
+  final BlockingQueue<Future<String>> queue=new LinkedBlockingQueue<>();
+  void submit(Callable<String> fetch){
+   running++;
+   deadlines.submit(catalogIO,16000,fetch,queue::add);
+  }
   final Iterator<String> remaining;
   int running;
   Catalogs(List<String> lists){remaining=lists.iterator();fill();}
   void fill(){
    while(!closed&&running<CATALOG_WINDOW&&remaining.hasNext()){
     String url=remaining.next();
-    queue.submit(()->Feeds.quick(url));running++;
+    submit(()->Feeds.quick(url));
    }
   }
   void collect(Result r,SportsDirectory sports,Consumer<Result> early,boolean finish)throws InterruptedException{
@@ -89,7 +94,7 @@ final class GuideStore {
   app=c.getApplicationContext();
 
  }
- void close(){closed=true;requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
+ void close(){closed=true;deadlines.close();requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
  String get(String url,long ttl,boolean fresh){
   long age=System.currentTimeMillis()-times.getOrDefault(url,0L);
   if(!fresh&&age>=0&&age<ttl)return saved.getOrDefault(url,"");
