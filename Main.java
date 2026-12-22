@@ -190,8 +190,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    data.mergeStations(instant.pool.values());
    Channel first=instant.pool.get(FIRST);
    if(!stopped){
-    if(current!=null&&FIRST.equals(current.id)&&first!=null){
-     scanBackups(first);
+    if(current!=null){
+     scanBackups(instant.pool.get(current.id));
      updatePicker();resumeRecovery();
     }
     return;
@@ -216,9 +216,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  void scanBackups(Channel incoming){
   if(!foreground||stopped||incoming==null||current==null||!current.id.equals(incoming.id))return;
   Channel backups=new Channel(current.name,current.region);
-  current.inheritMenu(incoming);backups.inheritMenu(incoming);
+  if(current!=incoming)current.inheritMenu(incoming);
+  backups.inheritMenu(incoming);
   incoming.urls.forEach((url,h)->{
-   current.urls.merge(url,h,Math::max);
+   if(current!=incoming)current.urls.merge(url,h,Math::max);
    if(!url.equals(preparedStream)&&!tried.contains(url))backups.offer(url,h);
   });
   if(!backups.urls.isEmpty())check.scan(Collections.singletonList(backups));
@@ -261,7 +262,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.16").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.17").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -544,7 +545,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(!stopped&&ready&&engine.isPlaying()&&engine.getVideoSize().height>=1080)
    recordPlaying();
   if(check.best(c)==0)check.retry(c);
-  else if(foreground&&FIRST.equals(c.id)&&check.featured(c).size()<5){
+  else if(foreground){
    // Check outstanding backups without resetting confirmed or in-flight results.
    check.scan(Collections.singletonList(c));
   }
@@ -585,8 +586,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   View focus=choices.findFocus();Object tag=focus==null?null:focus.getTag();
   choices.removeAllViews();
   TextView heading=txt(c.name,tv?24:21,TEXT,true);choices.addView(heading);
-  String status=links.size()+" bağlantı  ·  "+check.ready(c).size()+" sunucu";
-  if(FIRST.equals(c.id))status=c.urls.size()+" aday  ·  "+links.size()+" doğrulandı  ·  "+check.ready(c).size()+" sunucu";
+  String status=c.urls.size()+" aday  ·  "+links.size()+" doğrulandı  ·  "+check.ready(c).size()+" sunucu";
   if(active>0)status+="  ·  "+active+" ölçülüyor";
   if(pending>active)status+="  ·  "+(pending-active)+" sırada";
   TextView summary=txt(c.territory()+"  ·  "+status,13,links.isEmpty()?MUTED:GREEN,true);
@@ -640,7 +640,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  List<String> alternatives(){
   List<String> all=check.allReady(current,tried);
-  if(FIRST.equals(current.id)&&!tried.isEmpty()){
+  if(!tried.isEmpty()){
    Set<String> used=new HashSet<>();
    for(String url:tried)used.add(check.host(url));
    // Stable partition preserves quality order within each group.
@@ -652,7 +652,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  void resumeRecovery(){
   if(!recovering||stopped||!foreground)return;
   if(!alternatives().isEmpty()){recovering=false;advance();return;}
-  if(loading&&FIRST.equals(current.id))return;
+  if(loading)return;
   if(Collections.disjoint(check.pending,current.urls.keySet())){
    recovering=false;stopVideo();note("Yeni bir 1080p kaynak doğrulanamadı");
   }
@@ -662,7 +662,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(requested!=null&&(all.remove(requested)||check.canMeasure(requested)))all.add(0,requested);
   requested=null;
   if(all.isEmpty()){
-   boolean awaiting=FIRST.equals(current.id)&&(loading||!Collections.disjoint(check.pending,current.urls.keySet()));
+   boolean awaiting=loading||!Collections.disjoint(check.pending,current.urls.keySet());
    boolean known=data.guide.broadcasters.containsKey(current.id)||data.pool.containsKey(current.id);
    if(!foreground||!known||(renewed&&!awaiting)){
     stopVideo();note("Başka 1080p kaynak doğrulanamadı");return;
@@ -688,6 +688,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,1080).setForceHighestSupportedBitrate(true).build());
   engine.setMediaItem(MediaItem.fromUri(url));engine.prepare();engine.play();
+  scanBackups(current);
   handler.postDelayed(()->{if(playId==token&&!ready&&!stopped)failed();},15000);
  }
  void failed(){

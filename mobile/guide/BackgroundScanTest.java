@@ -107,15 +107,16 @@ public class BackgroundScanTest {
    for(int round=0;round<4;round++){
     List<Channel> batch=check.nextStations(stations,football,schedule,false,System.currentTimeMillis());
     assertFalse(batch.isEmpty());
+    if(round==1)assertEquals(1,batch.stream().filter(c->c.urls.keySet().iterator().next().startsWith("https://b.example/")).count());
     for(Channel c:batch){
      if(c.national())continue;
      String u=c.urls.keySet().iterator().next();
-     // The final batch has spare slots after the 36th station.
+     // A single early mirror may run alongside first choices.
      if(u.startsWith("https://c.example/")){
       assertTrue(firstChoices.add(u));
       check.record(u,2160,5000);
      }else{
-      assertEquals(36,firstChoices.size());
+      assertTrue(firstChoices.contains(u.replace("://b.","://c.")));
       assertTrue(u.startsWith("https://b.example/"));
       check.record(u,1080,2500);
      }
@@ -141,10 +142,14 @@ public class BackgroundScanTest {
    List<GuideStore.Result> received=new ArrayList<>();
    long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(3);
    while(received.isEmpty()&&System.nanoTime()<until){
-    catalogs.collect(r,directory,received::add,false);
+    catalogs.preview(directory,received::add);
     Thread.sleep(5);
    }
-   assertEquals(1,received.size());assertEquals(1,catalogs.running);
+   catalogs.preview(directory,received::add);
+   assertEquals(1,received.size());assertEquals(2,catalogs.running);
+   assertTrue(received.get(0).hasAddresses());
+   catalogs.collect(r,directory,received::add,false);
+   assertEquals(1,catalogs.running);
    assertTrue(r.hasAddresses());
    release.countDown();catalogs.collect(r,directory,received::add,true);
    assertEquals(1,r.failed);

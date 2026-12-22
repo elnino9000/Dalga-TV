@@ -58,27 +58,58 @@ final class GuideStore {
     submit(()->Feeds.quick(url));
    }
   }
-  void collect(Result r,SportsDirectory sports,Consumer<Result> early,boolean finish)throws InterruptedException{
-   while(!closed&&running>0){
-    Future<String> job=finish?queue.take():queue.poll();
-    if(job==null)return;
-    running--;fill();
-    String body;
-    try{body=job.get();}catch(ExecutionException|CancellationException error){r.failed++;continue;}
-    if(!body.contains("#EXTINF:")){r.failed++;continue;}
+  Result parse(BroadcastGuide guide,String body,SportsDirectory sports){
     Result partial=new Result();
     try{
-     r.guide.extend(partial.pool,body,sports);
+     guide.extend(partial.pool,body,sports);
      for(BroadcastGuide.Channel c:partial.pool.values())c.urls.keySet().removeIf(url->{
       try{
        java.net.URL target=new java.net.URL(url);
        String host=target.getHost().toLowerCase(Locale.ROOT);
-       return !host.matches("[a-z0-9.-]+[.][a-z]{2,}")||host.endsWith(".local")||
+       return target.getUserInfo()!=null||target.getPath().matches("(?i)/live/[^/]+/[^/]+/[0-9]+[.]m3u8")||
+         !host.matches("[a-z0-9.-]+[.][a-z]{2,}")||host.endsWith(".local")||
          !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
       }catch(Exception invalid){return true;}
      });
      sports.classify(partial.pool.values());
-    }catch(RuntimeException ignored){r.failed++;continue;}
+    }catch(RuntimeException ignored){return null;}
+    return partial;
+  }
+  // Preview only the bounded first window. Keep the originals queued so
+  // later guide-only names still match when all programmes have arrived.
+  final Set<Future<String>> previewed=new HashSet<>();
+  void preview(SportsDirectory sports,Consumer<Result> early)throws InterruptedException{
+   for(Future<String> job:queue){
+    if(closed)return;
+    if(!previewed.add(job))continue;
+    try{
+     String body=job.get();
+     if(!body.contains("#EXTINF:"))continue;
+     Result partial=parse(new BroadcastGuide(),body,sports);
+     if(!closed&&partial!=null&&partial.hasAddresses())early.accept(partial);
+    }catch(ExecutionException|CancellationException ignored){}
+    return;
+   }
+  }
+  String programme(Future<String> job,long limit,SportsDirectory sports,Consumer<Result> early)throws InterruptedException{
+   while(!closed&&!job.isDone()&&System.nanoTime()<limit){
+    preview(sports,early);
+    long wait=Math.max(0,Math.min(limit-System.nanoTime(),TimeUnit.MILLISECONDS.toNanos(150)));
+    try{return job.get(wait,TimeUnit.NANOSECONDS);}
+    catch(TimeoutException retry){}catch(ExecutionException|CancellationException failed){return "";}
+   }
+   return done(job,limit);
+  }
+  void collect(Result r,SportsDirectory sports,Consumer<Result> early,boolean finish)throws InterruptedException{
+   while(!closed&&running>0){
+    Future<String> job=finish?queue.take():queue.poll();
+    if(job==null)return;
+    previewed.remove(job);running--;fill();
+    String body;
+    try{body=job.get();}catch(ExecutionException|CancellationException error){r.failed++;continue;}
+    if(!body.contains("#EXTINF:")){r.failed++;continue;}
+    Result partial=parse(r.guide,body,sports);
+    if(partial==null){r.failed++;continue;}
     if(!closed&&partial.hasAddresses()){
      r.mergeStations(partial.pool.values());
      early.accept(partial);
@@ -171,8 +202,17 @@ final class GuideStore {
  }
  int collectDirectories(CompletionService<Result> queue,int count,long limit,Result total,
                          Consumer<Result> early)throws InterruptedException{
+  return collectDirectories(queue,count,limit,total,early,null,null);
+ }
+ int collectDirectories(CompletionService<Result> queue,int count,long limit,Result total,
+                         Consumer<Result> early,Catalogs catalogs,SportsDirectory sports)throws InterruptedException{
   for(int i=0;i<count&&!closed;i++){
-   Future<Result> job=queue.poll(Math.max(0,limit-System.nanoTime()),TimeUnit.NANOSECONDS);
+   Future<Result> job=queue.poll();
+   while(job==null&&!closed&&System.nanoTime()<limit){
+    if(catalogs!=null)catalogs.preview(sports,early);
+    long remaining=Math.max(0,limit-System.nanoTime());
+    job=queue.poll(catalogs==null?remaining:Math.min(remaining,TimeUnit.MILLISECONDS.toNanos(150)),TimeUnit.NANOSECONDS);
+   }
    if(job==null){total.failed+=count-i;return count-i;}
    try{
     Result part=job.get();
@@ -228,18 +268,18 @@ final class GuideStore {
      if(!archive.guide.learned.isEmpty())early.accept(archive);
     }
     if(closed)return;
-    int late=collectDirectories(queue,directories.length,limit,r,early);
+    int late=collectDirectories(queue,directories.length,limit,r,early,catalogs,sports);
     if(closed)return;
     long now=System.currentTimeMillis();
-    String odd=done(jobs.get("odd"),limit);
+    String odd=catalogs.programme(jobs.get("odd"),limit,sports,early);
     try{
      if(!odd.isEmpty()){r.guide.odd(odd,now);r.guides++;}
      else r.failed++;
     }catch(RuntimeException invalid){r.failed++;}
-    try{r.guide.report(done(jobs.get("report"),limit),now);}catch(Exception ignored){}
+    try{r.guide.report(catalogs.programme(jobs.get("report"),limit,sports,early),now);}catch(Exception ignored){}
     for(Map.Entry<String,String[]> entry:guides.entrySet()){
      if(closed)return;
-     String html=done(jobs.get(entry.getKey()),limit);
+     String html=catalogs.programme(jobs.get(entry.getKey()),limit,sports,early);
      if(html.isEmpty()){r.failed++;continue;}
      try{
       String[] spec=entry.getValue();

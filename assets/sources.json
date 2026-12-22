@@ -143,6 +143,13 @@
   ]
 },
  "catalogs":[
+  "https://raw.githubusercontent.com/MehmanDadashov/aura-iptv/HEAD/playlists/sports.m3u",
+  "https://raw.githubusercontent.com/moudtv-app/MOUDTVAPP2.7V/HEAD/output/categories/Arabic_Sport.m3u8",
+  "https://raw.githubusercontent.com/Salimtech353/NetPlay/HEAD/FAST-IPTV-main/ixww_m3u.m3u8",
+  "https://raw.githubusercontent.com/Salimtech353/NetPlay/HEAD/FAST-IPTV-main/bkju_m3u.m3u8",
+  "https://raw.githubusercontent.com/akin230/webtvhtml/HEAD/3BbgigaTv_V1.m3u",
+  "https://raw.githubusercontent.com/sitdavn/m3uplaylists/HEAD/OnurList.m3u",
+  "https://raw.githubusercontent.com/zokerpunk/iptv2/HEAD/digital.m3u",
   "https://raw.githubusercontent.com/chapkazi25-web/internet-tv/HEAD/output/categories/sports.m3u",
   "https://raw.githubusercontent.com/iptv-org/iptv/HEAD/streams/ir_wnslive.m3u",
   "https://raw.githubusercontent.com/searadacunha/IPTV4FREE/HEAD/tools/official.m3u",

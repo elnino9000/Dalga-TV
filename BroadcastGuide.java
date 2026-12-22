@@ -48,6 +48,7 @@ final class BroadcastGuide {
   StationId id=StationId.parse(cleaned);
   if(id!=null&&!id.region.isEmpty()&&!id.region.equals(region))return "";
   String title=Directory.key(cleaned);
+  if(region.equals("it")&&(title.equals("solocalcio")||title.equals("solocalcioitalia")))title="sportitaliasolocalcio";
   if(region.equals("il")){
    if(title.equals("sport5"))title="5sport";
    if(title.equals("sport5stars"))title="5stars";
@@ -324,9 +325,15 @@ final class BroadcastGuide {
   }
  }
  // Only materialize exact regional matches from the worldwide directory.
- static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup\\s*=\\s*[\"']([^\"']+)[\"']");
+ static final java.util.regex.Pattern BACKUP=java.util.regex.Pattern.compile("(?i)\\btvg-backup(?:[-_]?[0-9]+)?\\s*=\\s*[\"']([^\"']+)[\"']");
  static final java.util.regex.Pattern GROUP_TITLE=java.util.regex.Pattern.compile("(?i)\\bgroup-title\\s*=\\s*[\"']([^\"']+)[\"']");
  static final java.util.regex.Pattern TVG_NAME=java.util.regex.Pattern.compile("(?i)\\btvg-name\\s*=\\s*[\"']([^\"']+)[\"']");
+ static Collection<String> withPrimary(String primary,Set<String> mirrors){
+  if(mirrors.isEmpty())return Collections.singletonList(primary);
+  List<String> addresses=new ArrayList<>();
+  addresses.add(primary);addresses.addAll(mirrors);
+  return addresses;
+ }
  void extend(Map<String,Channel> pool,String body){
   extend(pool,body,null);
  }
@@ -334,7 +341,8 @@ final class BroadcastGuide {
   Set<String> wanted=new HashSet<>(learned.keySet());
   for(Game g:games)wanted.addAll(g.channels.keySet());
   if(wanted.isEmpty()&&sports==null)return;
-  String label="",region="",id="",backup="",group="",tvgName="";int hint=0;
+  String label="",region="",id="",group="",tvgName="";int advertised=0;
+  Set<String> mirrors=new LinkedHashSet<>();
   for(String line:body.split("\n")){
    line=line.trim();
    if(line.startsWith("#EXTINF:")){
@@ -343,8 +351,12 @@ final class BroadcastGuide {
     java.util.regex.Matcher category=GROUP_TITLE.matcher(line);
     group=category.find()?category.group(1).trim():"";
     java.util.regex.Matcher alt=BACKUP.matcher(line);
-    backup=alt.find()?alt.group(1).trim():"";
-    hint=Scout.hint(line.substring(line.lastIndexOf(',')+1));
+    mirrors.clear();
+    while(alt.find()){
+     String url=alt.group(1).trim();
+     if(Feeds.validSport(url)&&SportsDirectory.publicUrl(url))mirrors.add(url);
+    }
+    advertised=Scout.hint(line.substring(line.lastIndexOf(',')+1));
     id=Directory.channelId(line);
     java.util.regex.Matcher m=Directory.ID.matcher(id);
     region=m.matches()?m.group(2):"";
@@ -359,36 +371,40 @@ final class BroadcastGuide {
     if(label.isEmpty())label=tvgName;
    }else if(line.startsWith("#EXTVLCOPT")||line.startsWith("#KODIPROP"))label="";
    else if(!line.startsWith("#")&&!line.isEmpty()){
-    // A label may carry the edition even when tvg-country is absent.
-    if(!label.isEmpty()&&(region.isEmpty()||region.equals("tr"))&&
-      (label.toLowerCase(Locale.ROOT).contains("bein")||region.equals("tr")||label.contains("🇹🇷"))){
-     if(StationId.trOne(label,region.equals("tr"))&&
-       (tvgName.isEmpty()||StationId.parse(tvgName)==null||StationId.trOne(tvgName,true))){
-      Channel first=channel(pool,"beIN SPORTS 1 TR","tr");
-      if(SportsDirectory.publicUrl(line))first.offer(line,hint);
-      if(Feeds.validSport(backup)&&SportsDirectory.publicUrl(backup))first.offer(backup,0);
-      label="";
-      continue;
-     }
-    }
-    if(sports!=null&&!label.isEmpty()){
-     String[] parts=id.split("@",2);
-     if(!sports.names.containsKey(parts[0])){
-      String bareId=Directory.ID.matcher(parts[0]).matches()?parts[0].substring(0,parts[0].lastIndexOf('.')):parts[0];
-      if(sports.target(pool,label,region,group,line,hint,backup)||
-        sports.target(pool,tvgName,region,group,line,hint,backup)||
-        sports.target(pool,bareId,region,group,line,hint,backup)){
-       label="";
+    if(label.isEmpty())continue;
+    String primary=line;
+    // Apply the same station/edition checks to every mirror, including TVG IDs.
+    mirrors.remove(primary);
+    for(String address:withPrimary(primary,mirrors)){
+     line=address;
+     int hint=primary.equals(line)?advertised:0;
+     // A label may carry the edition even when tvg-country is absent.
+     if(!label.isEmpty()&&(region.isEmpty()||region.equals("tr"))&&
+       (label.toLowerCase(Locale.ROOT).contains("bein")||region.equals("tr")||label.contains("🇹🇷"))){
+      if(StationId.trOne(label,region.equals("tr"))&&
+        (tvgName.isEmpty()||StationId.parse(tvgName)==null||StationId.trOne(tvgName,true))){
+       Channel first=channel(pool,"beIN SPORTS 1 TR","tr");
+       if(SportsDirectory.publicUrl(line))first.offer(line,hint);
        continue;
       }
-      sports.addLabel(pool,label,region,group,line,hint);
      }
-     else sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
-    }
-    if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){
-     Channel matched=channel(pool,label,region);
-     matched.offer(line,hint);
-     if(Feeds.validSport(backup))matched.offer(backup,0);
+     if(sports!=null&&!label.isEmpty()){
+      String[] parts=id.split("@",2);
+      if(!sports.names.containsKey(parts[0])){
+       String bareId=Directory.ID.matcher(parts[0]).matches()?parts[0].substring(0,parts[0].lastIndexOf('.')):parts[0];
+       if(sports.target(pool,label,region,group,line,hint,"")||
+         sports.target(pool,tvgName,region,group,line,hint,"")||
+         sports.target(pool,bareId,region,group,line,hint,"")){
+         continue;
+       }
+       sports.addLabel(pool,label,region,group,line,hint);
+      }
+      else sports.add(pool,parts[0],parts.length>1?parts[1]:"",label,line,hint+"p");
+     }
+     if(!label.isEmpty()&&!region.isEmpty()&&wanted.contains(key(label,region))){
+      Channel matched=channel(pool,label,region);
+      matched.offer(line,hint);
+     }
     }
     label="";
    }

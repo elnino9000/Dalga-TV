@@ -372,17 +372,42 @@ public class GuideTest {
    assertEquals(Collections.singletonList(two),check.ready(c));
   }finally{check.close();}
  }
+ @Test public void numberedBackupsSurviveTvgAndLabelMatching()throws Exception{
+  SportsDirectory sports=new SportsDirectory("[['CupSport.gb','Cup Sport']]");
+  for(String tag:Arrays.asList("tvg-id='cupsport.gb'","tvg-country='GB'")){
+   Map<String,Channel> pool=new LinkedHashMap<>();
+   String a="https://a.example/main.m3u8",b="https://b.example/live.m3u8",c="https://c.example/live.m3u8";
+   String entry="#EXTINF:-1 "+tag+" tvg-backup='"+b+"' tvg-backup-2='"+c+"' tvg-backup3='"+b+"' tvg-backup4='http://127.0.0.1/live.m3u8',Cup Sport\n"+a;
+   new BroadcastGuide().extend(pool,entry,sports);
+   assertEquals(1,pool.size());
+   assertEquals(Arrays.asList(a,b,c),new ArrayList<>(pool.values().iterator().next().urls.keySet()));
+   pool.clear();
+   new BroadcastGuide().extend(pool,entry.replace("\n","\n#KODIPROP:custom\n"),sports);
+   assertTrue(pool.isEmpty());
+  }
+ }
+ @Test public void italianFootballMirrorsStayRegional(){
+  assertEquals(key("Solo Calcio Italia","it"),key("Sportitalia Solocalcio","it"));
+  assertEquals(key("Solo Calcio","it"),key("Sportitalia Solocalcio","it"));
+  assertNotEquals(key("Solo Calcio","it"),key("Solo Calcio","ch"));
+ }
  @Test public void activePrimaryReceivesLateBackups(){
+  verifyRecovery("beIN Sports 1 TR","beIN Sport 1","tr");
+ }
+ @Test public void ordinaryChannelReceivesLateBackups(){
+  verifyRecovery("Cup Football","Cup Football","gb");
+ }
+ void verifyRecovery(String name,String alias,String region){
   try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
    Main a=ctrl.create().get();
    a.foreground=true;a.stopped=false;a.loading=true;
-   a.current=new Channel("beIN Sports 1 TR","tr");
+   a.current=new Channel(name,region);
    String broken="https://a.example/live.m3u8",mirror="https://a.example/mirror.m3u8";
    String other="https://b.example/live.m3u8",low="https://c.example/low.m3u8";
    a.current.offer(broken,1080);a.preparedStream=broken;a.tried.add(broken);
    a.recovering=true;a.resumeRecovery();assertTrue(a.recovering);
    a.recovering=false;
-   Channel late=new Channel("beIN Sport 1","tr");
+   Channel late=new Channel(alias,region);
    late.offer(mirror,2160);late.offer(other,1080);late.offer(low,720);
    a.check.record(mirror,2160,4000);a.check.record(other,1080,3000);a.check.record(low,720,0);
    a.scanBackups(late);

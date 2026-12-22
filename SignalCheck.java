@@ -37,6 +37,7 @@ final class SignalCheck {
  final ScanDeadlines deadlines=new ScanDeadlines();
  final Feeds.ScanScope requests=new Feeds.ScanScope();
  final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(3,requests);
+ final ThreadPoolExecutor selectedThreads=(ThreadPoolExecutor)Executors.newFixedThreadPool(2,requests);
  // Explicit probes (including the pinned channel) cannot consume library slots.
  static final int LIBRARY_WORKERS=6, LIBRARY_WINDOW=10;
  final ThreadPoolExecutor libraryThreads=(ThreadPoolExecutor)Executors.newFixedThreadPool(LIBRARY_WORKERS,requests);
@@ -58,7 +59,7 @@ final class SignalCheck {
  void restart(){
   session++;
   deadlines.cancelAll();
-  threads.getQueue().clear();libraryThreads.getQueue().clear();
+  threads.getQueue().clear();selectedThreads.getQueue().clear();libraryThreads.getQueue().clear();
   active.clear();pending.clear();libraryPending.clear();generation.clear();
   lastHeight.clear();origins.clear();retried.clear();backoff.clear();preferred.clear();
   results.forEach((url,s)->{if(s.height>=1080)lastHeight.put(url,s.height);});
@@ -85,7 +86,7 @@ final class SignalCheck {
  Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();deadlines.close();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();deadlines.close();requests.cancel();threads.shutdownNow();selectedThreads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
@@ -133,6 +134,8 @@ final class SignalCheck {
    Pick(BroadcastGuide.Channel c,String u,int rank,int h){channel=c;url=u;priority=rank;quality=h;}
   }
   List<Pick> selected=new ArrayList<>();
+  Pick reserve=null;
+  boolean checkingBackup=false;
   for(BroadcastGuide.Channel c:channels){
    if(c.urls.isEmpty())continue;
    int rank=football.rank(c,schedule,now);
@@ -155,11 +158,39 @@ final class SignalCheck {
     boolean previous=history!=null&&preferred.computeIfAbsent(u,history::recentSuccess);
     if(hint>quality||previous&&!fast){next=u;quality=hint;fast=previous;}
    }
+   if(verified&&busy>0)checkingBackup=true;
    if(next==null||busy>=2)continue;
+   // Protect a single-origin stream while the rest of the library is discovered.
+   if(verified&&busy==0&&c.inMenu(national)&&!retried.contains(next)){
+    Set<String> hosts=new HashSet<>();
+    for(String url:c.urls.keySet())if(height(url)>=1080)hosts.add(host(url));
+    if(hosts.size()==1){
+     String mirror=null;int bestHint=-1;
+     for(Map.Entry<String,Integer> e:c.urls.entrySet()){
+      String url=e.getKey();
+      if(results.containsKey(url)||retried.contains(url)||NetworkPolicy.expired(url,now))continue;
+      int h=Math.max(e.getValue(),lastHeight.getOrDefault(url,0));
+      if(h>bestHint&&!hosts.contains(c.deliveryOrigins.getOrDefault(url,origin(url)))){
+       mirror=url;bestHint=h;
+      }
+     }
+     if(mirror!=null){
+      next=mirror;quality=bestHint;
+      int score=rank*1000+Math.min(999,attempted);
+      if(reserve==null||score<reserve.priority||score==reserve.priority&&quality>reserve.quality)
+       reserve=new Pick(c,next,score,quality);
+     }
+    }
+   }
    int order=(busy>0?50000:0)+(retried.contains(next)?200000:0)+(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
    selected.add(new Pick(c,next,order,quality));
   }
   selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));
+  // Leave at least nine of the ten library slots for ordinary discovery.
+  if(!checkingBackup&&reserve!=null){
+   int slot=Math.max(0,LIBRARY_WINDOW-libraryPending.size()-1);
+   if(slot<selected.size()&&selected.get(slot).priority<100000)selected.add(slot,reserve);
+  }
   List<BroadcastGuide.Channel> batch=new ArrayList<>();
   Set<String> seen=new HashSet<>();
   for(Pick pick:selected){
@@ -193,7 +224,8 @@ final class SignalCheck {
   });
   List<String> sorted=new ArrayList<>(tasks.keySet());
   if(!library)sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
-  if(!library&&channels.size()==1&&BroadcastGuide.FIRST.equals(channels.iterator().next().id)){
+  boolean interactive=!library&&channels.size()==1&&!BroadcastGuide.FIRST.equals(channels.iterator().next().id);
+  if(!library&&channels.size()==1){
    BroadcastGuide.Channel c=channels.iterator().next();
    sorted.sort(Comparator.comparingInt((String u)->paired.getOrDefault(u,"").isEmpty()?1:0).thenComparingInt(u->-tasks.get(u)).thenComparingInt(u->-c.fpsHints.getOrDefault(u,0)));
    Set<String> seen=new HashSet<>();
@@ -212,7 +244,7 @@ final class SignalCheck {
    if(library)libraryPending.add(url);
    long budget=library&&!retried.contains(url)?15000:30000;
    Probe probe=new Probe();
-   deadlines.<Signal>submit(library?libraryThreads:threads,budget,()->{
+   deadlines.<Signal>submit(library?libraryThreads:interactive?selectedThreads:threads,budget,()->{
     main.post(()->{if(!closed&&session==epoch&&pending.contains(url)){active.add(url);notifySoon();}});
     Signal result;
     try{
