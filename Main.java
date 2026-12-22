@@ -197,7 +197,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
     return;
    }
    if(first!=null)check.scan(Collections.singletonList(first));
-   render(false);updatePicker();
+   // Coalesce bursts of catalog results with completed measurements.
+   check.notifySoon();
   }),result->runOnUiThread(()->{
    if(!foreground||owner!=store||isDestroyed()||isFinishing())return;
    loading=false;loaded=true;
@@ -260,7 +261,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.13").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.14").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -273,7 +274,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
     for(Channel c:stations)addresses.addAll(c.urls.keySet());
     Map<String,Integer> failures=new TreeMap<>();
     for(String url:addresses){
-     SignalCheck.Signal measurement=check.valid(url);
+     SignalCheck.Signal measurement=check.results.get(url);
      if(measurement==null||measurement.height>=1080||check.pending.contains(url))continue;
      String reason=measurement.reason;
      if(reason.endsWith("p ölçüldü"))reason="1080p altında";
@@ -287,7 +288,12 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      int count=check.allReady(c,Collections.emptySet()).size();
      if(count>0){verified++;sources+=count;}
     }
-    dialog().setTitle("Kaynak durumu").setMessage(stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+check.pending.size()+" bekleyen ölçüm"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
+    int checked=0,waiting=0;
+    for(String address:addresses){
+     if(check.pending.contains(address))waiting++;
+     else if(check.results.containsKey(address))checked++;
+    }
+    dialog().setTitle("Kaynak durumu").setMessage(stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
    }
   }).show();
  }
@@ -383,17 +389,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  // Re-evaluate time windows from the existing guide, without reloading catalogs.
  final Runnable updateProgramme=()->{if(foreground&&resumed&&stopped&&!national)render(false);};
  void scanLibrary(Collection<Channel> stations){
-  if(!foreground||check.pending.size()>=8)return;
-  long now=System.currentTimeMillis();
-  List<Channel> priority=new ArrayList<>(),regular=new ArrayList<>();
-  for(Channel station:stations){
-   if(station.urls.isEmpty())continue;
-   int rank=football.rank(station,data.schedule,now);
-   if(rank==FootballChannels.HIDDEN)continue;
-   (rank<=FootballChannels.DEDICATED?priority:regular).add(station);
-  }
-  check.scan(priority,true);
-  check.scan(regular,true);
+  if(!foreground||check.libraryFull())return;
+  check.scan(check.nextStations(stations,football,data.schedule,national,System.currentTimeMillis()),true);
  }
  void render(boolean reset){
   if(!stopped||isDestroyed())return;

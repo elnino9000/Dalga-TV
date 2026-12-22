@@ -2,6 +2,8 @@ package app.dalgatv.izle;
 
 import android.content.Intent;
 import java.io.*;
+import java.util.*;
+import static app.dalgatv.izle.BroadcastGuide.Channel;
 import java.net.*;
 import java.util.concurrent.*;
 import org.junit.Test;
@@ -23,7 +25,7 @@ public class BackgroundScanTest {
    probes.pending.add("test");
    a.screenState.onReceive(a,new Intent(Intent.ACTION_SCREEN_OFF));
    assertFalse(a.foreground);assertFalse(a.loading);
-   assertTrue(probes.pending.isEmpty());assertTrue(probes.threads.isShutdown());
+   assertTrue(probes.pending.isEmpty());assertTrue(probes.threads.isShutdown());assertTrue(probes.libraryThreads.isShutdown());
    assertTrue(store.closed);assertTrue(store.catalogIO.isShutdown());
    assertTrue(store.worker.isShutdown());assertTrue(store.io.isShutdown());
    a.screenState.onReceive(a,new Intent(Intent.ACTION_SCREEN_ON));
@@ -80,5 +82,72 @@ public class BackgroundScanTest {
     catch(InterruptedIOException expected){return true;}
    }).get(3,TimeUnit.SECONDS));
   }finally{pool.shutdownNow();}
+ }
+
+ @Test public void internationalProgressWithPinnedBacklog(){
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   FootballChannels football=new FootballChannels();
+   FootballChannels.Schedule schedule=new FootballChannels.Schedule();
+   Channel first=new Channel("beIN SPORTS 1 TR","tr");
+   for(int i=0;i<22;i++){
+    String u="https://a.example/"+i+".m3u8";
+    first.offer(u,1080);check.pending.add(u);
+   }
+   Channel domestic=new Channel("Test TV","tr");
+   domestic.offer("https://d.example/top.m3u8",2160);
+   List<Channel> stations=new ArrayList<>(Arrays.asList(first,domestic));
+   for(int i=0;i<36;i++){
+    Channel c=new Channel("Football "+i,"gb");
+    c.offer("https://b.example/"+i+".m3u8",1080);
+    c.offer("https://c.example/"+i+".m3u8",2160);
+    stations.add(c);
+   }
+   Set<String> firstChoices=new HashSet<>();
+   for(int round=0;round<4;round++){
+    List<Channel> batch=check.nextStations(stations,football,schedule,false,System.currentTimeMillis());
+    assertFalse(batch.isEmpty());
+    for(Channel c:batch){
+     if(c.national())continue;
+     String u=c.urls.keySet().iterator().next();
+     // The final batch has spare slots after the 36th station.
+     if(u.startsWith("https://c.example/")){
+      assertTrue(firstChoices.add(u));
+      check.record(u,2160,5000);
+     }else{
+      assertEquals(36,firstChoices.size());
+      assertTrue(u.startsWith("https://b.example/"));
+      check.record(u,1080,2500);
+     }
+    }
+   }
+   assertEquals(36,firstChoices.size());
+   assertTrue(check.results.size()>36);
+   assertEquals(22,check.pending.size());
+   List<Channel> backups=check.nextStations(stations,football,schedule,false,System.currentTimeMillis());
+   assertTrue(backups.stream().anyMatch(c->c.urls.keySet().iterator().next().startsWith("https://b.example/")));
+  }finally{check.close();}
+ }
+ @Test public void fastCatalogDoesNotWaitForSlowOne()throws Exception{
+  GuideStore store=new GuideStore(RuntimeEnvironment.getApplication());
+  CountDownLatch release=new CountDownLatch(1);
+  try{
+   GuideStore.Catalogs catalogs=store.new Catalogs(Collections.emptyList());
+   catalogs.queue.submit(()->{release.await();return "";});
+   catalogs.queue.submit(()->"#EXTM3U\n#EXTINF:-1 tvg-country=\"TR\",beIN Sports 1 TR\nhttps://media.example/test.m3u8");
+   catalogs.running=2;
+   GuideStore.Result r=new GuideStore.Result();
+   SportsDirectory directory=new SportsDirectory("[]");
+   List<GuideStore.Result> received=new ArrayList<>();
+   long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(3);
+   while(received.isEmpty()&&System.nanoTime()<until){
+    catalogs.collect(r,directory,received::add,false);
+    Thread.sleep(5);
+   }
+   assertEquals(1,received.size());assertEquals(1,catalogs.running);
+   assertTrue(r.hasAddresses());
+   release.countDown();catalogs.collect(r,directory,received::add,true);
+   assertEquals(1,r.failed);
+  }finally{release.countDown();store.close();}
  }
 }

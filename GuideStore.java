@@ -38,33 +38,48 @@ final class GuideStore {
  final Feeds.ScanScope requests=new Feeds.ScanScope();
  final ExecutorService io=Executors.newFixedThreadPool(7,requests),worker=Executors.newSingleThreadExecutor(requests);
  final Context app;
- final ExecutorService catalogIO=Executors.newFixedThreadPool(3,requests);
- // One bounded pass per opening. Each batch contributes only new candidates.
- void mergeCatalogs(Result r,Map<String,Future<String>> batch,long limit,
-                    SportsDirectory sports,Consumer<Result> early){
-  Result partial=new Result();
-  for(Future<String> job:batch.values()){
-   if(closed)return;
-   String body=done(job,limit);
-   if(!body.contains("#EXTINF:")){r.failed++;continue;}
-   try{
-    Map<String,BroadcastGuide.Channel> found=new LinkedHashMap<>();
-    r.guide.extend(found,body,sports);
-    for(BroadcastGuide.Channel c:found.values())c.urls.keySet().removeIf(url->{
-     try{
-      java.net.URL target=new java.net.URL(url);
-      String host=target.getHost().toLowerCase(Locale.ROOT);
-      return !host.matches("[a-z0-9.-]+[.][a-z]{2,}")||host.endsWith(".local")||
-        !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
-     }catch(Exception invalid){return true;}
-    });
-    sports.classify(found.values());
-    partial.mergeStations(found.values());
-   }catch(RuntimeException ignored){r.failed++;}
+ static final int CATALOG_WINDOW=6;
+ final ExecutorService catalogIO=Executors.newFixedThreadPool(CATALOG_WINDOW,requests);
+ // Only the worker parses and merges results. Download ahead without retaining
+ // a body for every catalogue, and never wait on the first URL in a batch.
+ final class Catalogs {
+  final CompletionService<String> queue=new ExecutorCompletionService<>(catalogIO);
+  final Iterator<String> remaining;
+  int running;
+  Catalogs(List<String> lists){remaining=lists.iterator();fill();}
+  void fill(){
+   while(!closed&&running<CATALOG_WINDOW&&remaining.hasNext()){
+    String url=remaining.next();
+    queue.submit(()->Feeds.quick(url));running++;
+   }
   }
-  if(!closed&&partial.hasAddresses()){
-   r.mergeStations(partial.pool.values());
-   early.accept(partial);
+  void collect(Result r,SportsDirectory sports,Consumer<Result> early,boolean finish)throws InterruptedException{
+   while(!closed&&running>0){
+    Future<String> job=finish?queue.take():queue.poll();
+    if(job==null)return;
+    running--;fill();
+    String body;
+    try{body=job.get();}catch(ExecutionException|CancellationException error){r.failed++;continue;}
+    if(!body.contains("#EXTINF:")){r.failed++;continue;}
+    Result partial=new Result();
+    try{
+     r.guide.extend(partial.pool,body,sports);
+     for(BroadcastGuide.Channel c:partial.pool.values())c.urls.keySet().removeIf(url->{
+      try{
+       java.net.URL target=new java.net.URL(url);
+       String host=target.getHost().toLowerCase(Locale.ROOT);
+       return !host.matches("[a-z0-9.-]+[.][a-z]{2,}")||host.endsWith(".local")||
+         !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
+      }catch(Exception invalid){return true;}
+     });
+     sports.classify(partial.pool.values());
+    }catch(RuntimeException ignored){r.failed++;continue;}
+    if(!closed&&partial.hasAddresses()){
+     r.mergeStations(partial.pool.values());
+     early.accept(partial);
+    }
+    if(!finish)return;
+   }
   }
  }
  final Map<String,String> saved=new ConcurrentHashMap<>();
@@ -184,6 +199,7 @@ final class GuideStore {
      // Process backup-bearing and domestic sports directories on the first round.
      lists.sort(Comparator.comparingInt((String path)->path.endsWith("/spor.m3u")||path.endsWith("/paket.m3u")?0:path.endsWith("/tr.m3u")?1:2));
     }catch(Exception ignored){r.failed++;}
+    Catalogs catalogs=new Catalogs(lists);
     String stations=read(app.getAssets().open("stations.json"));
     SportsDirectory sports=new SportsDirectory(stations);
     try{sports.includeTargets(read(app.getAssets().open("guide_targets.json")));}
@@ -232,6 +248,7 @@ final class GuideStore {
     programme.schedule=r.schedule;
     early.accept(programme);
     restore(r.guide,sports);
+    catalogs.collect(r,sports,early,false);
     String free=done(jobs.get("free"),limit);
     if(free.isEmpty())r.failed++;
     String world=done(jobs.get("world"),limit)+"\n"+free;
@@ -265,12 +282,7 @@ final class GuideStore {
     Result initial=new Result();
     initial.mergeStations(r.pool.values());
     if(initial.hasAddresses())early.accept(initial);
-    for(int start=0;start<lists.size()&&!closed;start+=5){
-     Map<String,Future<String>> batch=new LinkedHashMap<>();
-     for(String url:lists.subList(start,Math.min(start+5,lists.size())))
-      batch.put(url,catalogIO.submit(()->Feeds.quick(url)));
-     mergeCatalogs(r,batch,System.nanoTime()+TimeUnit.SECONDS.toNanos(20),sports,early);
-    }
+    catalogs.collect(r,sports,early,true);
     if(closed)return;
     r.guide.connect(r.pool);
     sports.classify(r.guide.broadcasters.values());

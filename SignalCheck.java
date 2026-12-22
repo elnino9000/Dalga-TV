@@ -21,7 +21,12 @@ final class SignalCheck {
  }
  final Handler main=new Handler(Looper.getMainLooper());
  final Feeds.ScanScope requests=new Feeds.ScanScope();
- final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(4,requests);
+ final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(3,requests);
+ // Explicit probes (including the pinned channel) cannot consume library slots.
+ static final int LIBRARY_WORKERS=6, LIBRARY_WINDOW=10;
+ final ThreadPoolExecutor libraryThreads=(ThreadPoolExecutor)Executors.newFixedThreadPool(LIBRARY_WORKERS,requests);
+ final Set<String> libraryPending=new HashSet<>();
+ boolean libraryFull(){return libraryPending.size()>=LIBRARY_WINDOW;}
  final Set<String> active=new HashSet<>();
  final Set<String> pending=new HashSet<>();
  final Map<String,Signal> results=new HashMap<>();
@@ -35,8 +40,8 @@ final class SignalCheck {
  }
  void restart(){
   session++;
-  threads.getQueue().clear();
-  active.clear();pending.clear();generation.clear();
+  threads.getQueue().clear();libraryThreads.getQueue().clear();
+  active.clear();pending.clear();libraryPending.clear();generation.clear();
   lastHeight.clear();origins.clear();
   results.forEach((url,s)->{if(s.height>=1080)lastHeight.put(url,s.height);});
   results.clear();
@@ -62,17 +67,60 @@ final class SignalCheck {
  Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;session++;active.clear();pending.clear();requests.cancel();threads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;active.clear();pending.clear();libraryPending.clear();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
  }
  int height(String url){Signal s=valid(url);return s==null||s.height<1080?0:s.height;}
+ // Choose a single best untried address per station first. Preserve all
+ // remaining alternatives for later rounds, regardless of the visible search.
+ List<BroadcastGuide.Channel> nextStations(Collection<BroadcastGuide.Channel> channels,
+       FootballChannels football,FootballChannels.Schedule schedule,boolean national,long now){
+  class Pick {
+   final BroadcastGuide.Channel channel;
+   final String url;
+   final int priority,quality;
+   Pick(BroadcastGuide.Channel c,String u,int rank,int h){channel=c;url=u;priority=rank;quality=h;}
+  }
+  List<Pick> selected=new ArrayList<>();
+  for(BroadcastGuide.Channel c:channels){
+   if(c.urls.isEmpty())continue;
+   int rank=football.rank(c,schedule,now);
+   if(rank==FootballChannels.HIDDEN)continue;
+   int attempted=0,quality=-1;
+   boolean busy=false,verified=false;
+   String next=null;
+   for(Map.Entry<String,Integer> entry:c.urls.entrySet()){
+    String u=entry.getKey();
+    if(pending.contains(u)){busy=true;continue;}
+    Signal measured=results.get(u);
+    if(measured!=null){attempted++;verified|=measured.height>=1080;continue;}
+    int hint=Math.max(entry.getValue(),lastHeight.getOrDefault(u,0));
+    if(hint>quality&&!NetworkPolicy.expired(u,now)){next=u;quality=hint;}
+   }
+   if(next==null||busy)continue;
+   int order=(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank;
+   selected.add(new Pick(c,next,order,quality));
+  }
+  selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));
+  List<BroadcastGuide.Channel> batch=new ArrayList<>();
+  Set<String> seen=new HashSet<>();
+  for(Pick pick:selected){
+   if(batch.size()+libraryPending.size()>=LIBRARY_WINDOW)break;
+   if(!seen.add(pick.url))continue;
+   BroadcastGuide.Channel item=new BroadcastGuide.Channel(pick.channel.name,pick.channel.region);
+   item.urls.put(pick.url,pick.quality);
+   if(BroadcastGuide.FIRST.equals(pick.channel.id))item.inheritMenu(pick.channel);
+   batch.add(item);
+  }
+  return batch;
+ }
  void scan(Collection<BroadcastGuide.Channel> channels){
   scan(channels,false);
  }
  void scan(Collection<BroadcastGuide.Channel> channels,boolean library){
-  if(closed||library&&pending.size()>=8)return;
+  if(closed||library&&libraryFull())return;
   int epoch=session;
   Map<String,String> paired=new HashMap<>();
   for(BroadcastGuide.Channel c:channels)if(BroadcastGuide.FIRST.equals(c.id))
@@ -88,7 +136,7 @@ final class SignalCheck {
     tasks.merge(url,Math.max(h,lastHeight.getOrDefault(url,0)),Math::max);
   });
   List<String> sorted=new ArrayList<>(tasks.keySet());
-  sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
+  if(!library)sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
   if(!library&&channels.size()==1&&BroadcastGuide.FIRST.equals(channels.iterator().next().id)){
    BroadcastGuide.Channel c=channels.iterator().next();
    sorted.sort(Comparator.comparingInt((String u)->paired.getOrDefault(u,"").isEmpty()?1:0).thenComparingInt(u->-tasks.get(u)).thenComparingInt(u->-c.fpsHints.getOrDefault(u,0)));
@@ -98,14 +146,15 @@ final class SignalCheck {
    sorted.removeAll(later);sorted.addAll(later);
   }
   for(String url:sorted){
-   if(library&&pending.size()>=8)break;
+   if(library&&libraryFull())break;
    Signal old=valid(url);
    if(pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
    if(old!=null)continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
    String approved=paired.get(url);
-   threads.execute(()->{
+   if(library)libraryPending.add(url);
+   (library?libraryThreads:threads).execute(()->{
     main.post(()->{if(!closed&&session==epoch&&pending.contains(url)){active.add(url);notifySoon();}});
     Signal result;
     try{
@@ -120,7 +169,7 @@ final class SignalCheck {
     Signal value=result;
     main.post(()->{
      if(closed||session!=epoch)return;
-     active.remove(url);pending.remove(url);
+     active.remove(url);pending.remove(url);libraryPending.remove(url);
      if(generation.getOrDefault(url,0)==token){
       // A later directory may establish the CDN while this URL is in flight.
       String latest=origins.get(url);
