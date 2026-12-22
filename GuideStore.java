@@ -84,9 +84,6 @@ final class GuideStore {
  }
  final Map<String,String> saved=new ConcurrentHashMap<>();
  final Map<String,Long> times=new ConcurrentHashMap<>();
- // Worker-owned cache. Never retain signed media beyond its expiry.
- Map<String,BroadcastGuide.Channel> extra=Collections.emptyMap();
- String previousFeed="";
  volatile boolean closed;
  GuideStore(Context c){
   app=c.getApplicationContext();
@@ -154,7 +151,10 @@ final class GuideStore {
   try{
    String body=get(path.startsWith("https://")?path:NetworkPolicy.ROOT+path,
      path.equals("bein.json")?120000:240000,force);
-   if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
+   if(path.equals(SportsDirectory.FEED)){
+    sports.read(part.pool,body);
+    sports.classify(part.pool.values());
+   }else if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
    else if(path.equals("tools/bein_sources.json"))BroadcastGuide.primaryCandidates(part.pool,body);
    else if(path.equals("channels.json"))BroadcastGuide.domestic(part.pool,body);
    else{
@@ -164,11 +164,11 @@ final class GuideStore {
   }catch(Exception ignored){part.failed++;}
   return part;
  }
- void collectDirectories(CompletionService<Result> queue,int count,long limit,Result total,
+ int collectDirectories(CompletionService<Result> queue,int count,long limit,Result total,
                          Consumer<Result> early)throws InterruptedException{
   for(int i=0;i<count&&!closed;i++){
    Future<Result> job=queue.poll(Math.max(0,limit-System.nanoTime()),TimeUnit.NANOSECONDS);
-   if(job==null){total.failed+=count-i;break;}
+   if(job==null){total.failed+=count-i;return count-i;}
    try{
     Result part=job.get();
     if(!part.hasAddresses()){total.failed++;continue;}
@@ -178,6 +178,7 @@ final class GuideStore {
     if(!closed)early.accept(part);
    }catch(ExecutionException|CancellationException ex){total.failed++;}
   }
+  return 0;
  }
  void load(boolean force,Consumer<Result> early,Consumer<Result> listener){
   if(closed)return;
@@ -185,7 +186,6 @@ final class GuideStore {
    if(closed)return;
    Result r=new Result();
    try{
-    long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(16);
     Map<String,Future<String>> jobs=new LinkedHashMap<>();
     Map<String,String[]> guides=new LinkedHashMap<>();
     List<String> lists=new ArrayList<>();
@@ -206,14 +206,14 @@ final class GuideStore {
     catch(Exception unavailable){r.failed++;}
     try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
     catch(Exception unavailable){r.failed++;}
-    String[] directories={"bein.json","tools/bein_sources.json","channels.json","sports.m3u","tools/football_hd.m3u",
+    long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(16);
+    String[] directories={"bein.json",SportsDirectory.FEED,"tools/bein_sources.json","channels.json","sports.m3u","tools/football_hd.m3u",
      "https://iptv-org.github.io/iptv/categories/sports.m3u"};
     CompletionService<Result> queue=new ExecutorCompletionService<>(io);
     for(String path:directories)queue.submit(()->directory(path,force,sports));
     jobs.put("odd",io.submit(()->get(BroadcastGuide.ODD,40000,force)));
     jobs.put("report",io.submit(()->get(Feeds.WORLD,35000,force)));
     jobs.put("free",io.submit(()->get("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",240000,force)));
-    jobs.put("streams",io.submit(()->get(SportsDirectory.FEED,600000,force)));
     jobs.put("world",io.submit(()->get("https://iptv-org.github.io/iptv/index.m3u",600000,force)));
     for(String url:guides.keySet())jobs.put(url,io.submit(()->get(url,600000,force)));
     if(force&&!closed){
@@ -223,7 +223,7 @@ final class GuideStore {
      if(!archive.guide.learned.isEmpty())early.accept(archive);
     }
     if(closed)return;
-    collectDirectories(queue,directories.length,limit,r,early);
+    int late=collectDirectories(queue,directories.length,limit,r,early);
     if(closed)return;
     long now=System.currentTimeMillis();
     String odd=done(jobs.get("odd"),limit);
@@ -244,6 +244,12 @@ final class GuideStore {
     if(closed)return;
     // Publish the football programme before the slower catalog batches finish.
     r.schedule.index(r.guide,now);
+    // Keep football evidence separate from the mixed-sport station archive.
+    android.content.SharedPreferences past=app.getSharedPreferences("football_editions_v1",0);
+    android.content.SharedPreferences.Editor additions=past.edit();
+    for(String id:r.schedule.previous)if(!past.contains(id))additions.putBoolean(id,true);
+    additions.apply();
+    r.schedule.previous.addAll(past.getAll().keySet());
     Result programme=new Result();
     programme.schedule=r.schedule;
     early.accept(programme);
@@ -263,20 +269,6 @@ final class GuideStore {
     for(BroadcastGuide.Channel known:sports.nationalNames.values())r.guide.remember(known.name,"tr");
     r.guide.extend(r.pool,world,sports);
     try{r.guide.editions(r.pool,world,stations);}catch(Exception bad){r.failed++;}
-    try{
-     String streams=done(jobs.get("streams"),limit);
-     if(!streams.isEmpty()&&streams.trim().endsWith("]")){
-      if(!streams.equals(previousFeed)){
-       Map<String,BroadcastGuide.Channel> next=new LinkedHashMap<>();
-       sports.read(next,streams);
-       previousFeed=streams;extra=next;
-      }
-     }else r.failed++;
-    }catch(Exception bad){r.failed++;}
-    for(BroadcastGuide.Channel c:extra.values()){
-     BroadcastGuide.Channel entry=BroadcastGuide.channel(r.pool,c.name,c.region);
-     entry.inheritMenu(c);c.urls.forEach(entry::offer);
-    }
     if(closed)return;
     sports.classify(r.pool.values());
     Result initial=new Result();
@@ -284,6 +276,12 @@ final class GuideStore {
     if(initial.hasAddresses())early.accept(initial);
     catalogs.collect(r,sports,early,true);
     if(closed)return;
+    // The initial deadline is for responsiveness. Reap delayed directories
+    // once the other catalogues have been processed instead of losing them.
+    if(late>0){
+     r.failed-=late;
+     collectDirectories(queue,late,System.nanoTime()+TimeUnit.SECONDS.toNanos(4),r,early);
+    }
     r.guide.connect(r.pool);
     sports.classify(r.guide.broadcasters.values());
    }catch(Exception ex){r.failed++;}

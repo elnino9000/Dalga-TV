@@ -531,4 +531,32 @@ public class GuideTest {
    assertEquals(0f,VideoHeight.fps(Arrays.copyOf(data,188*3)),0f);
   }
  }
+
+ @Test public void previousFootballDoesNotRequireTodaysProgramme(){
+  FootballChannels rules=new FootballChannels();
+  FootballChannels.Schedule schedule=new FootballChannels.Schedule();
+  Channel station=new Channel("Local Network","pt");
+  schedule.previous.add(station.id);
+  Channel other=new Channel("Volley TV","pt");
+  schedule.previous.add(other.id);
+  long now=System.currentTimeMillis();
+  assertEquals(FootballChannels.REGULAR,rules.rank(station,schedule,now));
+  assertEquals(FootballChannels.HIDDEN,rules.rank(other,schedule,now));
+  assertEquals(FootballChannels.HIDDEN,rules.rank(new Channel("Local Network","it"),schedule,now));
+ }
+ @Test public void workingSourceGetsFirstProbeButDoesNotCountAsVerified(){
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   check.history=new Availability(RuntimeEnvironment.getApplication().getSharedPreferences("healthy_order",0));
+   Channel c=new Channel("Football Network","pt");
+   String a="https://media.example/a.m3u8",b="https://media.example/b.m3u8";
+   c.offer(a,1080);c.offer(b,1080);check.history.observe(b,true);
+   FootballChannels f=new FootballChannels();
+   FootballChannels.Schedule schedule=new FootballChannels.Schedule();
+   assertTrue(check.nextStations(Arrays.asList(c),f,schedule,false,System.currentTimeMillis()).get(0).urls.containsKey(b));
+   assertTrue(check.ready(c).isEmpty());
+   check.retried.add(b);
+   assertTrue(check.nextStations(Arrays.asList(c),f,schedule,false,System.currentTimeMillis()).get(0).urls.containsKey(a));
+  }finally{check.close();}
+ }
 }

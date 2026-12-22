@@ -179,7 +179,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   GuideStore owner=store;
   owner.load(refreshSources,instant->runOnUiThread(()->{
    if(!foreground||owner!=store||isDestroyed()||isFinishing()||freshEntry)return;
-   if(!instant.schedule.liveUntil.isEmpty()||!instant.schedule.next.isEmpty()){
+   if(!instant.schedule.previous.isEmpty()||!instant.schedule.liveUntil.isEmpty()||!instant.schedule.next.isEmpty()){
     data.schedule=instant.schedule;
     if(stopped)render(false);
    }
@@ -261,7 +261,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.14").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.15").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu"},(d,i)->{
    if(i==0)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==1)dialog().setTitle("Tüm kişisel listeler kaldırılsın mı?").setMessage("Cihazdaki dosyalar korunur.").setPositiveButton("Kaldır",(x,y)->documents(null)).setNegativeButton("Vazgeç",null).show();
@@ -288,12 +288,22 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      int count=check.allReady(c,Collections.emptySet()).size();
      if(count>0){verified++;sources+=count;}
     }
+    int eligible=0,filtered=0,available=0;
+    long now=System.currentTimeMillis();
+    for(Channel station:stations){
+     if(!station.inMenu(national)||station.urls.isEmpty())continue;
+     if(football.rank(station,data.schedule,now)==FootballChannels.HIDDEN){filtered++;continue;}
+     eligible++;
+     if(check.best(station)>=1080)available++;
+    }
+    String tab=(national?"TR ULUSAL":"Spor Uluslararası")+"\n"+eligible+" adresli kanal · "+available+" doğrulandı"+
+     (national?"":"\n"+filtered+" kanal futbol filtresinin dışında")+"\n\nTüm sekmeler\n";
     int checked=0,waiting=0;
     for(String address:addresses){
      if(check.pending.contains(address))waiting++;
      else if(check.results.containsKey(address))checked++;
     }
-    dialog().setTitle("Kaynak durumu").setMessage(stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
+    dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
    }
   }).show();
  }
@@ -485,7 +495,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    visibleChannels.put(row.station,item);
 
   }
-  boolean scanning=loading||!check.pending.isEmpty()||data.date==0&&error.isEmpty();
+  boolean scanning=loading||!check.pending.isEmpty()||!check.backoff.isEmpty()||data.date==0&&error.isEmpty();
   int count=visibleChannels.size();
   sub.setText(count+" kanal"+(!items.isEmpty()&&!items.get(0).station.equals(items.get(0).id)?" · Kaynaklar için basılı tut":"")+(scanning?" · Taranıyor…":"")
    +(error.isEmpty()?"":"  ·  "+error));
@@ -835,7 +845,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(store.closed){
    SignalCheck previous=check;
    createScanners();
-   check.results.putAll(previous.results);
+   previous.results.forEach((url,result)->{if(result.height>=1080)check.results.put(url,result);});
   }
   foreground=true;
   if(!loaded)load(false);

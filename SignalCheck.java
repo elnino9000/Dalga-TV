@@ -33,6 +33,8 @@ final class SignalCheck {
  boolean closed,scheduled;
  int session;
  final Map<String,String> origins=new HashMap<>();
+ final Set<String> retried=new HashSet<>(),backoff=new HashSet<>();
+ final Map<String,Boolean> preferred=new HashMap<>();
  final Map<String,Integer> lastHeight=new HashMap<>();
  void refresh(){
   // Retain live measurements until their normal expiry and let pending checks finish.
@@ -42,7 +44,7 @@ final class SignalCheck {
   session++;
   threads.getQueue().clear();libraryThreads.getQueue().clear();
   active.clear();pending.clear();libraryPending.clear();generation.clear();
-  lastHeight.clear();origins.clear();
+  lastHeight.clear();origins.clear();retried.clear();backoff.clear();preferred.clear();
   results.forEach((url,s)->{if(s.height>=1080)lastHeight.put(url,s.height);});
   results.clear();
  }
@@ -67,7 +69,7 @@ final class SignalCheck {
  Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;session++;active.clear();pending.clear();libraryPending.clear();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();requests.cancel();threads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
@@ -89,7 +91,7 @@ final class SignalCheck {
    int rank=football.rank(c,schedule,now);
    if(rank==FootballChannels.HIDDEN)continue;
    int attempted=0,quality=-1;
-   boolean busy=false,verified=false;
+   boolean busy=false,verified=false,fast=false;
    String next=null;
    for(Map.Entry<String,Integer> entry:c.urls.entrySet()){
     String u=entry.getKey();
@@ -97,10 +99,17 @@ final class SignalCheck {
     Signal measured=results.get(u);
     if(measured!=null){attempted++;verified|=measured.height>=1080;continue;}
     int hint=Math.max(entry.getValue(),lastHeight.getOrDefault(u,0));
-    if(hint>quality&&!NetworkPolicy.expired(u,now)){next=u;quality=hint;}
+    if(NetworkPolicy.expired(u,now))continue;
+    if(next!=null&&retried.contains(u)!=retried.contains(next)){
+     if(retried.contains(u))continue;
+     quality=-1;fast=false;
+    }
+    if(hint<quality)continue;
+    boolean previous=history!=null&&preferred.computeIfAbsent(u,history::recentSuccess);
+    if(hint>quality||previous&&!fast){next=u;quality=hint;fast=previous;}
    }
    if(next==null||busy)continue;
-   int order=(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank;
+   int order=(retried.contains(next)?200000:0)+(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
    selected.add(new Pick(c,next,order,quality));
   }
   selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));
@@ -177,6 +186,15 @@ final class SignalCheck {
        BroadcastGuide.Channel retry=new BroadcastGuide.Channel("beIN SPORTS 1 TR","tr");
        retry.offer(url,tasks.get(url));retry.deliveryOrigins.put(url,latest);
        scan(Collections.singletonList(retry));notifySoon();return;
+      }
+      // Retry a transient transport error once, after fresh addresses.
+      if(library&&value.height==0&&("Zaman aşımı".equals(value.reason)||"Bağlantı hatası".equals(value.reason))&&retried.add(url)){
+       results.put(url,value);backoff.add(url);
+       main.postDelayed(()->{
+        if(closed||epoch!=session)return;
+        backoff.remove(url);results.remove(url,value);notifySoon();
+       },3000);
+       notifySoon();return;
       }
       results.put(url,value);
       if(history!=null&&value.decoderTarget<1080)history.observe(url,value.height>=1080);

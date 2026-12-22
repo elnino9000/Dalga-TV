@@ -33,3 +33,11 @@ class GuideTargetTest(unittest.TestCase):
             self.assertIn(region, editions[name])
         for name in ("DAZN F1","Sky Sport Basket","Sky Sports NFL","Sky Sports Cricket"):
             self.assertNotIn(name, editions)
+
+    def test_international_football_coverage(self):
+        rows = json.loads(Path("assets/guide_targets.json").read_text(encoding="utf8"))
+        regions = {name: codes.split() for name, codes, *_ in rows}
+        for station, country in [("Arena Sport 1","sk"), ("DAZN 3","gb"),
+                                 ("beIN Sports Xtra 5","qa"), ("Sky Sport Max","it")]:
+            self.assertIn(country, regions[station])
+        self.assertTrue(all(len(codes) == len(set(codes)) for codes in regions.values()))

@@ -734,9 +734,9 @@ class Feeds {
   }catch(Exception invalid){return false;}
  }
  static List<String> hdLayers(String base,String manifest)throws Exception{
-  return hdLayers(base,manifest,null);
+  return hdLayers(base,manifest,null,new HashSet<>());
  }
- static List<String> hdLayers(String base,String manifest,String approved)throws Exception{
+ static List<String> hdLayers(String base,String manifest,String approved,Set<String> lowOnly)throws Exception{
   URL root=new URL(base);
   Set<String> choices=new LinkedHashSet<>();
   Set<String> unknown=new LinkedHashSet<>(),lower=new LinkedHashSet<>();
@@ -750,7 +750,9 @@ class Feeds {
     else if(layer.h>0)lower.add(layer.url);
    }
   }
-  choices.addAll(unknown);choices.addAll(lower);
+  choices.addAll(unknown);
+  lowOnly.addAll(lower);lowOnly.removeAll(choices);
+  choices.addAll(lower);
   return new ArrayList<>(choices);
  }
  // Media3 follows the original master, with its audio and CDN renditions.
@@ -775,9 +777,15 @@ class Feeds {
  }
  interface LayerReader{Sample read(String layer)throws Exception;}
  static Sample bestSample(List<String> layers,LayerReader read,java.util.function.ToIntFunction<byte[]> measure){
+  return bestSample(layers,read,measure,Collections.emptySet());
+ }
+ static Sample bestSample(List<String> layers,LayerReader read,java.util.function.ToIntFunction<byte[]> measure,Set<String> lowOnly){
   Sample best=null;int height=0;
   long start=System.nanoTime();
   for(String layer:layers){
+   // Never skip unknown variants. Even a mislabeled low tier is probed
+   // when no Full HD sample has been confirmed.
+   if(height>=1080&&lowOnly.contains(layer))continue;
    if(System.nanoTime()-start>9000000000L||Thread.currentThread().isInterrupted())break;
    try{
     Sample sample=read.read(layer);
@@ -831,11 +839,12 @@ class Feeds {
    if(!master)return null;
    // Only a self-contained rendition can be handed off without losing audio.
    boolean externalAudio=body.contains("TYPE=AUDIO")||body.contains("AUDIO=");
-   Sample measured=bestSample(hdLayers(media,body,approved),layer->{
+   Set<String> lowOnly=new HashSet<>();
+   Sample measured=bestSample(hdLayers(media,body,approved,lowOnly),layer->{
     Sample selected=liveSample(layer,false,measure,approved);
     if(selected!=null&&!externalAudio)selected.standalone=layer;
     return selected;
-   },measure);
+   },measure,lowOnly);
    int target=decoderTarget(media,body);
    // No usable same-origin segment. Keep just the advertised ceiling so
    // the player can inspect the complete master, never a synthetic height.

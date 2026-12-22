@@ -883,6 +883,14 @@ class Checks {
   check(measuredBest.fromMaster&&measuredBest.data[0]==4);
   List<String> deep=new ArrayList<>(Collections.nCopies(12,"bad"));deep.add("4");
   check(Feeds.bestSample(deep,x->new Feeds.Sample(new byte[]{Byte.parseByte(x)},0,0),b->540*b[0]).data[0]==4);
+  Set<String> lowOnly=new HashSet<>();
+  List<String> rankedLayers=Feeds.hdLayers(root,adaptive,null,lowOnly);
+  List<String> sampledLayers=new ArrayList<>();
+  Feeds.bestSample(rankedLayers,u->{sampledLayers.add(u);return new Feeds.Sample(new byte[]{1},0,0);},b->1080,lowOnly);
+  check(sampledLayers.equals(rankedLayers.subList(0,2)));
+  sampledLayers.clear();
+  Feeds.bestSample(rankedLayers,u->{sampledLayers.add(u);return new Feeds.Sample(new byte[]{1},0,0);},b->720,lowOnly);
+  check(sampledLayers.equals(rankedLayers));
   LiveGate deniedGate=new LiveGate();
   deniedGate.samples(checks,Collections.emptyMap(),2);deniedGate.sampled(aUrl,-1);
   deniedGate.retryFailures("");check(deniedGate.attempted.contains(aUrl));

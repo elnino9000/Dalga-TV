@@ -33,6 +33,13 @@ final class Availability {
   long next=(now<<24)|roll(old,now)|1L;
   if(next!=old)prefs.edit().putLong(key,next).apply();
  }
+ boolean recentSuccess(String url){
+  String key=id(url);
+  long now=hour();
+  long good=roll(prefs.getLong("ok"+key,0),now);
+  long bad=roll(prefs.getLong("fail"+key,0),now);
+  return good!=0&&Long.lowestOneBit(good)<(bad==0?Long.MAX_VALUE:Long.lowestOneBit(bad));
+ }
  String summary(String url){
   long now=hour();
   String key=id(url);
