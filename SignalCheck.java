@@ -127,6 +127,10 @@ final class SignalCheck {
  // remaining alternatives for later rounds, regardless of the visible search.
  List<BroadcastGuide.Channel> nextStations(Collection<BroadcastGuide.Channel> channels,
        FootballChannels football,FootballChannels.Schedule schedule,boolean national,long now){
+  return nextStations(channels,football,schedule,national,now,Collections.emptySet());
+ }
+ List<BroadcastGuide.Channel> nextStations(Collection<BroadcastGuide.Channel> channels,
+       FootballChannels football,FootballChannels.Schedule schedule,boolean national,long now,Set<String> focus){
   class Pick {
    final BroadcastGuide.Channel channel;
    final String url;
@@ -139,7 +143,8 @@ final class SignalCheck {
   for(BroadcastGuide.Channel c:channels){
    if(c.urls.isEmpty())continue;
    int rank=football.rank(c,schedule,now);
-   if(rank==FootballChannels.HIDDEN)continue;
+   boolean live=focus.contains(c.id);
+   if(rank==FootballChannels.HIDDEN&&!live)continue;
    int attempted=0,quality=-1;
    int busy=0;boolean verified=false,fast=false;
    String next=null;
@@ -182,7 +187,8 @@ final class SignalCheck {
      }
     }
    }
-   int order=(busy>0?50000:0)+(retried.contains(next)?200000:0)+(verified?100000:0)+(c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
+   int order=(busy>0?50000:0)+(retried.contains(next)?200000:0)+(verified?100000:0)+(live?(c.national()?-21000:-20000):c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
+   if(verified&&live)order+=20000;
    selected.add(new Pick(c,next,order,quality));
   }
   selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));

@@ -125,7 +125,102 @@ final class GuideStore {
   app=c.getApplicationContext();
 
  }
- void close(){closed=true;deadlines.close();requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
+ // The match tab never resets the station scan or its playback measurements.
+ final ExecutorService matchWorker=Executors.newSingleThreadExecutor(requests);
+ final ExecutorService programmeWorker=Executors.newFixedThreadPool(5,requests);
+ LiveFixtures.Ids identities;
+ final Map<String,List<LiveFixtures.Programme>> programmes=new HashMap<>();
+ long nextEpg;
+ final Map<String,Long> attempted=new HashMap<>();
+ void fixtures(Consumer<LiveFixtures> publish,Consumer<String> finished){
+  matchWorker.execute(()->{
+   String warning="";
+   try{
+    long now=System.currentTimeMillis();
+    if(identities==null)identities=new LiveFixtures.Ids(read(app.getAssets().open("stations.json")),read(app.getAssets().open("guide_aliases.json")));
+    Future<String> odd=programmeWorker.submit(()->get(BroadcastGuide.ODD,40000,false));
+    Future<String> world=programmeWorker.submit(()->get(Feeds.WORLD,35000,false));
+    List<Future<List<Feeds.Match>>> scores=new ArrayList<>();
+    for(int i=0;i<3;i++){
+     int source=i;
+     scores.add(programmeWorker.submit(()->ScoreBoard.parse(source,Feeds.quick(ScoreBoard.URLS[source]),Collections.emptyList())));
+    }
+    long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
+    BroadcastGuide guide=new BroadcastGuide();
+    boolean success=false;
+    String html=done(odd,limit);
+    try{
+     if(html.contains("data-row")&&html.contains("tvg-row__match")){guide.odd(html,now);success=true;}
+    }catch(RuntimeException ignored){}
+    try{
+     String body=done(world,limit);
+     long stamp=NetworkPolicy.stamp(body,now);
+     if(stamp>0&&now-stamp<=900000){guide.report(body,now);success=true;}
+    }catch(Exception ignored){}
+    if(!closed&&guide.games.stream().anyMatch(g->g.match.live(now))){
+     LiveFixtures first=snapshot(guide,now);
+     if(!first.broadcasts.isEmpty())publish.accept(first);
+    }
+    for(Future<List<Feeds.Match>> source:scores){
+     try{
+      List<Feeds.Match> rows=source.get(Math.max(0,limit-System.nanoTime()),TimeUnit.NANOSECONDS);
+      for(Feeds.Match row:rows)guide.liveRow(row);
+      success=true;
+     }catch(ExecutionException|TimeoutException|CancellationException bad){source.cancel(true);}
+    }
+    if(!success)throw new IOException();
+    Scout settings=new Scout(read(app.getAssets().open("sources.json")));
+    int renew=3;
+    for(Map.Entry<String,String[]> entry:settings.guides.entrySet()){
+     if(closed)return;
+     String u=entry.getKey(),page=saved.get(u);
+     long age=now-times.getOrDefault(u,0L);
+     if(renew>0&&age>420000&&now-attempted.getOrDefault(u,0L)>420000){
+      renew--;attempted.put(u,now);io.submit(()->get(u,600000,true));
+     }
+     if(page==null||age>900000)continue;
+     String[] spec=entry.getValue();
+     try{guide.regional(new String[]{spec[0],spec[1],spec[2],new java.net.URL(u).getHost()},page);}
+     catch(Exception ignored){}
+    }
+    if(closed)return;
+    publish.accept(snapshot(guide,now));
+    if(now>=nextEpg){
+     Map<String,Future<List<LiveFixtures.Programme>>> tasks=new LinkedHashMap<>();
+     for(String country:Arrays.asList("TR","UK"))
+      tasks.put(country,programmeWorker.submit(()->LiveFixtures.download(country,identities,now)));
+     long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(22);
+     boolean failed=false;
+     for(String country:tasks.keySet()){
+      Future<List<LiveFixtures.Programme>> task=tasks.get(country);
+      try{programmes.put(country,task.get(Math.max(0,end-System.nanoTime()),TimeUnit.NANOSECONDS));}
+      catch(Exception error){task.cancel(true);failed=true;}
+     }
+     nextEpg=now+(failed?300000:1800000);
+    }
+    if(closed)return;
+    String doc=app.getSharedPreferences("guide11",0).getString("xmltv","");
+    if(doc.isEmpty())programmes.remove("local");
+    else if(!doc.equals(lastXml)||now>=nextXml){
+     programmes.remove("local");
+     try(InputStream in=app.getContentResolver().openInputStream(Uri.parse(doc))){
+      programmes.put("local",LiveFixtures.parse(in,identities,now));
+      lastXml=doc;nextXml=now+1800000;
+     }catch(Exception ignored){warning="XMLTV okunamadı";}
+    }
+    if(!closed&&!programmes.isEmpty())publish.accept(snapshot(guide,System.currentTimeMillis()));
+   }catch(Exception unavailable){warning="Maç rehberi alınamadı";}
+   finally{if(!closed)finished.accept(warning);}
+  });
+ }
+ String lastXml="";
+ long nextXml;
+ LiveFixtures snapshot(BroadcastGuide guide,long now){
+  List<LiveFixtures.Programme> all=new ArrayList<>();
+  for(List<LiveFixtures.Programme> list:programmes.values())all.addAll(list);
+  return new LiveFixtures(guide,identities,all,now);
+ }
+ void close(){closed=true;matchWorker.shutdownNow();programmeWorker.shutdownNow();deadlines.close();requests.cancel();catalogIO.shutdownNow();worker.shutdownNow();io.shutdownNow();}
  String get(String url,long ttl,boolean fresh){
   long age=System.currentTimeMillis()-times.getOrDefault(url,0L);
   if(!fresh&&age>=0&&age<ttl)return saved.getOrDefault(url,"");

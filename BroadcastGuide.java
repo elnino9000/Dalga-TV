@@ -164,6 +164,17 @@ final class BroadcastGuide {
    }
   }
  }
+ // A schedule can lag behind a live feed. Retain the guide's regional stations.
+ Game liveRow(Feeds.Match row){
+  Feeds.Match hit=index.guide(row);
+  if(hit==null){add(row);return lookup.get(row);}
+  if(hit.scheduled){
+   hit.scheduled=false;hit.time=row.time;
+   if(row.start>0)hit.start=row.start;
+  }
+  hit.evidence.addAll(row.evidence);
+  return lookup.get(hit);
+ }
  void report(String body,long now)throws Exception{
   long stamp=NetworkPolicy.stamp(body,now);
   if(stamp<=0||now-stamp>900000)return;
@@ -175,14 +186,7 @@ final class BroadcastGuide {
   List<Feeds.Match> rows=new ArrayList<>();Feeds.world(rows,body,now);
   for(Feeds.Match row:rows){
    if(!"Futbol".equals(row.sport))continue;
-   Feeds.Match hit=index.guide(row);
-   // A station can be learned even when the other guide omits this fixture.
-   if(hit==null){
-    if(row.stations.isEmpty())continue;
-    add(row);
-    hit=row;
-   }
-   Game g=lookup.get(hit);
+   Game g=liveRow(row);
    for(String s:row.stations.keySet())g.station(s,"Yayın rehberi");
    // A measured station may only supplement the named regional edition.
    for(Map.Entry<String,String> e:row.checked.entrySet()){

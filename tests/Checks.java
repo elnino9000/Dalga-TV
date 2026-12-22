@@ -360,7 +360,7 @@ class Checks {
   check(Scout.guide(fixtures,new String[]{"es","Spain"},"<table><tr><td class='local'>Nice</td><td class='visitante'>Toulouse</td><td><ul class='listaCanales'><li title='La 1'>TV</li></ul></td></tr></table>")==1);
   check(fixtures.get(0).stations.containsKey("La 1 · Spain"));
   Scout registry=new Scout(new String(Files.readAllBytes(Paths.get("assets/sources.json")),"UTF-8"));
-  check(registry.guides.size()==21&&registry.catalogs.size()==59&&new HashSet<>(registry.catalogs).size()==59);
+  check(registry.guides.size()==21&&registry.catalogs.size()==84&&new HashSet<>(registry.catalogs).size()==84);
   check(registry.fixtures.size()==9);
   long stamp=java.time.Instant.parse("2026-12-31T19:15:00Z").toEpochMilli();
   String item="#EXTINF:-1,[01/01 02:00 WIB] [Bundesliga] FC Augsburg vs Paderborn 07 (LIVE) (Server 1)\n"
