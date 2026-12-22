@@ -67,7 +67,8 @@
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports150fps.m3u8",
       "discovered": false,
       "matchOnly": false,
-      "group": "tr-eb3dff5a45523bd83bef77e8"
+      "group": "tr-eb3dff5a45523bd83bef77e8",
+      "deliveryOrigin": "http://109.205.187.150:8008"
     },
     {
       "height": 1080,
@@ -84,7 +85,8 @@
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/beinsports4kfeedkutu.m3u8",
       "discovered": false,
       "matchOnly": true,
-      "group": "tr-a7406ec6858b07fd68fa98be"
+      "group": "tr-a7406ec6858b07fd68fa98be",
+      "deliveryOrigin": "http://31.43.191.154:8008"
     },
     {
       "height": 1080,
@@ -118,7 +120,8 @@
       "url": "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/tv247tr/BEIN_SPORTS_1-TV.m3u8",
       "discovered": true,
       "matchOnly": false,
-      "group": "tr-c0279a305f1fad7f4457f3c7"
+      "group": "tr-c0279a305f1fad7f4457f3c7",
+      "deliveryOrigin": "https://chunk.tvnow247.today"
     },
     {
       "height": 1080,
@@ -135,7 +138,8 @@
       "url": "https://raw.githubusercontent.com/kadirsener1/247/refs/heads/main/tvnow247/trbeinsports1.m3u8",
       "discovered": true,
       "matchOnly": false,
-      "group": "tr-76e951f216826ec60a0694a5"
+      "group": "tr-76e951f216826ec60a0694a5",
+      "deliveryOrigin": "https://chunk.tvnow247.today"
     },
     {
       "height": 1080,
