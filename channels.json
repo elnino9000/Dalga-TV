@@ -28,12 +28,12 @@
       "https://kdlive.duhnet.tv/S2/HLS_LIVE/kanalddainp/playlist.m3u8",
       "https://ackaxsqacw.turknet.ercdn.net/ozfkfbbjba/kanald/kanald_720p.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1080,
       1080,
       720,
-      720
+      0
     ],
     "order": 2
   },
@@ -51,7 +51,7 @@
     "heights": [
       1080,
       1080,
-      1080,
+      720,
       720
     ],
     "order": 3
@@ -99,9 +99,9 @@
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3",
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788"
     ],
-    "reachable": 1,
+    "reachable": 0,
     "heights": [
-      1080,
+      0,
       0,
       0
     ],
@@ -212,11 +212,11 @@
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor_720p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
       1080,
       1080,
-      720,
+      0,
       0
     ],
     "order": 12
@@ -282,12 +282,12 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 31
   },
@@ -377,10 +377,10 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 1,
     "heights": [
       720,
-      720,
+      0,
       0,
       0
     ],
@@ -515,17 +515,17 @@
     "category": "Haber",
     "page": "",
     "urls": [
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_1080p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_720p.m3u8",
-      "https://trkvz-live.ercdn.net/ahaberhd/ahaberhd.m3u8"
+      "https://trkvz-live.ercdn.net/ahaberhd/ahaberhd.m3u8",
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8",
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_1080p.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 2,
     "heights": [
-      1080,
-      1080,
       720,
-      720
+      720,
+      0,
+      0
     ],
     "order": 19
   },
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0
+      720,
+      720,
+      720
     ],
     "order": 101
   },
@@ -908,12 +908,12 @@
       "https://tv-trtgenc.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtgenc.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 40
   },
@@ -1102,10 +1102,10 @@
       "https://b01c02nl.mediatriple.net/videoonlylive/mtisvwurbfcyslive/broadcast_58d915bd40efc.smil/mt_1.m3u8",
       "https://b01c02nl.mediatriple.net/videoonlylive/mtisvwurbfcyslive/broadcast_58d915bd40efc.smil/mt_2.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 0,
     "heights": [
-      1080,
-      1080,
+      0,
+      0,
       0,
       0
     ],
@@ -1177,10 +1177,10 @@
       "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e17cd59e8b.smil/playlist.m3u8",
       "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/u_stream_5c9e17cd6360b_1/playlist.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 0,
     "heights": [
-      720,
-      720
+      0,
+      0
     ],
     "order": 107
   },
@@ -1732,9 +1732,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_konyaolaytv/konyaolaytv/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 0,
     "heights": [
-      720
+      0
     ],
     "order": 112
   },
@@ -1903,7 +1903,7 @@
       "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_480p/chunks.m3u8",
       "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8"
     ],
-    "reachable": 3
+    "reachable": 4
   },
   {
     "name": "teledeporte",
@@ -2527,9 +2527,9 @@
       "https://canli.tgrthaber.com/tgrt.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 22
   },
   {
@@ -2977,7 +2977,7 @@
       "https://amg02278-amg02278c1-flosports-worldwide-7592.playouts.now.amagi.tv/playlist.m3u8"
     ],
     "heights": [
-      720
+      1080
     ],
     "reachable": 1,
     "order": 109
