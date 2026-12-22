@@ -62,8 +62,8 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$STORE" | base64 --decode > "$key"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$signer" sign --ks "$key" --ks-pass env:PASS --out out/Lydia-Live-11.19.apk out/unsigned.apk
-          "$signer" verify --print-certs out/Lydia-Live-11.19.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+          "$signer" sign --ks "$key" --ks-pass env:PASS --out out/Lydia-Live-12.0.apk out/unsigned.apk
+          "$signer" verify --print-certs out/Lydia-Live-12.0.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
           echo "signed=yes" >> "$GITHUB_OUTPUT"
       - name: GitHub Release
         if: steps.signing.outputs.signed == 'yes'
@@ -72,6 +72,23 @@ jobs:
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          tag=v11.19
+          tag=v12.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$REF"; fi
-          gh release create "$tag" out/Lydia-Live-11.19.apk --target "$GITHUB_SHA" --title "Lydia Live $tag" --notes "Android 8+ · Media3 · Sabit kanal listesi ve TR ULUSAL menüsü"
+          gh release create "$tag" out/Lydia-Live-12.0.apk --target "$GITHUB_SHA" --title "Lydia Live $tag" --notes "Android 8+ · Media3 · Sabit kanal listesi ve TR ULUSAL menüsü"
+  media-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/quality-requirements.txt
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - run: python -m unittest discover -s tests
+      - run: python -m tools.quality_audit
+      - run: bash tools/test_delivery.sh

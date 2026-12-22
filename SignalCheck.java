@@ -13,6 +13,7 @@ final class SignalCheck {
   final String host,reason;
   final int decoderTarget;
   boolean decoderTried;
+  String decoderReason="";
   long retryAt;
   Signal(int h,int rate){this(h,rate,"");}
   Signal(int h,int rate,String host){this(h,rate,host,h>0?"":"Oynatma hatası");}
@@ -123,7 +124,7 @@ final class SignalCheck {
     if(NetworkPolicy.expired(u,now))continue;
     Signal s=results.get(u);
     boolean retry=backoff.contains(u);
-    boolean finished=s!=null&&!retry&&!pending.contains(u);
+    boolean finished=s!=null&&(s.decoderTarget<1080||s.decoderTried)&&!retry&&!pending.contains(u);
     if(addresses.add(u)&&finished)done++;
     confirmed|=s!=null&&s.height>=1080;
     open|=!finished;
@@ -272,7 +273,7 @@ final class SignalCheck {
     main.post(()->{if(!closed&&session==epoch&&pending.contains(url)){active.add(url);notifySoon();}});
     Signal result;
     try{
-     Feeds.Sample sample=Feeds.liveSample(url,true,VideoHeight::read,approved,probe::accept);
+     Feeds.Sample sample=StreamFormat.dash(url)?StreamFormat.inspect(url):Feeds.liveSample(url,true,VideoHeight::read,approved,probe::accept);
      if(probe.best!=null)return probe.best;
      int h=sample==null?0:VideoHeight.read(sample.data);
      String why=h>=1080?"":h>0?h+"p ölçüldü":sample==null?"Akış okunamadı":"Görüntü ölçülemedi";
@@ -338,6 +339,27 @@ final class SignalCheck {
   String paired=origin(channel.deliveryOrigins.getOrDefault(url,""));
   return paired.isEmpty()?origin(url):paired;
  }
+ String stage(String url){
+  Signal s=results.get(url);
+  if(NetworkPolicy.expired(url,System.currentTimeMillis()))return "Süresi doldu";
+  if(backoff.contains(url))return "Tekrar denenecek";
+  if(pending.contains(url))return active.contains(url)?"Ön ölçüm":"Sırada";
+  if(s==null)return "Bekliyor";
+  if(s.height>=1080)return s.height+"p"+(s.fps>0?" · "+Math.round(s.fps)+" fps":"")+
+    (s.rate>0?" · "+s.rate+" kbps":"")+(s.retryAt>0?" · Tekrar ölçülecek":"");
+  if(s.decoderTried)return s.decoderReason;
+  return s.decoderTarget>=1080?"Kare bekleniyor":s.reason;
+ }
+ String audit(Collection<String> addresses){
+  int dash=0,hd=0,hls=0,other=0,frames=0;
+  for(String url:addresses){
+   Signal s=valid(url);
+   if(s!=null&&s.decoderTarget>=1080&&!s.decoderTried)frames++;
+   if(StreamFormat.dash(url)){dash++;if(height(url)>=1080)hd++;}
+   else {hls++;if(height(url)>=1080)other++;}
+  }
+  return "\nDoğrulanan adresler\nHLS · "+other+"/"+hls+"    DASH · "+hd+"/"+dash+"\nKare kontrolünde · "+frames;
+ }
  String host(String url){
   Signal s=results.get(url);
   return s==null||s.host.isEmpty()?origin(url):s.host.toLowerCase(Locale.ROOT);
@@ -348,7 +370,8 @@ final class SignalCheck {
   Comparator<String> order=Comparator.comparingInt((String u)->-results.get(u).height);
   if(BroadcastGuide.FIRST.equals(c.id))order=Comparator.comparingInt((String u)->results.get(u).fps>=25?0:1)
    .thenComparing(order).thenComparingDouble(u->-results.get(u).fps);
-  list.sort(order.thenComparingInt(u->-results.get(u).rate));
+  list.sort(order.thenComparingInt(u->history!=null&&history.recentSuccess(u)?0:1)
+    .thenComparingDouble(u->-results.get(u).fps).thenComparingInt(u->-results.get(u).rate));
   return list;
  }
  List<String> ready(BroadcastGuide.Channel c,Set<String> tried){

@@ -66,9 +66,9 @@ class GuideStore {
       try{
        java.net.URL target=new java.net.URL(url);
        String host=target.getHost().toLowerCase(Locale.ROOT);
-       return target.getUserInfo()!=null||target.getPath().matches("(?i)/live/[^/]+/[^/]+/[0-9]+[.]m3u8")||
+       return target.getUserInfo()!=null||target.getPath().matches("(?i)/live/[^/]+/[^/]+/[0-9]+[.](?:m3u8?|mpd)")||
          !host.matches("[a-z0-9.-]+[.][a-z]{2,}")||host.endsWith(".local")||
-         !Feeds.normalPort(target)||!target.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8");
+         !Feeds.normalPort(target)||NetworkPolicy.media(url).isEmpty();
       }catch(Exception invalid){return true;}
      });
      sports.classify(partial.pool.values());

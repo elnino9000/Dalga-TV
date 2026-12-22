@@ -1,0 +1,14 @@
+appId: app.dalgatv.izle
+---
+- launchApp
+- assertVisible: "Spor Uluslararası"
+- tapOn: "TR ULUSAL"
+- tapOn: "Kanal veya ülke ara"
+- inputText: "testchannel123"
+- assertVisible: "Aramayla eşleşen kanal yok"
+- eraseText
+- hideKeyboard
+- tapOn: "Canlı Maçlar"
+- assertVisible: "Takım, lig veya kanal ara"
+- tapOn: "Spor Uluslararası"
+- assertVisible: "Kanal veya ülke ara"

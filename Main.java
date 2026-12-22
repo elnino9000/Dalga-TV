@@ -40,7 +40,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  AlertDialog picker;
  RecyclerView list;
  LinearLayoutManager layout;
- final FrameVerifier verifier=new FrameVerifier(handler);
+ final UiWatch watch=new UiWatch(handler);
+ final ProbePool verifier=new ProbePool(handler);
  final PlaybackStatsListener stats=new PlaybackStatsListener(false,null);
  int bufferEpoch;
  long bufferSince,lastJump;
@@ -395,7 +396,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.19").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  12.0").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
    if(i==4)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),12);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==5)xmlFile(null);
@@ -413,7 +414,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
     for(String url:addresses){
      SignalCheck.Signal measurement=check.results.get(url);
      if(measurement==null||measurement.height>=1080||check.pending.contains(url))continue;
-     String reason=measurement.reason;
+     String reason=measurement.decoderTried?measurement.decoderReason:measurement.reason;
      if(reason.endsWith("p ölçüldü"))reason="1080p altında";
      failures.merge(reason.isEmpty()?"Doğrulanamadı":reason,1,Integer::sum);
     }
@@ -441,15 +442,31 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      else if(check.results.containsKey(address))checked++;
     }
     androidx.media3.exoplayer.analytics.PlaybackStats playback=stats.getCombinedPlaybackStats();
-    StringBuilder diagnostics=new StringBuilder("\nOynatıcı ölçümü · ").append(verifier.passed).append(" başarılı · ")
-     .append(verifier.missed).append(" doğrulanamadı").append(verifier.busy()?" · ölçülüyor":"")
+    StringBuilder diagnostics=new StringBuilder("\nOynatıcı ölçümü · ").append(verifier.passed()).append(" başarılı · ")
+     .append(verifier.missed()).append(" doğrulanamadı").append(verifier.busy()?" · ölçülüyor":"")
      .append("\nYeniden arabelleğe alma · ").append(playback.totalRebufferCount)
      .append("\nAtlanan kare · ").append(playback.totalDroppedFrames);
     if(playback.getMeanJoinTimeMs()>=0)diagnostics.append("\nOrtalama açılış · ").append(playback.getMeanJoinTimeMs()).append(" ms");
     new TreeMap<>(store.guideHealth).forEach((source,status)->diagnostics.append("\n").append(source).append(" · ").append(status));
-    dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error+diagnostics).setPositiveButton("Tamam",null).show();
+    diagnostics.append("\nEşzamanlı kare kontrolü · ").append(verifier.active()).append("/").append(verifier.capacity(this));
+    diagnostics.append(check.audit(addresses)).append(watch.summary());
+    dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error+diagnostics)
+     .setNeutralButton("Adres denetimi",(d2,i2)->auditStations(stations)).setPositiveButton("Tamam",null).show();
    }
   }).show();
+ }
+ void auditStations(Collection<Channel> stations){
+  List<String> rows=new ArrayList<>();
+  for(Channel c:stations){
+   int index=0;
+   for(String u:c.urls.keySet()){
+    String stage=verifier.contains(u)?"Kare ölçülüyor":check.stage(u);
+    rows.add(c.name+" · "+c.region.toUpperCase(Locale.ROOT)+" · "+(++index)+"\n"+StreamFormat.name(u)+" · "+stage);
+   }
+  }
+  Collections.sort(rows,String.CASE_INSENSITIVE_ORDER);
+  dialog().setTitle("Adres denetimi · "+rows.size()).setItems(rows.toArray(new String[0]),null)
+   .setPositiveButton("Tamam",null).show();
  }
  void documents(Intent selection){
   Set<String> docs=GuideStore.documents(prefs);
@@ -606,7 +623,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   }
  }
  void verifyNext(List<Channel> channels){
-  if(!foreground||!resumed||!stopped||verifier.busy()||check.closed)return;
+  if(!foreground||!resumed||!stopped||check.closed)return;
+  int capacity=verifier.capacity(this);
+  while(verifier.active()<capacity){
   String best=null;int priority=-1;long now=System.currentTimeMillis();
   for(Channel c:channels){
    if(c.urls.isEmpty())continue;
@@ -615,12 +634,15 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    int tier=-1;
    for(String url:c.urls.keySet()){
     SignalCheck.Signal s=check.results.get(url);
-    if(s==null||s.decoderTried||s.decoderTarget<1080||check.pending.contains(url)||!check.canMeasure(url))continue;
+    if(s==null||s.decoderTried||s.decoderTarget<1080||verifier.contains(url)||check.pending.contains(url)||!check.canMeasure(url))continue;
     if(tier<0)tier=(live?20000:0)+(check.best(c)==0?10000:0);
-    if(tier+s.decoderTarget>priority){priority=tier+s.decoderTarget;best=url;}
+    int rank=tier+s.decoderTarget+(picked!=null&&picked.id.equals(c.id)?50000:0)
+      -(verifier.sharesHost(url)?5000:0);
+    if(rank>priority){priority=rank;best=url;}
    }
   }
-  if(best!=null)verifier.start(this,check,best);
+  if(best==null||!verifier.start(this,check,best))break;
+  }
  }
  void render(boolean reset){
   if(!stopped||isDestroyed())return;
@@ -805,8 +827,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   Map<String,Integer> failed=new LinkedHashMap<>();
   for(String url:c.urls.keySet()){
    SignalCheck.Signal signal=check.valid(url);
+   if(verifier.contains(url)){pending++;active++;continue;}
    if(check.pending.contains(url)){pending++;if(check.active.contains(url))active++;}
-   else if(check.canMeasure(url))probes.add(url);
+   else if(check.canMeasure(url)){probes.add(url);if(signal.decoderTried)failed.merge(signal.decoderReason,1,Integer::sum);}
    else if(signal==null||signal.height<1080){
     if(signal==null)signal=check.results.get(url);
     String reason=NetworkPolicy.expired(url,System.currentTimeMillis())?"Adres süresi doldu":signal==null?"Ölçüm bekliyor":signal.reason;
@@ -837,7 +860,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    boolean extra=hosts.containsKey(host);
    hosts.putIfAbsent(host,hosts.size()+1);
    boolean playing=!stopped&&preparedStream.equals(url);
-   String info="Sunucu "+hosts.get(host)+(extra?"  ·  Yedek":"")+(signal.rate>0?"  ·  "+signal.rate+" kbps":"");
+   String info=StreamFormat.name(url)+" · Sunucu "+hosts.get(host)+(extra?"  ·  Yedek":"")+(signal.rate>0?"  ·  "+signal.rate+" kbps":"");
    TextView row=button((playing?"●  İzleniyor   ":"▶   ")+signal.height+"p  ·  "+fpsText(signal.fps)+"\n"+info,()->{
     Channel selectedChannel=picked;
     if(selectedChannel==null||!selectedChannel.urls.containsKey(url)||check.height(url)<1080){menuKey="";updatePicker();return;}
@@ -953,7 +976,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   engine.stop();engine.setVolume(0);
   engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,1080).setForceHighestSupportedBitrate(false).build());
-  engine.setMediaItem(MediaItem.fromUri(url));engine.prepare();engine.play();
+  engine.setMediaItem(StreamFormat.item(url));engine.prepare();engine.play();
   scanBackups(current);
   handler.removeCallbacks(recheck);
   if(foreground&&resumed)handler.postDelayed(recheck,60000);
@@ -1146,7 +1169,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(focused&&resumed&&!visitingGuide&&!foreground)resumeScanning();
  }
  @Override protected void onResume(){
-  super.onResume();resumed=true;frameSync.visible(true);
+  super.onResume();watch.start();resumed=true;frameSync.visible(true);
   boolean returning=visitingGuide;
   endGuideVisit();
   resumeScanning();
@@ -1167,12 +1190,12 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(enabled){pauseScanning();controls.setVisibility(View.GONE);}else{resumeScanning();if(!stopped)reveal();}
  }
  @Override protected void onPause(){
-  resumed=false;verifier.cancel();
+  watch.stop();resumed=false;verifier.cancel();
   if(!visitingGuide||isFinishing())pauseScanning();
   super.onPause();
  }
  @Override protected void onStop(){
-  resumed=false;verifier.cancel();
+  watch.stop();resumed=false;verifier.cancel();
   if(!visitingGuide||isFinishing())pauseScanning();
   if(!stopped)stopVideo();
   frameSync.visible(false);super.onStop();

@@ -260,6 +260,13 @@ final class MatchNames {
    }
    if(words.length==other.words.length&&words.length>1&&parts.size()>0
       &&!Collections.disjoint(parts,other.parts)&&new HashSet<>(Arrays.asList(words)).equals(new HashSet<>(Arrays.asList(other.words))))return 89;
+   // Reordered multi-word names with one spelling error. Require an exact
+   // distinctive token, matching squad and digits, and a strong opponent.
+   if(words.length==other.words.length&&words.length>=2&&words.length<=6&&!Collections.disjoint(parts,other.parts)){
+    List<String> a=new ArrayList<>(Arrays.asList(words)),b=new ArrayList<>(Arrays.asList(other.words));
+    a.removeIf(w->b.remove(w));
+    if(a.size()==1&&b.size()==1&&typo(a.get(0),b.get(0)))return 78;
+   }
    if(parts.contains(other.full)||other.parts.contains(full)||abbreviation(other)||other.abbreviation(this))return 82;
    if((foreign||other.foreign)&&phonetic.length()>=4&&phonetic.equals(other.phonetic))return 80;
    if(codes.contains(other.full)||other.codes.contains(full))return Math.min(full.length(),other.full.length())<3?55:72;

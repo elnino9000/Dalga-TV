@@ -55,3 +55,15 @@ Ek kanal adları için iptv-org API’den alınmış `channels.json` ve `guides.
 - Üç dakika önce doğrulanmış adresler yeniden kontrol edilebilir. İzleme sırasında yalnızca yedekler taranır. İlk geçici ağ hatasından sonra beş saniye beklenir. Adres süresi dolduğunda veya erişim reddedildiğinde bu tolerans uygulanmaz.
 - Uyumlu akışlarda otomatik kalite seçimi 1080p ve üzeri katmanlarla çalışır. İki saniye ve üzeri yeniden arabelleğe alma sonrasında canlı konuma dönülür. Tekrarlı konum değişiklikleri arasında en az 12 saniye vardır.
 - **Tarama durumu** bölümünde rehberlerin yanıtları, ikinci ölçüm sayıları ve oynatma istatistikleri bulunur. Liste farkları RecyclerView ile arka planda hesaplanır. Cihaz testinde kanal listesini açıp `bash tools/measure_ui.sh` çalıştırarak kumanda geçişlerinde kare sürelerini karşılaştırabilirsiniz. LeakCanary yalnızca hata ayıklama sürümünde, WireMock ise testlerde kullanılır.
+
+## 12.0
+
+Canlı DASH yayınları için Media3 manifest okuyucusu kullanılır. Çözünürlük bildirimi ikinci ölçümü sıralar. Kare ölçülmeden DASH adresi doğrulanmaz. İkinci kontrol uygun cihazlarda iki adrese kadar genişler. Kotalı ağda, düşük bellekte veya güç tasarrufunda tek kontrol yapılır. İzlemeye geçildiğinde kontrol oynatıcıları kapatılır.
+
+**Tarama durumu → Adres denetimi** o anki katalogda kalan adresleri URL göstermeden kanal ve sıra numarasıyla listeler. Katalog okunurken elenen geçersiz satırlar burada görünmez. Arayüz gecikmesi sayacı, öndeyken ana iş parçacığında en az 500 ms geç çalışan saniyelik denetimleri sayar. Rapor cihazdan gönderilmez.
+
+### Tekrarlanabilir testler
+
+- Test ortamında `python3 -m pip install -r tools/quality-requirements.txt` ve `python3 -m tools.quality_audit` komutlarıyla RapidFuzz bölgesel isim çakışmalarını ve m3u8 ile FFmpeg kalite geçişini kontrol edin. Yakın isimler otomatik birleştirilmez.
+- Docker ve FFmpeg bulunan bir Linux makinede `bash tools/test_delivery.sh` yerel MediaMTX yayınında Toxiproxy üzerinden kopma, yedek ve geri gelme durumlarını ölçer. Bağlantı noktaları yalnızca yerel makineye açılır.
+- Android cihazda yüklü uygulama için `maestro test tests/maestro-lydia.yaml` sekmeler ile aramayı sınar. Canlı yayın hakları veya TV donanım performansı bu senaryoda ölçülmez.

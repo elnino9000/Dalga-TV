@@ -26,6 +26,7 @@ final class LiveFixtures {
  static final class Ids {
   final Map<String,String> names=new HashMap<>(),canonical=new HashMap<>();
   final Map<String,Set<String>> variants=new HashMap<>();
+  final Map<String,List<String>> regionalIndex=new HashMap<>();
   void alias(String name,String region,String main){
    String id=key(name,region);
    if(id.isEmpty()||main.isEmpty())return;
@@ -49,8 +50,32 @@ final class LiveFixtures {
     for(int j=1;j<row.length();j++)alias(row.getString(j),main.substring(0,2),main);
    }
    canonical.forEach((id,main)->{
+    if(id.length()>=13)regionalIndex.computeIfAbsent(id.substring(0,4)+id.length(),k->new ArrayList<>()).add(id);
     if(!main.isEmpty())variants.computeIfAbsent(main,k->new LinkedHashSet<>()).add(id);
    });
+  }
+  // Only a single unambiguous edit in a long channel stem. The country,
+  // channel number and edition must agree. Never learn fuzzy links globally.
+  String regional(String id){
+   if(canonical.containsKey(id)||id.length()<13||id.charAt(2)!='/')return resolve(id);
+   String region=id.substring(0,3),name=id.substring(3);
+   String stem=name.replaceFirst("[0-9]+$","");
+   if(stem.length()<10||!stem.matches("[a-z]+")||stem.matches(".*(plus|premium|uhd|extra|max)$"))return id;
+   String number=name.substring(stem.length()),match=null;
+   for(String key:regionalIndex.getOrDefault(id.substring(0,4)+id.length(),Collections.emptyList())){
+    String owner=canonical.get(key);
+    if(!key.startsWith(region)||key.length()!=id.length())continue;
+    String candidate=key.substring(3);
+    if(!candidate.endsWith(number))continue;
+    String part=candidate.substring(0,stem.length());
+    if(!part.matches("[a-z]+")||part.matches(".*(plus|premium|uhd|extra|max)$")||part.charAt(0)!=stem.charAt(0))continue;
+    int diff=0;
+    for(int i=0;i<stem.length()&&diff<=1;i++)if(part.charAt(i)!=stem.charAt(i))diff++;
+    if(diff!=1)continue;
+    if(owner.isEmpty()||match!=null&&!match.equals(owner))return id;
+    match=owner;
+   }
+   return match==null?id:match;
   }
   String resolve(String id){
    String result=canonical.get(id);
@@ -174,7 +199,7 @@ final class LiveFixtures {
    Fixture existing=unique.putIfAbsent(f.id,f);
    if(existing!=null)f=existing;
    for(Channel c:game.channels.values())if(c!=game.backup&&c.region.length()==2&&!FootballChannels.OTHER.matcher(Feeds.norm(c.name)).find()&&!FootballChannels.REPLAY.matcher(Feeds.norm(c.name)).find())
-    links.computeIfAbsent(ids.resolve(c.id),k->new LinkedHashSet<>()).add(f);
+    links.computeIfAbsent(ids.regional(c.id),k->new LinkedHashSet<>()).add(f);
   }
   games.addAll(unique.values());
   Set<String> confirmed=new HashSet<>(),blocked=new HashSet<>();

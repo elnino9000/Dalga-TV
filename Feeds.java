@@ -820,7 +820,7 @@ class Feeds {
                           java.util.function.BiConsumer<Sample,Integer> progress)throws Exception{
   URL root=new URL(media);
   if(root.getUserInfo()!=null||!normalPort(root)||
-     (master&&!root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8")))return null;
+     (master&&!root.getPath().toLowerCase(Locale.ROOT).matches(".*[.]m3u8?")))return null;
   return manifestSample(root,master,measure,2,approved,progress);
  }
  private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects,String approved,java.util.function.BiConsumer<Sample,Integer> progress)throws Exception{

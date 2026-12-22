@@ -5,7 +5,7 @@ import java.util.*;
 import org.json.*;
 
 final class NetworkPolicy {
- static final String AGENT="LydiaLive/11.19 (Android; Media3)";
+ static final String AGENT="LydiaLive/12.0 (Android; Media3)";
  static final String ROOT="https://raw.githubusercontent.com/elnino9000/Dalga-TV/main/";
 
  private static String saved="";
@@ -15,7 +15,7 @@ final class NetworkPolicy {
  static String media(String url){
   URI u=URI.create(url);
   if(u.getHost()==null||u.getUserInfo()!=null||u.getFragment()!=null||
-     !u.getPath().matches("(?i).*\\.(m3u8|mpd)"))return "";
+     !u.getPath().matches("(?i).*\\.(m3u8?|mpd)"))return "";
   if(u.getPort()==0||u.getPort()>65535)return "";
   return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))?url:"";
  }

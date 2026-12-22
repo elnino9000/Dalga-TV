@@ -22,6 +22,18 @@ def frame(data):
         return 0
     return max(((min(s.get('height',0),s.get('width',0)),fps(s)) for s in streams),default=(0,0))
 
+def extra_layers(body,base):
+    # Parse in memory only. Network requests still use the existing guarded reader.
+    try:
+        import m3u8
+        for variant in m3u8.loads(body).playlists:
+            info=variant.stream_info
+            height=info.resolution[1] if info.resolution else 0
+            if 0<=height<=4320 and variant.uri and not variant.uri.startswith('#'):
+                yield height,float(info.frame_rate or 0),int(info.bandwidth or 0),urljoin(base,variant.uri)
+    except (ImportError,ValueError,TypeError,AttributeError,IndexError,KeyError,OverflowError):
+        return
+
 def profile(url,depth=0,*,match=False,budget=None,root=None,report_root=False):
     try:
         if match:
@@ -46,6 +58,8 @@ def profile(url,depth=0,*,match=False,budget=None,root=None,report_root=False):
                 if fps and not re.fullmatch(r'[0-9]+(?:[.][0-9]+)?',fps[1]):fps=None
                 if match or not h or h>=720:
                     layers.append((h,float(fps[1]) if fps else 0,int(rate[1]) if rate else 0,urljoin(base,path.strip())))
+            known={item[3] for item in layers}
+            layers.extend(row for row in extra_layers(body,base) if row[3] not in known)
             best=(0,0)
             if match:
                 # Sample unknown video before low tiers, even on a long ladder.

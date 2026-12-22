@@ -23,6 +23,8 @@ final class FrameVerifier {
  private ExoPlayer player;
  private SurfaceTexture texture;
  private Surface surface;
+ java.util.function.BooleanSupplier shortage=()->false;
+ String address;
  private Runnable timeout;
  private int epoch;
  int passed,missed;
@@ -34,7 +36,7 @@ final class FrameVerifier {
  void cancel(){
   epoch++;
   if(timeout!=null)handler.removeCallbacks(timeout);
-  timeout=null;
+  address=null;timeout=null;
   if(player!=null){player.release();player=null;}
   if(surface!=null){surface.release();surface=null;}
   if(texture!=null){texture.release();texture=null;}
@@ -42,21 +44,22 @@ final class FrameVerifier {
  void start(Context context,SignalCheck check,String url){
   if(busy()||!check.canMeasure(url))return;
   SignalCheck.Signal candidate=check.results.get(url);
-  int ticket=++epoch;
+  address=url;int ticket=++epoch;
   String approved=check.origins.get(url);
   class Watch implements Player.Listener {
-   boolean frame;
+   boolean frame,requeue;
+   String failure="Kare doğrulanamadı";
    void finish(int h,Format format){
     handler.post(()->{
      if(ticket!=epoch)return;
      cancel();
      if(check.closed)return;
-     if(check.results.get(url)==candidate&&!check.pending.contains(url)){
+     if(!requeue&&check.results.get(url)==candidate&&!check.pending.contains(url)){
       candidate.decoderTried=true;
       if(h>=1080){
        passed++;
        check.record(url,h,format==null?0:format.bitrate/1000,format==null?0:format.frameRate);
-      }else missed++;
+      }else {missed++;candidate.decoderReason=failure;}
      }
      check.notifySoon();
     });
@@ -69,10 +72,12 @@ final class FrameVerifier {
      finish(size.height,player.getVideoFormat());
     else if(source.getPlaybackState()==Player.STATE_ENDED)finish(0,null);
    }
-   @Override public void onPlayerError(PlaybackException e){finish(0,null);}
+   @Override public void onPlayerError(PlaybackException e){failure=e.getErrorCodeName();
+    if(ticket==epoch&&e.errorCode==PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)requeue=shortage.getAsBoolean();
+    finish(0,null);}
   }
   Watch watcher=new Watch();
-  timeout=()->watcher.finish(0,null);
+  timeout=()->{watcher.failure="Kare zaman aşımı";watcher.finish(0,null);};
   handler.postDelayed(timeout,10000);
   try{
    URL root=new URL(url);
@@ -91,7 +96,7 @@ final class FrameVerifier {
     .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,1080)
     .setForceHighestSupportedBitrate(true).build());
    player.addListener(watcher);
-   player.setMediaItem(new MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build());
+   player.setMediaItem(StreamFormat.item(url));
    player.prepare();player.play();
   }catch(Exception e){watcher.finish(0,null);}
  }
