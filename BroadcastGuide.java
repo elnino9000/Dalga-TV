@@ -59,7 +59,10 @@ final class BroadcastGuide {
   int nationalOrder=Integer.MAX_VALUE;
   boolean national(){return "tr".equals(region);}
   boolean inMenu(boolean nationalMenu){return nationalMenu==national();}
+  final Map<String,String> deliveryOrigins=new HashMap<>();
+  final Map<String,Integer> fpsHints=new HashMap<>();
   void inheritMenu(Channel from){
+   fpsHints.putAll(from.fpsHints);deliveryOrigins.putAll(from.deliveryOrigins);
    nationalOrder=Math.min(nationalOrder,from.nationalOrder);
   }
   String territory(){
@@ -166,10 +169,11 @@ final class BroadcastGuide {
   JSONArray air=new JSONObject(body).optJSONArray("air");
   if(air!=null){
    Scout.air(matches,air,now);
-   for(Game g:games)for(String st:g.match.stations.keySet())g.station(st,"TV programı");
+   for(Game g:games)if("Futbol".equals(g.match.sport))for(String st:g.match.stations.keySet())g.station(st,"TV programı");
   }
   List<Feeds.Match> rows=new ArrayList<>();Feeds.world(rows,body,now);
   for(Feeds.Match row:rows){
+   if(!"Futbol".equals(row.sport))continue;
    Feeds.Match hit=index.guide(row);
    // A station can be learned even when the other guide omits this fixture.
    if(hit==null){
@@ -261,7 +265,13 @@ final class BroadcastGuide {
    JSONObject entry=entries.optJSONObject(i);
    if(entry==null||!entry.optString("region","tr").equalsIgnoreCase("tr"))continue;
    String url=entry.optString("url","");
-   if(Feeds.validSport(url))c.offer(url,entry.optInt("height"));
+   if(Feeds.validSport(url)){
+    c.offer(url,entry.optInt("height"));
+    String origin=entry.optString("deliveryOrigin","");
+    if(c.urls.containsKey(url)&&!origin.isEmpty())c.deliveryOrigins.put(url,origin);
+    int fps=entry.optInt("fps");
+    if(c.urls.containsKey(url)&&fps>=10&&fps<=120)c.fpsHints.put(url,fps);
+   }
   }
  }
  // The supplementary directory contains candidates, never measurements.

@@ -4,6 +4,13 @@ from tools import bein
 
 
 class TestBein(unittest.TestCase):
+    def test_delivery_origin_uses_verified_video_only(self):
+        parts=['https://edge.example/a.ts?key=private','https://edge.example/b.ts']
+        with patch.object(bein,'read',side_effect=[('',b'a'*10000),('',b'b'*10000)]), patch.object(bein,'measure',return_value=(1920,1080,25)):
+            row=bein.sample_variant('https://master.example/main.m3u8',(parts,None,None),bein.time.monotonic())
+        self.assertEqual('https://edge.example',row['deliveryOrigin'])
+        self.assertNotIn('private',str(row))
+
     def test_name_variants(self):
         for name in ["TR B.e.İ.N Sporst 01 UHD","BİEN Sports 1 Türkiye","TR bein spor 1 50 fps","beIN Sport 1 TR (7/24)","TR bein sprts 1","🇹🇷 BeIN 1"]:
             self.assertTrue(bein.tr_one(name),name)

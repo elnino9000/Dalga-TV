@@ -8,6 +8,7 @@ import android.os.*;
 final class SignalCheck {
  static class Signal {
   final int height,rate;
+  float fps;
   final long when=SystemClock.elapsedRealtime();
   final String host,reason;
   final int decoderTarget;
@@ -21,10 +22,12 @@ final class SignalCheck {
  final Handler main=new Handler(Looper.getMainLooper());
  final Feeds.ScanScope requests=new Feeds.ScanScope();
  final ThreadPoolExecutor threads=(ThreadPoolExecutor)Executors.newFixedThreadPool(4,requests);
+ final Set<String> active=new HashSet<>();
  final Set<String> pending=new HashSet<>();
  final Map<String,Signal> results=new HashMap<>();
  boolean closed,scheduled;
  int session;
+ final Map<String,String> origins=new HashMap<>();
  final Map<String,Integer> lastHeight=new HashMap<>();
  void refresh(){
   // Retain live measurements until their normal expiry and let pending checks finish.
@@ -33,18 +36,21 @@ final class SignalCheck {
  void restart(){
   session++;
   threads.getQueue().clear();
-  pending.clear();generation.clear();
-  lastHeight.clear();
+  active.clear();pending.clear();generation.clear();
+  lastHeight.clear();origins.clear();
   results.forEach((url,s)->{if(s.height>=1080)lastHeight.put(url,s.height);});
   results.clear();
  }
  final Map<String,Integer> generation=new HashMap<>();
- void record(String url,int h,int rate){
+ void record(String url,int h,int rate){record(url,h,rate,0);}
+ void record(String url,int h,int rate,float fps){
   if(closed)return;
   generation.merge(url,1,Integer::sum);
   if(history!=null)history.observe(url,h>=1080);
   Signal old=results.get(url);
-  results.put(url,new Signal(h>=1080?h:0,rate>0||old==null?rate:old.rate,old==null?"":old.host));
+  Signal value=new Signal(h>=1080?h:0,rate>0||old==null?rate:old.rate,old==null?"":old.host);
+  value.fps=fps>=10&&fps<=120?fps:old==null?0:old.fps;
+  results.put(url,value);
  }
  List<BroadcastGuide.Channel> verified(Collection<BroadcastGuide.Channel> channels){
   List<BroadcastGuide.Channel> list=new ArrayList<>();
@@ -56,7 +62,7 @@ final class SignalCheck {
  Availability history;
  Runnable changed;
  SignalCheck(Runnable fn){changed=fn;}
- void close(){closed=true;session++;pending.clear();requests.cancel();threads.shutdownNow();main.removeCallbacksAndMessages(null);}
+ void close(){closed=true;session++;active.clear();pending.clear();requests.cancel();threads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
   return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
@@ -68,6 +74,13 @@ final class SignalCheck {
  void scan(Collection<BroadcastGuide.Channel> channels,boolean library){
   if(closed||library&&pending.size()>=8)return;
   int epoch=session;
+  Map<String,String> paired=new HashMap<>();
+  for(BroadcastGuide.Channel c:channels)if(BroadcastGuide.FIRST.equals(c.id))
+   for(String u:c.urls.keySet()){
+    String updated=c.deliveryOrigins.get(u);
+    if(updated!=null&&!updated.equals(origins.put(u,updated))&&height(u)==0)results.remove(u);
+    paired.put(u,origins.getOrDefault(u,""));
+   }
   Map<String,Integer> tasks=new LinkedHashMap<>();
   // Only queue each library URL once per session. A channel retry is explicit.
   for(BroadcastGuide.Channel c:channels)c.urls.forEach((url,h)->{
@@ -76,6 +89,14 @@ final class SignalCheck {
   });
   List<String> sorted=new ArrayList<>(tasks.keySet());
   sorted.sort(Comparator.comparingInt(u->-tasks.get(u)));
+  if(!library&&channels.size()==1&&BroadcastGuide.FIRST.equals(channels.iterator().next().id)){
+   BroadcastGuide.Channel c=channels.iterator().next();
+   sorted.sort(Comparator.comparingInt((String u)->paired.getOrDefault(u,"").isEmpty()?1:0).thenComparingInt(u->-tasks.get(u)).thenComparingInt(u->-c.fpsHints.getOrDefault(u,0)));
+   Set<String> seen=new HashSet<>();
+   List<String> later=new ArrayList<>();
+   for(String u:sorted)if(!seen.add(paired.getOrDefault(u,"").isEmpty()?origin(u):paired.get(u)))later.add(u);
+   sorted.removeAll(later);sorted.addAll(later);
+  }
   for(String url:sorted){
    if(library&&pending.size()>=8)break;
    Signal old=valid(url);
@@ -83,29 +104,40 @@ final class SignalCheck {
    if(old!=null)continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
+   String approved=paired.get(url);
    threads.execute(()->{
+    main.post(()->{if(!closed&&session==epoch&&pending.contains(url)){active.add(url);notifySoon();}});
     Signal result;
     try{
-     Feeds.Sample sample=Feeds.liveSample(url,VideoHeight::read);
+     Feeds.Sample sample=Feeds.liveSample(url,true,VideoHeight::read,approved);
      int h=sample==null?0:VideoHeight.read(sample.data);
      String why=h>=1080?"":h>0?h+"p ölçüldü":sample==null?"Akış okunamadı":"Görüntü ölçülemedi";
      result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost,why,sample!=null&&h==0?sample.decoderTarget:0);
+     if(h>=1080)result.fps=VideoHeight.fps(sample.data);
     }catch(Feeds.Denied denied){result=new Signal(0,0,"","Erişim reddedildi");}
      catch(java.net.SocketTimeoutException timeout){result=new Signal(0,0,"","Zaman aşımı");}
      catch(Exception e){result=new Signal(0,0,"","Bağlantı hatası");}
     Signal value=result;
     main.post(()->{
      if(closed||session!=epoch)return;
-     pending.remove(url);
+     active.remove(url);pending.remove(url);
      if(generation.getOrDefault(url,0)==token){
+      // A later directory may establish the CDN while this URL is in flight.
+      String latest=origins.get(url);
+      if(value.height==0&&latest!=null&&!latest.equals(approved)){
+       BroadcastGuide.Channel retry=new BroadcastGuide.Channel("beIN SPORTS 1 TR","tr");
+       retry.offer(url,tasks.get(url));retry.deliveryOrigins.put(url,latest);
+       scan(Collections.singletonList(retry));notifySoon();return;
+      }
       results.put(url,value);
       if(history!=null&&value.decoderTarget<1080)history.observe(url,value.height>=1080);
      }
-     if(!scheduled){scheduled=true;main.postDelayed(()->{scheduled=false;if(!closed)changed.run();},140);}
+     notifySoon();
     });
    });
   }
  }
+ void notifySoon(){if(!scheduled){scheduled=true;main.postDelayed(()->{scheduled=false;if(!closed)changed.run();},140);}}
  static String origin(String url){
   try{return new java.net.URL(url).getHost().toLowerCase(Locale.ROOT);}
   catch(Exception e){return "";}
@@ -129,7 +161,10 @@ final class SignalCheck {
  List<String> allReady(BroadcastGuide.Channel c,Set<String> tried){
   List<String> list=new ArrayList<>();
   for(String url:c.urls.keySet())if(!tried.contains(url)&&height(url)>=1080)list.add(url);
-  list.sort(Comparator.comparingInt((String u)->-results.get(u).height).thenComparingInt(u->-results.get(u).rate));
+  Comparator<String> order=Comparator.comparingInt((String u)->-results.get(u).height);
+  if(BroadcastGuide.FIRST.equals(c.id))order=Comparator.comparingInt((String u)->results.get(u).fps>=25?0:1)
+   .thenComparing(order).thenComparingDouble(u->-results.get(u).fps);
+  list.sort(order.thenComparingInt(u->-results.get(u).rate));
   return list;
  }
  List<String> ready(BroadcastGuide.Channel c,Set<String> tried){
@@ -137,6 +172,15 @@ final class SignalCheck {
   Set<String> hosts=new HashSet<>();
   list.removeIf(url->!hosts.add(host(url)));
   return list;
+ }
+ List<String> featured(BroadcastGuide.Channel c){
+  List<String> ordered=allReady(c,Collections.emptySet());
+  ordered.removeIf(u->results.get(u).fps<25);
+  List<String> distinct=new ArrayList<>(),backups=new ArrayList<>();
+  Set<String> seen=new HashSet<>();
+  for(String u:ordered)(seen.add(host(u))?distinct:backups).add(u);
+  distinct.addAll(backups);
+  return distinct.subList(0,Math.min(5,distinct.size()));
  }
  int best(BroadcastGuide.Channel c){int h=0;for(String u:c.urls.keySet())h=Math.max(h,height(u));return h;}
 }

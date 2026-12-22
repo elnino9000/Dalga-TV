@@ -716,14 +716,34 @@ class Feeds {
   if(src.equals("trt.daioncdn.net"))return dst.endsWith(".medya.trt.com.tr");
   return src.endsWith(".il.cdn-redge.media")&&dst.endsWith(".il.cdn-redge.media");
  }
+ // Only the measured origin paired with this exact catalogue entry may serve
+ // a cross-origin rendition. Never apply this to redirects or segment hops.
+ static boolean pairedLayer(URL root,URL child,String approved){
+  if(approved==null||!root.getProtocol().equals("https")||root.getUserInfo()!=null||
+     child.getUserInfo()!=null||child.getRef()!=null||!normalPort(child)||
+     !approved.equals(child.getProtocol()+"://"+child.getAuthority()))return false;
+  try{
+   InetAddress[] addresses=InetAddress.getAllByName(child.getHost());
+   for(InetAddress a:addresses){
+    if(a.isAnyLocalAddress()||a.isLoopbackAddress()||a.isLinkLocalAddress()||a.isSiteLocalAddress()||a.isMulticastAddress())return false;
+    byte[] ip=a.getAddress();
+    if(ip.length==16&&(ip[0]&254)==252)return false;
+    if(ip.length==4&&(ip[0]==0||(ip[0]&255)>=240||ip[0]==100&&(ip[1]&192)==64))return false;
+   }
+   return addresses.length>0;
+  }catch(Exception invalid){return false;}
+ }
  static List<String> hdLayers(String base,String manifest)throws Exception{
+  return hdLayers(base,manifest,null);
+ }
+ static List<String> hdLayers(String base,String manifest,String approved)throws Exception{
   URL root=new URL(base);
   Set<String> choices=new LinkedHashSet<>();
   Set<String> unknown=new LinkedHashSet<>(),lower=new LinkedHashSet<>();
   if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>4320||!delivery(root,child)||layer.url.equals(base))continue;
+    if(layer.h>4320||(!delivery(root,child)&&!pairedLayer(root,child,approved))||layer.url.equals(base))continue;
     // A high bitrate is only a sampling hint. Publish the measured size.
     if(layer.h>=1080)choices.add(layer.url);
     else if(layer.h==0&&layer.rate>=256000)unknown.add(layer.url);
@@ -751,7 +771,7 @@ class Feeds {
  }
  static final class Denied extends IOException{}
  static Sample liveSample(String media,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
-  return liveSample(media,true,measure);
+  return liveSample(media,true,measure,null);
  }
  interface LayerReader{Sample read(String layer)throws Exception;}
  static Sample bestSample(List<String> layers,LayerReader read,java.util.function.ToIntFunction<byte[]> measure){
@@ -770,13 +790,13 @@ class Feeds {
   }
   return best;
  }
- private static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure)throws Exception{
+ static Sample liveSample(String media,boolean master,java.util.function.ToIntFunction<byte[]> measure,String approved)throws Exception{
   URL root=new URL(media);
   if(root.getUserInfo()!=null||!normalPort(root)||
      (master&&!root.getPath().toLowerCase(Locale.ROOT).endsWith(".m3u8")))return null;
-  return manifestSample(root,master,measure,2);
+  return manifestSample(root,master,measure,2,approved);
  }
- private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects)throws Exception{
+ private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects,String approved)throws Exception{
   String media=root.toString();
   HttpURLConnection manifest=ScanScope.open(root);
   manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
@@ -792,7 +812,7 @@ class Feeds {
     URL target=new URL(root,path);
     if(!delivery(root,target)||target.toString().equals(media))return null;
     manifest.disconnect();
-    return manifestSample(target,master,measure,redirects-1);
+    return manifestSample(target,master,measure,redirects-1,null);
    }
    if(status!=200)return null;
    try(InputStream input=manifest.getInputStream()){
@@ -811,8 +831,8 @@ class Feeds {
    if(!master)return null;
    // Only a self-contained rendition can be handed off without losing audio.
    boolean externalAudio=body.contains("TYPE=AUDIO")||body.contains("AUDIO=");
-   Sample measured=bestSample(hdLayers(media,body),layer->{
-    Sample selected=liveSample(layer,false,measure);
+   Sample measured=bestSample(hdLayers(media,body,approved),layer->{
+    Sample selected=liveSample(layer,false,measure,approved);
     if(selected!=null&&!externalAudio)selected.standalone=layer;
     return selected;
    },measure);
@@ -861,7 +881,7 @@ class Feeds {
    if(lag>segments.size()||Thread.currentThread().isInterrupted())break;
    try{
     URL segment=new URL(root,segments.get(segments.size()-lag));
-    Sample sample=readPart(root,segment,lag==3?older:lag==2?previous:seconds,init);
+    Sample sample=readPart(root,segment,lag==3?older:lag==2?previous:seconds,init,approved!=null);
     if(sample!=null){
      sample.deliveryHost=segment.getHost();
      if(measure.applyAsInt(sample.data)>0)return sample;
@@ -910,7 +930,7 @@ class Feeds {
   }
   return 0;
  }
- private static Sample readPart(URL root,URL part,double previous,byte[] init)throws Exception{
+ private static Sample readPart(URL root,URL part,double previous,byte[] init,boolean cadence)throws Exception{
   if(!delivery(root,part))return null;
   HttpURLConnection c=ScanScope.open(part);
   c.setConnectTimeout(5500);c.setReadTimeout(6500);c.setInstanceFollowRedirects(false);c.setUseCaches(false);
@@ -920,7 +940,7 @@ class Feeds {
    if(status==403||status==401)throw new Denied();
    if(status!=200)return null;
    try(InputStream in=c.getInputStream()){
-   byte[] buf=new byte[188*1024];int n=0;
+   byte[] buf=new byte[188*(cadence?2048:1024)];int n=0;
    while(n<buf.length){
     int r=in.read(buf,n,buf.length-n);if(r<0)break;n+=r;
    }

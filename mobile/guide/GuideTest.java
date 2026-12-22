@@ -205,7 +205,7 @@ public class GuideTest {
    Main a=ctrl.create().get();
    int i=0;
    for(String region:Arrays.asList("es","de","tr","es","de")){
-    Channel station=channel(a.data.pool,"Network "+(++i),region);
+    Channel station=channel(a.data.pool,"Football "+(++i),region);
     String link="https://media.example/"+i+".m3u8";
     station.offer(link,1080);a.check.record(link,1080,0);a.render(false);
    }
@@ -439,6 +439,96 @@ public class GuideTest {
    assertEquals(Integer.valueOf(67),a.audience.get(key("A Spor","tr")));
    a.searchField.setText("TV");assertEquals("ATV",a.items.get(0).title);
    a.heading.performClick();assertTrue(a.items.isEmpty());
+  }
+ }
+
+ @Test public void internationalFootballPriority(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   int i=0;
+   for(String name:Arrays.asList("Sky Sports Cricket","Sky Sports NFL","DAZN F1","Basketball TV","Volley TV","Unknown Sport","TNT Sports 1","Sky Sports Football","Local Network","Sky Sports Main Event")){
+    Channel c=channel(a.data.pool,name,"gb");
+    String url="https://media.example/"+(++i)+".m3u8";
+    c.offer(url,1080);a.check.record(url,1080,0);
+   }
+   long now=System.currentTimeMillis();
+   a.data.schedule.liveUntil.put(key("Local Network","gb"),now+60000);
+   a.data.schedule.next.put(key("Sky Sports Main Event","gb"),now+600000);
+   a.data.schedule.liveUntil.put(key("Basketball TV","gb"),now+60000);
+   a.render(false);
+   List<String> visible=new ArrayList<>();
+   for(Channel c:a.visibleChannels.values())visible.add(c.name);
+   assertEquals(Arrays.asList("Local Network","Sky Sports Main Event","Sky Sports Football","TNT Sports 1"),visible);
+   a.searchField.setText("sky");assertEquals(2,a.items.size());
+  }
+ }
+ @Test public void footballEvidenceIsRegionalAndExpires()throws Exception{
+  FootballChannels filter=new FootballChannels();
+  BroadcastGuide guide=new BroadcastGuide();
+  long now=System.currentTimeMillis();
+  guide.odd(sample,now);
+  FootballChannels.Schedule schedule=new FootballChannels.Schedule();
+  schedule.index(guide,now);
+  Channel es=new Channel("Sport 1","es");
+  assertEquals(FootballChannels.LIVE,filter.rank(es,schedule,now));
+  assertEquals(FootballChannels.REGULAR,filter.rank(es,schedule,now+960000));
+  assertEquals(FootballChannels.HIDDEN,filter.rank(new Channel("Sport 1","it"),schedule,now));
+  guide.games.get(0).match.sport="Basketbol";schedule.index(guide,now);
+  assertEquals(FootballChannels.HIDDEN,filter.rank(es,schedule,now));
+  assertEquals(FootballChannels.REGULAR,filter.rank(new Channel("TRT Haber","tr"),schedule,now));
+ }
+ @Test public void namedEuropeanFeeds()throws Exception{
+  SportsDirectory d=new SportsDirectory("[['DAZN1.uk','DAZN 1'],['SkySportCalcio.it','Sky Sport Calcio']]");
+  d.includeTargets("[['DAZN 1','es de'],['Sky Sport Calcio','it']]");
+  Map<String,Channel> pool=new HashMap<>();
+  new BroadcastGuide().extend(pool,"#EXTINF:-1 tvg-id=\"DAZN1.uk@Spain\",Feed 1\nhttps://media.example/es.m3u8\n"+
+   "#EXTINF:-1 tvg-id=\"SkySportCalcio.it@HD\",Stream\nhttps://media.example/it.m3u8",d);
+  assertTrue(pool.containsKey(key("DAZN 1","es")));
+  assertFalse(pool.containsKey(key("DAZN 1","gb")));
+  assertTrue(pool.containsKey(key("Sky Sport Calcio","it")));
+ }
+
+ @Test public void primaryRowsRequireMeasuredFps(){
+  try(org.robolectric.android.controller.ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+   Main a=ctrl.create().get();
+   Channel c=channel(a.data.pool,"beIN Sports 1 TR","tr");
+   int[] fps={50,25,24,0,30,50,25,25,60};
+   for(int i=0;i<fps.length;i++){
+    String u="https://"+(i==1?"other":"main")+".example/"+i+".m3u8";
+    c.offer(u,1080);c.fpsHints.put(u,60);
+    a.check.record(u,i==8?720:1080,4000,fps[i]);
+   }
+   a.nationalTab.performClick();a.render(false);
+   assertEquals(5,a.items.size());
+   assertTrue(a.items.get(0).tag.contains("50 fps"));
+   assertTrue(a.items.get(1).tag.contains("25 fps"));
+   assertTrue(a.items.get(2).meta.contains("Yedek"));
+   assertEquals(1,a.visibleChannels.size());
+   a.searchField.setText("xyz");assertTrue(a.items.isEmpty());
+   a.searchField.setText("");assertEquals(5,a.items.size());
+   assertEquals(8,a.check.allReady(c,Collections.emptySet()).size());
+  }
+ }
+ @Test public void onlyPairedPublicVideoOrigin()throws Exception{
+  java.net.URL root=new java.net.URL("https://master.example/top.m3u8");
+  java.net.URL layer=new java.net.URL("https://8.8.8.8/high.m3u8");
+  assertTrue(Feeds.pairedLayer(root,layer,"https://8.8.8.8"));
+  assertFalse(Feeds.pairedLayer(root,layer,"https://8.8.8.80"));
+  assertFalse(Feeds.pairedLayer(root,new java.net.URL("http://127.0.0.1/x.m3u8"),"http://127.0.0.1"));
+  assertFalse(Feeds.delivery(root,layer));
+ }
+ @Test public void tsFrameCadence(){
+  for(int step:new int[]{1800,3600,3750}){
+   byte[] data=new byte[188*6];
+   for(int i=0;i<6;i++){
+    int o=188*i,pts=i*step;
+    data[o]=0x47;data[o+1]=0x41;data[o+3]=0x10;
+    data[o+6]=1;data[o+7]=(byte)0xe0;data[o+11]=(byte)128;data[o+12]=5;
+    data[o+13]=33;data[o+15]=(byte)((pts>>14&254)|1);
+    data[o+16]=(byte)(pts>>7);data[o+17]=(byte)((pts<<1)|1);
+   }
+   assertEquals(90000f/step,VideoHeight.fps(data),0.01f);
+   assertEquals(0f,VideoHeight.fps(Arrays.copyOf(data,188*3)),0f);
   }
  }
 }

@@ -12,7 +12,7 @@ class GuideTargetTest(unittest.TestCase):
             names[title] = regions.split()
             self.assertTrue(names[title])
             for code in names[title]:
-                self.assertRegex(code, r"^[a-z]{2}$")
+                self.assertRegex(code, r"^(?:[a-z]{2}|int)$")
             for label in [title, *aliases]:
                 self.assertTrue(label.strip())
                 self.assertNotIn("://", label)
@@ -22,3 +22,14 @@ class GuideTargetTest(unittest.TestCase):
         self.assertIn("tt", names["Disney+ Premium Caribbean"])
         self.assertIn("cy", names["Cytavision PPV3"])
         self.assertIn("pt", names["DAZN Eleven 1 Portugal"])
+
+    def test_football_editions(self):
+        rows = json.loads(Path("assets/guide_targets.json").read_text(encoding="utf8"))
+        editions = {row[0]: set(row[1].split()) for row in rows}
+        for name, region in (("DAZN LaLiga","es"), ("Zona DAZN","it"),
+                             ("DAZN Pro League 1","be"), ("Sky Sport Calcio","it"),
+                             ("Sky Sport Bundesliga 1","de"), ("Sky Sports Football","gb"),
+                             ("TNT Sports 1","gb"), ("UEFA.tv","int")):
+            self.assertIn(region, editions[name])
+        for name in ("DAZN F1","Sky Sport Basket","Sky Sports NFL","Sky Sports Cricket"):
+            self.assertNotIn(name, editions)

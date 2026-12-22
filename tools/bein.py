@@ -184,7 +184,8 @@ def sample_variant(url,variant,start):
             else:from picture import save
             save(url,h,head+sample)
             elapsed=time.monotonic()-start
-            return dict(height=h,fps=fps,samples=[digest(data[:65536]) for data in (sample,other)],
+            target=urlsplit(parts[end-1])
+            return dict(deliveryOrigin=target.scheme+'://'+target.netloc,height=h,fps=fps,samples=[digest(data[:65536]) for data in (sample,other)],
                         transport=urlsplit(parts[end-1]).scheme.upper(),score=min(100,87+min(fps,60)//5+min((h-1080)//90,10)-min(35,int(elapsed*2))))
         except (OSError,ValueError,KeyError,StopIteration,subprocess.SubprocessError,EOFError):
             continue

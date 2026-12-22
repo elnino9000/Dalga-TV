@@ -12,6 +12,7 @@ import org.json.*;
 final class GuideStore {
  static class Result {
   final BroadcastGuide guide=new BroadcastGuide();
+  FootballChannels.Schedule schedule=new FootballChannels.Schedule();
   final Map<String,BroadcastGuide.Channel> pool=new LinkedHashMap<>();
   boolean success;
   int guides,failed;
@@ -225,6 +226,11 @@ final class GuideStore {
      }catch(Exception ex){r.failed++;}
     }
     if(closed)return;
+    // Publish the football programme before the slower catalog batches finish.
+    r.schedule.index(r.guide,now);
+    Result programme=new Result();
+    programme.schedule=r.schedule;
+    early.accept(programme);
     restore(r.guide,sports);
     String free=done(jobs.get("free"),limit);
     if(free.isEmpty())r.failed++;

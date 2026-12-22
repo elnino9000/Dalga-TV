@@ -132,9 +132,15 @@ final class SportsDirectory {
   // belong to the feed territory. Do not guess an ambiguous edition.
   String override=feed.matches("(?i)sd|hd|fhd|uhd|4k")?"":iso(feed);
   if(override.length()==2||override.equals("int"))region=override;
+  else if(feed.equalsIgnoreCase("DACH")&&Arrays.asList("de","at","ch").contains(region))region="int";
   else if(!feed.toLowerCase(Locale.ROOT).matches("(|sd|hd|fhd|uhd|4k|english|europe|main|default|international)"))return;
   boolean domestic=nationalIds.containsKey(tvg)&&region.equals("tr");
+  // Preserve a known football station's identity if the displayed label is generic.
+  Map<String,String> mapped=targets.get(signature(canonical));
   if(domestic||title.isEmpty())title=canonical;
+  else if(mapped!=null&&mapped.containsKey(region)&&
+    (title.matches("(?iu)(?:feed|stream|channel|live|hd|fhd|uhd)(?: *[0-9]+)?")||signature(title).equals(signature(canonical))))
+   title=mapped.get(region);
   if(override.isEmpty()&&key(title,region).equals(key(canonical,region)))title=canonical;
   String id=key(title,region);
   if(id.isEmpty())return;
