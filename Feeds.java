@@ -763,6 +763,15 @@ class Feeds {
  }
  // Media3 follows the original master, with its audio and CDN renditions.
  // This hint schedules decoding only. It is never proof of picture size.
+ static Sample playerProbe(String manifest){
+  if(!manifest.startsWith("#EXTM3U")||manifest.contains("#EXT-X-ENDLIST")||
+    manifest.contains("#EXT-X-KEY")||manifest.contains("#EXT-X-SESSION-KEY"))return null;
+  if(!manifest.contains("#EXT-X-STREAM-INF:")&&!manifest.contains("#EXTINF:"))return null;
+  Sample sample=new Sample(new byte[0],0,0);
+  // A request for a decoder check only, never a measured height.
+  sample.decoderTarget=1080;
+  return sample;
+ }
  static int decoderTarget(String base,String manifest)throws Exception{
   int peak=0;
   for(Level layer:variants(base,manifest,true)){
@@ -844,7 +853,9 @@ class Feeds {
    }
   }finally{ScanScope.release(manifest);}
   body=body.replaceFirst("^\uFEFF","").trim();
-  if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY")||body.contains("#EXT-X-BYTERANGE"))return null;
+  if(body.contains("#EXT-X-KEY")||body.contains("#EXT-X-SESSION-KEY"))return null;
+  if(body.contains("#EXT-X-DEFINE:")||body.contains("#EXT-X-BYTERANGE:")||body.contains("BYTERANGE="))
+   return playerProbe(body);
   if(body.contains("#EXT-X-STREAM-INF")){
    if(!master)return null;
    // Only a self-contained rendition can be handed off without losing audio.
@@ -873,7 +884,7 @@ class Feeds {
     segments.add(line);older=previous;previous=seconds;seconds=pending;pending=0;
    }
   }
-  if(segments.size()<2)return null;
+  if(segments.size()<2)return playerProbe(body);
   byte[] init=null;
   if(body.contains("#EXT-X-MAP:")){
    java.util.regex.Matcher map=java.util.regex.Pattern.compile("#EXT-X-MAP:.*?URI=\"([^\"]+)\"").matcher(body);
@@ -911,6 +922,7 @@ class Feeds {
     }
    }catch(Denied denied){throw denied;}catch(IOException unavailable){}
   }
+  if(fallback!=null&&fallback.decoderTarget==0)fallback.decoderTarget=1080;
   return fallback;
  }
  // Inspect only complete init boxes. A partial mdat is sufficient for a sample,

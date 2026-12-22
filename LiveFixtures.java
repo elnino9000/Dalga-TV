@@ -88,6 +88,26 @@ final class LiveFixtures {
   catch(DateTimeException bad){return 0;}
  }
  static final DateTimeFormatter STAMP=DateTimeFormatter.ofPattern("uuuuMMddHHmmssXX",Locale.ROOT);
+ static InputStream xmlStream(InputStream input)throws IOException{
+  if(input==null)throw new IOException();
+  BufferedInputStream in=new BufferedInputStream(input);
+  try{
+   in.mark(2);
+   boolean gzip=in.read()==31&&in.read()==139;
+   in.reset();
+   return gzip?new GZIPInputStream(in):in;
+  }catch(IOException bad){in.close();throw bad;}
+ }
+ // The unnumbered feed is ambiguous. Require a first-channel logo from the broadcaster.
+ static boolean firstLogo(String src){
+  if(src==null)return false;
+  for(String part:src.split("[|]"))try{
+   URL u=new URL(part);
+   if("https".equals(u.getProtocol())&&u.getUserInfo()==null&&
+     "media-cf.tr.beinsports.com".equalsIgnoreCase(u.getHost())&&u.getPath().endsWith("/bein_sports1.png"))return true;
+  }catch(MalformedURLException ignored){}
+  return false;
+ }
  static List<Programme> parse(InputStream stream,Ids ids,long now)throws Exception{
   List<Programme> result=new ArrayList<>();
   XmlPullParser xml=android.util.Xml.newPullParser();
@@ -100,16 +120,20 @@ final class LiveFixtures {
    public int read()throws IOException{int n=super.read();count(n<0?0:1);return n;}
    public int read(byte[] b,int i,int n)throws IOException{int got=super.read(b,i,n);count(got);return got;}
   },"UTF-8");
-  String station=null;
+  String station=null,channelId=null;
   Map<String,String> known=new HashMap<>();
   long from=0,until=0;
   String[] pair=null;boolean replay=false;
   for(int type=xml.nextToken();type!=XmlPullParser.END_DOCUMENT;type=xml.nextToken()){
    if(type==XmlPullParser.DOCDECL||xml.getDepth()>32)throw new IOException();
    String tag=xml.getName();
+   if(type==XmlPullParser.START_TAG&&"channel".equals(tag))channelId=xml.getAttributeValue(null,"id");
+   if(type==XmlPullParser.END_TAG&&"channel".equals(tag))channelId=null;
+   if(type==XmlPullParser.START_TAG&&"icon".equals(tag)&&"beinsports.tr".equalsIgnoreCase(channelId)
+       &&firstLogo(xml.getAttributeValue(null,"src")))known.put(channelId.toLowerCase(Locale.ROOT),FIRST);
    if(type==XmlPullParser.START_TAG&&"programme".equals(tag)){
     String id=xml.getAttributeValue(null,"channel");
-    station=id==null?"":known.computeIfAbsent(id,ids::xml);
+    station=id==null?"":known.computeIfAbsent(id.toLowerCase(Locale.ROOT),ids::xml);
     if(station.isEmpty()){station=null;continue;}
     from=time(xml.getAttributeValue(null,"start"));until=time(xml.getAttributeValue(null,"stop"));
     if(from<=0||until<=now||from>now+3600000||until<=from){station=null;continue;}
@@ -133,7 +157,7 @@ final class LiveFixtures {
   try{
    c.setConnectTimeout(4000);c.setReadTimeout(5500);c.setInstanceFollowRedirects(false);
    if(c.getResponseCode()!=200)throw new IOException();
-   try(InputStream in=new GZIPInputStream(c.getInputStream())){return parse(in,ids,now);}
+   try(InputStream in=xmlStream(c.getInputStream())){return parse(in,ids,now);}
   }finally{Feeds.ScanScope.release(c);}
  }
  final Set<String> broadcasts=new HashSet<>();

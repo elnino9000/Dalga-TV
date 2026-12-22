@@ -145,8 +145,8 @@ final class BroadcastGuide {
     if(time<now-600000||time>now+86400000)continue;
    }catch(Exception invalid){continue;}
    Feeds.Match m=Feeds.lookup(matches,h,a,"",time);
-   if(m==null&&live){
-    Feeds.Match lookupRow=new Feeds.Match();lookupRow.home=h;lookupRow.away=a;
+   if(m==null){
+    Feeds.Match lookupRow=new Feeds.Match();lookupRow.home=h;lookupRow.away=a;lookupRow.start=time;
     m=index.guide(lookupRow);
    }
    if(m==null){
@@ -154,6 +154,7 @@ final class BroadcastGuide {
     m.time=row.select(".tvg-row__time").text();m.scheduled=!live;m.evidence.add("OddAlerts");
     add(m);
    }
+   if(live&&m.scheduled){m.scheduled=false;m.time="CANLI";m.evidence.add("OddAlerts");}
    Game g=lookup.get(m);
    for(Element chip:row.select(".tvg-channels .tvg-chip")){
     String name=chip.children().select("span").first()==null?"":chip.children().select("span").first().text();

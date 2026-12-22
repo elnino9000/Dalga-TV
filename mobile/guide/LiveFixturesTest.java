@@ -96,4 +96,79 @@ public class LiveFixturesTest {
    a.nationalTab.performClick();assertTrue(a.national);assertFalse(a.matchesTab);
   }
  }
+ @Test public void decoderAndAdaptiveFloor(){
+  assertEquals(Arrays.asList(1,2,3),MatchTracks.adaptive(MatchTracksTest.ladder(0,true)).trackIndices);
+  assertEquals(Arrays.asList(1,2),MatchTracks.adaptive(MatchTracksTest.ladder(0,false)).trackIndices);
+  assertFalse(FrameVerifier.acceptable(false,true,3840,2160));
+  assertFalse(FrameVerifier.acceptable(true,false,1920,1080));
+  assertFalse(FrameVerifier.acceptable(true,true,1280,720));
+  assertTrue(FrameVerifier.acceptable(true,true,1920,1080));
+  String manifest="#EXTM3U\n#EXT-X-BYTERANGE:256@0\n#EXTINF:6,\nv.ts";
+  assertEquals(0,Feeds.playerProbe(manifest).data.length);
+  assertNull(Feeds.playerProbe(manifest+"\n#EXT-X-ENDLIST"));
+  assertNull(Feeds.playerProbe(manifest+"\n#EXT-X-KEY:METHOD=AES-128"));
+ }
+ @Test public void compressedEpgNeedsRegionalLogo()throws Exception{
+  String xml="<tv><channel id='Beinsports.tr'><icon src='https://media-cf.tr.beinsports.com/media/bein_sports1.png'/></channel>"+
+   "<programme start='20261222220000 +0300' stop='20261222235500 +0300' channel='beinsports.TR'><title>Northvale - Parktown</title></programme></tv>";
+  long now=Instant.parse("2026-12-22T20:00:00Z").toEpochMilli();
+  ByteArrayOutputStream compressed=new ByteArrayOutputStream();
+  try(java.util.zip.GZIPOutputStream gzip=new java.util.zip.GZIPOutputStream(compressed)){gzip.write(xml.getBytes("UTF-8"));}
+  try(InputStream stream=LiveFixtures.xmlStream(new ByteArrayInputStream(compressed.toByteArray()))){
+   assertEquals(FIRST,LiveFixtures.parse(stream,ids(),now).get(0).station);
+  }
+  String other=xml.replace("bein_sports1","bein_sports2");
+  assertTrue(LiveFixtures.parse(new ByteArrayInputStream(other.getBytes("UTF-8")),ids(),now).isEmpty());
+ }
+ @Test public void slowFirstSourceCannotBlockReadyMatch()throws Exception{
+  java.util.concurrent.CountDownLatch released=new java.util.concurrent.CountDownLatch(1);
+  GuideStore store=new GuideStore(org.robolectric.RuntimeEnvironment.getApplication()){
+   @Override Update source(int index,long now)throws Exception{
+    if(index==0){released.await();return g->{};}
+    if(index!=1)throw new IOException();
+    return g->add(g,"Northvale","Parktown").add("Goal Network","gb","A");
+   }
+  };
+  try{
+   store.identities=ids();
+   assertTrue(store.collectLive(new BroadcastGuide(),System.currentTimeMillis(),snapshot->{
+    assertFalse(snapshot.broadcasts.isEmpty());released.countDown();
+   },3000));
+   assertEquals(0L,released.getCount());
+   assertTrue(store.guideHealth.get("OddAlerts").startsWith("Alındı"));
+   assertEquals("Veri alınamadı",store.guideHealth.get("Flashscore"));
+  }finally{released.countDown();store.close();}
+ }
+ @Test public void unavailableGuidesHaveBoundedWait()throws Exception{
+  GuideStore store=new GuideStore(org.robolectric.RuntimeEnvironment.getApplication()){
+   @Override Update source(int index,long now)throws Exception{Thread.sleep(30000);return g->{};}
+  };
+  try{
+   assertFalse(store.collectLive(new BroadcastGuide(),System.currentTimeMillis(),snapshot->fail(),100));
+   assertEquals(5,Collections.frequency(store.guideHealth.values(),"Zaman aşımı"));
+  }finally{store.close();}
+ }
+ @Test public void remeasureWithoutHidingPreviousSuccess(){
+  SignalCheck check=new SignalCheck(()->{});
+  try{
+   String u="https://example.org/video.m3u8";
+   check.record(u,2160,7000);assertFalse(check.stale(u));
+   org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(181));
+   assertTrue(check.stale(u));assertEquals(2160,check.height(u));
+   assertFalse(check.deferTransient(u,new SignalCheck.Signal(0,0,"","Erişim reddedildi")));
+   SignalCheck.Signal failure=new SignalCheck.Signal(0,0,"","Zaman aşımı");
+   assertTrue(check.deferTransient(u,failure));
+   assertFalse(check.stale(u));
+   org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(6));
+   assertTrue(check.stale(u));assertFalse(check.deferTransient(u,failure));
+  }finally{check.close();}
+ }
+ @Test public void listUpdatesPreserveIdentityAndRowSnapshot(){
+  Main.Row row=new Main.Row("id","country","Sport","1080p",Main.GREEN,()->{});
+  Main.Entry old=new Main.Entry(row,1);
+  row.tag="2160p";
+  Main.Entry next=new Main.Entry(row,2);
+  assertTrue(Main.DIFF.areItemsTheSame(old,next));assertFalse(Main.DIFF.areContentsTheSame(old,next));
+  assertEquals("1080p",old.tag);
+ }
 }

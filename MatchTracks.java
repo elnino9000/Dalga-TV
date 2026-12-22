@@ -8,6 +8,23 @@ import androidx.media3.common.Tracks;
 // A high-bitrate 720p AVC rendition can outrank a more efficient 1080p HEVC
 // rendition in bitrate-only mode. Keep the selected camera and audio group.
 final class MatchTracks {
+ // Retain all supported Full HD and UHD variants in the selected adaptive group.
+ static TrackSelectionOverride adaptive(Tracks tracks){
+  TrackSelectionOverride peak=highest(tracks);
+  for(Tracks.Group group:tracks.getGroups()){
+   if(group.getType()!=C.TRACK_TYPE_VIDEO||!group.isAdaptiveSupported())continue;
+   if(peak==null?!group.isSelected():!peak.mediaTrackGroup.equals(group.getMediaTrackGroup()))continue;
+   java.util.List<Integer> allowed=new java.util.ArrayList<>();
+   boolean same=true;
+   for(int i=0;i<group.length;i++){
+    boolean include=eligible(group,i)&&group.getTrackFormat(i).height<=2160;
+    if(include)allowed.add(i);
+    if(include!=group.isTrackSelected(i))same=false;
+   }
+   if(!allowed.isEmpty())return same?null:new TrackSelectionOverride(group.getMediaTrackGroup(),allowed);
+  }
+  return peak;
+ }
  static TrackSelectionOverride highest(Tracks tracks){
   return choose(tracks,true);
  }

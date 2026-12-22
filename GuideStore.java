@@ -9,7 +9,7 @@ import android.content.Context;
 import android.net.Uri;
 import org.json.*;
 
-final class GuideStore {
+class GuideStore {
  static class Result {
   final BroadcastGuide guide=new BroadcastGuide();
   FootballChannels.Schedule schedule=new FootballChannels.Schedule();
@@ -132,42 +132,63 @@ final class GuideStore {
  final Map<String,List<LiveFixtures.Programme>> programmes=new HashMap<>();
  long nextEpg;
  final Map<String,Long> attempted=new HashMap<>();
+ final Map<String,String> guideHealth=new ConcurrentHashMap<>();
+ interface Update { void apply(BroadcastGuide guide)throws Exception; }
+ Update source(int index,long now)throws Exception{
+  if(index==0){
+   String html=get(BroadcastGuide.ODD,40000,false);
+   if(!html.contains("data-row")||!html.contains("tvg-row__match"))throw new IOException();
+   return g->g.odd(html,now);
+  }
+  if(index==1){
+   String body=get(Feeds.WORLD,35000,false);
+   long stamp=NetworkPolicy.stamp(body,now);
+   if(stamp<=0||now-stamp>900000)throw new IOException();
+   return g->g.report(body,now);
+  }
+  List<Feeds.Match> rows=ScoreBoard.parse(index-2,Feeds.quick(ScoreBoard.URLS[index-2]),Collections.emptyList());
+  return g->{for(Feeds.Match row:rows)g.liveRow(row);};
+ }
+ boolean collectLive(BroadcastGuide guide,long now,Consumer<LiveFixtures> publish,long timeout)throws InterruptedException{
+  String[] labels={"OddAlerts","Lydia","LiveScore","Flashscore","Footlive"};
+  CompletionService<Update> queue=new ExecutorCompletionService<>(programmeWorker);
+  Map<Future<Update>,String> jobs=new LinkedHashMap<>();
+  for(int i=0;i<labels.length;i++){
+   int n=i;
+   guideHealth.put(labels[i],"Bekliyor");
+   jobs.put(queue.submit(()->source(n,now)),labels[i]);
+  }
+  long until=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout);
+  boolean success=false;
+  try{
+   while(!closed&&!jobs.isEmpty()){
+    Future<Update> ready=queue.poll(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
+    if(ready==null)break;
+    String name=jobs.remove(ready);
+    try{
+     int before=guide.games.size();
+     ready.get().apply(guide);
+     success=true;
+     guideHealth.put(name,"Alındı · "+(guide.games.size()-before)+" yeni kayıt");
+    }catch(Exception e){guideHealth.put(name,"Veri alınamadı");continue;}
+    if(!closed&&guide.games.stream().anyMatch(g->g.match.live(now)&&!g.channels.isEmpty())){
+     LiveFixtures snapshot=snapshot(guide,now);
+     if(!snapshot.broadcasts.isEmpty())publish.accept(snapshot);
+    }
+   }
+  }finally{
+   jobs.forEach((task,name)->{task.cancel(true);guideHealth.put(name,"Zaman aşımı");});
+  }
+  return success;
+ }
  void fixtures(Consumer<LiveFixtures> publish,Consumer<String> finished){
   matchWorker.execute(()->{
    String warning="";
    try{
     long now=System.currentTimeMillis();
     if(identities==null)identities=new LiveFixtures.Ids(read(app.getAssets().open("stations.json")),read(app.getAssets().open("guide_aliases.json")));
-    Future<String> odd=programmeWorker.submit(()->get(BroadcastGuide.ODD,40000,false));
-    Future<String> world=programmeWorker.submit(()->get(Feeds.WORLD,35000,false));
-    List<Future<List<Feeds.Match>>> scores=new ArrayList<>();
-    for(int i=0;i<3;i++){
-     int source=i;
-     scores.add(programmeWorker.submit(()->ScoreBoard.parse(source,Feeds.quick(ScoreBoard.URLS[source]),Collections.emptyList())));
-    }
-    long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
     BroadcastGuide guide=new BroadcastGuide();
-    boolean success=false;
-    String html=done(odd,limit);
-    try{
-     if(html.contains("data-row")&&html.contains("tvg-row__match")){guide.odd(html,now);success=true;}
-    }catch(RuntimeException ignored){}
-    try{
-     String body=done(world,limit);
-     long stamp=NetworkPolicy.stamp(body,now);
-     if(stamp>0&&now-stamp<=900000){guide.report(body,now);success=true;}
-    }catch(Exception ignored){}
-    if(!closed&&guide.games.stream().anyMatch(g->g.match.live(now))){
-     LiveFixtures first=snapshot(guide,now);
-     if(!first.broadcasts.isEmpty())publish.accept(first);
-    }
-    for(Future<List<Feeds.Match>> source:scores){
-     try{
-      List<Feeds.Match> rows=source.get(Math.max(0,limit-System.nanoTime()),TimeUnit.NANOSECONDS);
-      for(Feeds.Match row:rows)guide.liveRow(row);
-      success=true;
-     }catch(ExecutionException|TimeoutException|CancellationException bad){source.cancel(true);}
-    }
+    boolean success=collectLive(guide,now,publish,10000);
     if(!success)throw new IOException();
     Scout settings=new Scout(read(app.getAssets().open("sources.json")));
     int renew=3;
@@ -186,16 +207,25 @@ final class GuideStore {
     if(closed)return;
     publish.accept(snapshot(guide,now));
     if(now>=nextEpg){
-     Map<String,Future<List<LiveFixtures.Programme>>> tasks=new LinkedHashMap<>();
+     CompletionService<List<LiveFixtures.Programme>> queue=new ExecutorCompletionService<>(programmeWorker);
+     Map<Future<List<LiveFixtures.Programme>>,String> tasks=new LinkedHashMap<>();
      for(String country:Arrays.asList("TR","UK"))
-      tasks.put(country,programmeWorker.submit(()->LiveFixtures.download(country,identities,now)));
+      tasks.put(queue.submit(()->LiveFixtures.download(country,identities,now)),country);
      long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(22);
      boolean failed=false;
-     for(String country:tasks.keySet()){
-      Future<List<LiveFixtures.Programme>> task=tasks.get(country);
-      try{programmes.put(country,task.get(Math.max(0,end-System.nanoTime()),TimeUnit.NANOSECONDS));}
-      catch(Exception error){task.cancel(true);failed=true;}
+     while(!tasks.isEmpty()&&!closed){
+      Future<List<LiveFixtures.Programme>> task=queue.poll(Math.max(0,end-System.nanoTime()),TimeUnit.NANOSECONDS);
+      if(task==null)break;
+      String country=tasks.remove(task);
+      try{
+       List<LiveFixtures.Programme> rows=task.get();
+       programmes.put(country,rows);
+       guideHealth.put("EPG "+country,rows.size()+" program filtreden geçti");
+       if(!closed)publish.accept(snapshot(guide,System.currentTimeMillis()));
+      }catch(ExecutionException|CancellationException error){guideHealth.put("EPG "+country,"Okunamadı");failed=true;}
      }
+     if(!tasks.isEmpty())failed=true;
+     tasks.forEach((task,country)->{task.cancel(true);guideHealth.put("EPG "+country,"Zaman aşımı");});
      nextEpg=now+(failed?300000:1800000);
     }
     if(closed)return;
@@ -203,7 +233,7 @@ final class GuideStore {
     if(doc.isEmpty())programmes.remove("local");
     else if(!doc.equals(lastXml)||now>=nextXml){
      programmes.remove("local");
-     try(InputStream in=app.getContentResolver().openInputStream(Uri.parse(doc))){
+     try(InputStream in=LiveFixtures.xmlStream(app.getContentResolver().openInputStream(Uri.parse(doc)))){
       programmes.put("local",LiveFixtures.parse(in,identities,now));
       lastXml=doc;nextXml=now+1800000;
      }catch(Exception ignored){warning="XMLTV okunamadı";}

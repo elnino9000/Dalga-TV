@@ -11,6 +11,10 @@ import android.widget.*;
 import androidx.media3.common.*;
 import androidx.media3.exoplayer.ExoPlayer;
 import java.util.*;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.media3.exoplayer.analytics.PlaybackStatsListener;
 
 import static app.dalgatv.izle.BroadcastGuide.*;
 
@@ -34,7 +38,13 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  LinearLayout page,sites,outputs,controls;
  FrameLayout screen,cinema;
  AlertDialog picker;
- ListView list;
+ RecyclerView list;
+ LinearLayoutManager layout;
+ final FrameVerifier verifier=new FrameVerifier(handler);
+ final PlaybackStatsListener stats=new PlaybackStatsListener(false,null);
+ int bufferEpoch;
+ long bufferSince,lastJump;
+ boolean windowRetried;
  EditText searchField;
  final List<Row> menuRows=new ArrayList<>();
  final Map<String,String> searchIndex=new HashMap<>();
@@ -145,19 +155,11 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    top.setVisibility(typing&&available<dp(240)?View.GONE:View.VISIBLE);
   });
   sub=txt("",13,MUTED,false);sub.setPadding(0,dp(5),0,dp(10));page.addView(sub);
-  list=new ListView(this);list.setDivider(new ColorDrawable(0xff352e2c));list.setDividerHeight(dp(1));
-  GradientDrawable ring=pill(0x24ff534a,10);ring.setStroke(dp(2),ACCENT);
-  list.setSelector(ring);list.setDrawSelectorOnTop(true);
-  list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->{if(i<items.size())items.get(i).action.run();});
-  list.setOnItemLongClickListener((parent,v,i,id)->{
-   if(i<0||i>=items.size())return false;
-   if(matchesTab){openMatch(items.get(i).id,true);return true;}
-   Channel c=visibleChannels.get(items.get(i).station);
-   if(c==null||check.ready(c).isEmpty())return false;
-   showAlternatives(c);return true;
-  });
+  list=new RecyclerView(this);
+  layout=new LinearLayoutManager(this);list.setLayoutManager(layout);
+  list.setItemAnimator(null);list.setAdapter(adapter);
   empty=txt("",16,MUTED,false);empty.setGravity(17);
-  FrameLayout body=new FrameLayout(this);body.addView(list);body.addView(empty);list.setEmptyView(empty);
+  FrameLayout body=new FrameLayout(this);body.addView(list);body.addView(empty);empty.setVisibility(View.GONE);
   page.addView(body,new LinearLayout.LayoutParams(-1,0,1));
   setupPlayer();render(true);
  }
@@ -393,7 +395,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  11.18").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  11.19").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
    if(i==4)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),12);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==5)xmlFile(null);
@@ -438,7 +440,14 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      if(check.pending.contains(address)||check.backoff.contains(address))waiting++;
      else if(check.results.containsKey(address))checked++;
     }
-    dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error).setPositiveButton("Tamam",null).show();
+    androidx.media3.exoplayer.analytics.PlaybackStats playback=stats.getCombinedPlaybackStats();
+    StringBuilder diagnostics=new StringBuilder("\nOynatıcı ölçümü · ").append(verifier.passed).append(" başarılı · ")
+     .append(verifier.missed).append(" doğrulanamadı").append(verifier.busy()?" · ölçülüyor":"")
+     .append("\nYeniden arabelleğe alma · ").append(playback.totalRebufferCount)
+     .append("\nAtlanan kare · ").append(playback.totalDroppedFrames);
+    if(playback.getMeanJoinTimeMs()>=0)diagnostics.append("\nOrtalama açılış · ").append(playback.getMeanJoinTimeMs()).append(" ms");
+    new TreeMap<>(store.guideHealth).forEach((source,status)->diagnostics.append("\n").append(source).append(" · ").append(status));
+    dialog().setTitle("Kaynak durumu").setMessage(tab+stations.size()+" kanal\n"+linked+" adres eşleşmesi\n"+verified+" doğrulanmış kanal · "+sources+" kaynak\n"+checked+" adres kontrol edildi · "+waiting+" sırada veya ölçülüyor"+detail+"\n\n"+data.guides+" rehber yanıtı\n"+data.failed+" erişim sorunu\n"+data.pool.size()+" kanal kaydı\n\n"+error+diagnostics).setPositiveButton("Tamam",null).show();
    }
   }).show();
  }
@@ -486,24 +495,51 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   String id,station,meta,title,tag;int color;Runnable action;
   Row(String key,String m,String h,String t,int c,Runnable r){station=id=key;meta=m;title=h;tag=t;color=c;action=r;}
  }
- final BaseAdapter adapter=new BaseAdapter(){
-  public int getCount(){return items.size();}
-  public Object getItem(int i){return items.get(i);}
-  public long getItemId(int i){return items.get(i).id.hashCode();}
-  public boolean hasStableIds(){return true;}
-  public View getView(int i,View old,ViewGroup parent){
-   Row r=items.get(i);LinearLayout wrap=box(false);wrap.setPadding(0,dp(4),0,dp(4));
+ static final class Entry {
+  final String id,title,tag,meta;
+  final int number,color;
+  Entry(Row r,int n){id=r.id;title=r.title;tag=r.tag;meta=r.meta;number=n;color=r.color;}
+ }
+ static final DiffUtil.ItemCallback<Entry> DIFF=new DiffUtil.ItemCallback<Entry>(){
+  public boolean areItemsTheSame(Entry a,Entry b){return a.id.equals(b.id);}
+  public boolean areContentsTheSame(Entry a,Entry b){
+   return a.color==b.color&&a.number==b.number&&a.meta.equals(b.meta)&&a.title.equals(b.title)&&a.tag.equals(b.tag);
+  }
+ };
+ final androidx.recyclerview.widget.ListAdapter<Entry,StationHolder> adapter=
+  new androidx.recyclerview.widget.ListAdapter<Entry,StationHolder>(DIFF){
+   public StationHolder onCreateViewHolder(ViewGroup parent,int type){return new StationHolder(box(false));}
+   public void onBindViewHolder(StationHolder holder,int position){holder.bind(getItem(position));}
+  };
+ final class StationHolder extends RecyclerView.ViewHolder {
+  final TextView number,meta,title,tag;
+  final View dot;
+  String key;
+  StationHolder(LinearLayout wrap){
+   super(wrap);
+   wrap.setLayoutParams(new RecyclerView.LayoutParams(-1,-2));
+   wrap.setPadding(0,dp(4),0,dp(4));wrap.setFocusable(true);wrap.setBackground(states(BG));
+   wrap.setOnClickListener(v->{for(Row r:items)if(r.id.equals(key)){r.action.run();return;}});
+   wrap.setOnLongClickListener(v->{
+    for(Row r:items)if(r.id.equals(key)){
+     if(matchesTab){openMatch(key,true);return true;}
+     Channel c=visibleChannels.get(r.station);
+     if(c==null||check.ready(c).isEmpty())return false;
+     showAlternatives(c);return true;
+    }
+    return false;
+   });
    LinearLayout card=box(false);card.setPadding(dp(8),dp(11),dp(6),dp(11));
-   TextView number=txt(String.format(Locale.ROOT,"%02d",i+1),tv?31:26,0xff887b76,true);number.setTypeface(display);
+   number=txt("",tv?31:26,0xff887b76,true);number.setTypeface(display);
    number.setPadding(0,0,dp(10),0);card.addView(number);
    LinearLayout left=box(true);
-   TextView meta=txt(r.meta,12,ACCENT,true);meta.setMaxLines(2);meta.setPadding(0,0,0,dp(7));left.addView(meta);
-   TextView title=txt(r.title.toUpperCase(r.id.startsWith("tr/")?new Locale("tr"):Locale.ROOT),tv?22:19,TEXT,true);title.setTypeface(display);title.setLineSpacing(dp(3),1);left.addView(title);
+   meta=txt("",12,ACCENT,true);meta.setMaxLines(2);meta.setPadding(0,0,0,dp(7));left.addView(meta);
+   title=txt("",tv?22:19,TEXT,true);title.setTypeface(display);title.setLineSpacing(dp(3),1);left.addView(title);
    card.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-   TextView tag=txt(r.tag,13,r.color==GREEN?TEXT:r.color,true);tag.setGravity(17);tag.setBackground(pill(PANEL,9));tag.setPadding(dp(8),dp(10),dp(8),dp(10));
+   tag=txt("",13,TEXT,true);tag.setGravity(17);tag.setBackground(pill(PANEL,9));tag.setPadding(dp(8),dp(10),dp(8),dp(10));
    LinearLayout badge=box(false);badge.setBackground(pill(PANEL,9));
    badge.setPadding(dp(10),0,0,0);
-   View dot=new View(Main.this){
+   dot=new View(Main.this){
     @Override protected void onDraw(Canvas canvas){
      long now=SystemClock.uptimeMillis();
      boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled()&&hasWindowFocus()&&isShown();
@@ -522,10 +558,16 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
     }
    };
    dot.setContentDescription("Canlı");
-   if(r.color==GREEN)badge.addView(dot,dp(14),dp(14));badge.addView(tag);
-   card.addView(badge);wrap.addView(card,-1,-2);return wrap;
+   badge.addView(dot,dp(14),dp(14));badge.addView(tag);
+   card.addView(badge);wrap.addView(card,-1,-2);
   }
- };
+  void bind(Entry r){
+   key=r.id;number.setText(String.format(Locale.ROOT,"%02d",r.number));
+   meta.setText(r.meta);title.setText(r.title.toUpperCase(key.startsWith("tr/")?new Locale("tr"):Locale.ROOT));
+   tag.setText(r.tag);tag.setTextColor(r.color==GREEN?TEXT:r.color);
+   dot.setVisibility(r.color==GREEN?View.VISIBLE:View.GONE);
+  }
+ }
  void site(String name,String url){
   TextView link=button(name+" ↗",()->{
    if(resumed&&foreground&&stopped){
@@ -554,6 +596,32 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   Set<String> focus=matchesTab&&board!=null&&now-board.updated<180000?board.broadcasts:Collections.emptySet();
   check.scan(check.nextStations(stations,football,data.schedule,national,now,focus),true);
  }
+ final Runnable recheck=this::recheckSources;
+ void recheckSources(){
+  if(!foreground||!resumed)return;
+  if(stopped)render(false);
+  else if(current!=null){
+   scanBackups(current);
+   handler.postDelayed(recheck,60000);
+  }
+ }
+ void verifyNext(List<Channel> channels){
+  if(!foreground||!resumed||!stopped||verifier.busy()||check.closed)return;
+  String best=null;int priority=-1;long now=System.currentTimeMillis();
+  for(Channel c:channels){
+   if(c.urls.isEmpty())continue;
+   boolean live=board!=null&&now-board.updated<180000&&board.broadcasts.contains(c.id);
+   if(!live&&football.rank(c,data.schedule,now)==FootballChannels.HIDDEN)continue;
+   int tier=-1;
+   for(String url:c.urls.keySet()){
+    SignalCheck.Signal s=check.results.get(url);
+    if(s==null||s.decoderTried||s.decoderTarget<1080||check.pending.contains(url)||!check.canMeasure(url))continue;
+    if(tier<0)tier=(live?20000:0)+(check.best(c)==0?10000:0);
+    if(tier+s.decoderTarget>priority){priority=tier+s.decoderTarget;best=url;}
+   }
+  }
+  if(best!=null)verifier.start(this,check,best);
+ }
  void render(boolean reset){
   if(!stopped||isDestroyed())return;
   if(visitingGuide&&!resumed){
@@ -572,6 +640,9 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   ArrayList<Channel> channels=new ArrayList<>(source.values());
   // Keep discovery independent of the visible list, including during a search.
   scanLibrary(channels);
+  verifyNext(channels);
+  handler.removeCallbacks(recheck);
+  if(resumed&&foreground)handler.postDelayed(recheck,60000);
   scanProgress=check.progress(channels,football,data.schedule,national,loading,System.currentTimeMillis());
   // Discover across both menus. Keep the row even when the last URL later fails.
   for(Channel c:channels){
@@ -638,9 +709,11 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  // Keystrokes filter the last rendered menu without touching the discovery queue.
  void filterRows(boolean reset){
-  int first=list.getFirstVisiblePosition(),y=list.getChildCount()>0?list.getChildAt(0).getTop():0;
-  String anchor=first>=0&&first<items.size()?items.get(first).id:"";
-  int focus=list.getSelectedItemPosition();String active=focus>=0&&focus<items.size()?items.get(focus).id:"";
+  int first=layout.findFirstVisibleItemPosition();
+  View top=layout.findViewByPosition(first);
+  int y=top==null?0:top.getTop();
+  List<Entry> old=adapter.getCurrentList();
+  String anchor=first>=0&&first<old.size()?old.get(first).id:"";
   items.clear();visibleChannels.clear();
   for(Row row:menuRows){
    if(!query.isEmpty()&&!searchIndex.get(row.station).contains(query))continue;
@@ -649,7 +722,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    if(item!=null)visibleChannels.put(row.station,item);
 
   }
-  boolean scanning=loading||!check.pending.isEmpty()||!check.backoff.isEmpty()||data.date==0&&error.isEmpty();
+  boolean scanning=loading||verifier.busy()||!check.pending.isEmpty()||!check.backoff.isEmpty()||data.date==0&&error.isEmpty();
   if(matchesTab){
    int total=board==null?0:board.games.size();
    sub.setText(items.size()+" maç · Basılı tutarak yayın seç"+(guideError.isEmpty()?"":" · "+guideError));
@@ -664,12 +737,19 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:
    national?"Şu an 1080p ve üzeri yayın doğrulanamadı":"Şu an 1080p ve üzeri futbol kanalı doğrulanamadı");
   }
-  adapter.notifyDataSetChanged();
-  if(reset||!tv&&first==0&&y>=0)list.setSelection(0);
-  else for(int i=0;i<items.size();i++){
-   if(tv&&list.hasFocus()&&items.get(i).id.equals(active)){list.setSelection(i);break;}
-   if(!tv&&items.get(i).id.equals(anchor)){list.setSelectionFromTop(i,y);break;}
-  }
+  empty.setVisibility(items.isEmpty()?View.VISIBLE:View.GONE);
+  ArrayList<Entry> next=new ArrayList<>(items.size());
+  for(Row row:items)next.add(new Entry(row,next.size()+1));
+  adapter.submitList(next,()->{
+   if(isDestroyed()||list.getScrollState()!=RecyclerView.SCROLL_STATE_IDLE)return;
+   if(reset)layout.scrollToPositionWithOffset(0,0);
+   else if(!tv&&top!=null&&top.getTop()==y&&layout.findFirstVisibleItemPosition()==first&&(first>0||y<0)){
+    for(Entry row:next)if(row.id.equals(anchor)){
+     if(row.number-1!=first)layout.scrollToPositionWithOffset(row.number-1,y);
+     break;
+    }
+   }
+  });
  }
  String requested;
  LinearLayout choices;
@@ -834,6 +914,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   }
  }
  void advance(){
+  verifier.cancel();
   List<String> all=alternatives();
   if(requested!=null&&(all.remove(requested)||check.canMeasure(requested)))all.add(0,requested);
   requested=null;
@@ -864,15 +945,18 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   String url=all.get(0);tried.add(url);
   int token=++playId;stopped=false;ready=false;label=current.name;preparedStream=url;
   page.setVisibility(View.GONE);cinema.setVisibility(View.VISIBLE);reveal();
+  bufferEpoch++;bufferSince=lastJump=0;windowRetried=false;
   frameSeen=false;sizeToken++;stationTitle.setText(label);
   mask.setVisibility(View.VISIBLE);busy.setVisibility(View.VISIBLE);pause.requestFocus();quality.setText("Görüntü kontrol ediliyor…");
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   screen.setSystemUiVisibility(5894);
   engine.stop();engine.setVolume(0);
   engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-    .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,1080).setForceHighestSupportedBitrate(true).build());
+    .setViewportSize(Integer.MAX_VALUE,Integer.MAX_VALUE,true).setMinVideoSize(0,1080).setForceHighestSupportedBitrate(false).build());
   engine.setMediaItem(MediaItem.fromUri(url));engine.prepare();engine.play();
   scanBackups(current);
+  handler.removeCallbacks(recheck);
+  if(foreground&&resumed)handler.postDelayed(recheck,60000);
   handler.postDelayed(()->{if(playId==token&&!ready&&!stopped)failed();},15000);
  }
  void failed(){
@@ -885,7 +969,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   cinema=new FrameLayout(this);cinema.setBackgroundColor(Color.BLACK);cinema.setVisibility(View.GONE);screen.addView(cinema,-1,-1);
   surface=new SurfaceView(this);cinema.addView(surface,new FrameLayout.LayoutParams(-1,-1,17));
   mask=new View(this);mask.setBackgroundColor(Color.BLACK);cinema.addView(mask,-1,-1);
-  engine=PlaybackService.acquire(this);engine.setVideoSurfaceView(surface);engine.addListener(this);
+  engine=PlaybackService.acquire(this);engine.addAnalyticsListener(stats);engine.setVideoSurfaceView(surface);engine.addListener(this);
   frameSync=new TvFrameSync(surface,engine,matchFps());
   busy=new ProgressBar(this);
   busy.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
@@ -930,8 +1014,8 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  @Override public void onTracksChanged(Tracks tracks){
   if(stopped)return;
-  TrackSelectionOverride override=MatchTracks.highest(tracks);
-  if(override!=null)engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setOverrideForType(override).build());
+  TrackSelectionOverride override=MatchTracks.adaptive(tracks);
+  if(override!=null&&!override.equals(engine.getTrackSelectionParameters().overrides.get(override.mediaTrackGroup)))engine.setTrackSelectionParameters(engine.getTrackSelectionParameters().buildUpon().setOverrideForType(override).build());
  }
  @Override public void onVideoSizeChanged(VideoSize size){
   if(stopped||recovering||size.height<=0)return;
@@ -970,16 +1054,32 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
  }
  @Override public void onPlaybackStateChanged(int state){
   if(stopped)return;
-  if(state==Player.STATE_BUFFERING)busy.setVisibility(View.VISIBLE);
+  int epoch=++bufferEpoch;
+  long now=SystemClock.elapsedRealtime();
+  if(state==Player.STATE_BUFFERING){
+   busy.setVisibility(View.VISIBLE);
+   bufferSince=ready&&engine.getPlayWhenReady()?now:0;
+  }else{
+   long since=bufferSince;bufferSince=0;
+   if(state==Player.STATE_READY&&since>0&&now-since>=2000&&(lastJump==0||now-lastJump>=12000)
+     &&engine.getPlayWhenReady()&&engine.isCurrentMediaItemLive()){
+    lastJump=now;engine.seekToDefaultPosition();
+   }
+  }
   if(state==Player.STATE_READY&&ready&&mask.getVisibility()!=View.VISIBLE)busy.setVisibility(View.GONE);
   if(state==Player.STATE_ENDED){failed();return;}
   if(state==Player.STATE_BUFFERING&&ready){
    int token=playId;
-   handler.postDelayed(()->{if(playId==token&&!stopped&&engine.getPlayWhenReady()&&engine.getPlaybackState()==Player.STATE_BUFFERING)failed();},15000);
+   handler.postDelayed(()->{if(epoch==bufferEpoch&&playId==token&&!stopped&&engine.getPlayWhenReady()&&engine.getPlaybackState()==Player.STATE_BUFFERING)failed();},15000);
   }
  }
  @Override public void onPlayWhenReadyChanged(boolean play,int reason){pause.setText(play?"Duraklat":"Oynat");}
- @Override public void onPlayerError(PlaybackException e){failed();}
+ @Override public void onPlayerError(PlaybackException e){
+  if(!stopped&&!recovering&&!windowRetried&&e.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW){
+   windowRetried=true;engine.seekToDefaultPosition();engine.prepare();return;
+  }
+  failed();
+ }
  void stopVideo(){
   fixtureId="";closePicker();fill=false;resize.setText("Sığdır");recovering=false;stopped=true;ready=false;playId++;
   handler.removeCallbacks(hide);mask.setVisibility(View.VISIBLE);engine.pause();engine.setVolume(0);
@@ -1016,6 +1116,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   GuideVisitService.end(this);
  }
  void pauseScanning(){
+  verifier.cancel();handler.removeCallbacks(recheck);
   handler.removeCallbacks(refreshGames);refreshing=false;
   handler.removeCallbacks(updateProgramme);
   endGuideVisit();
@@ -1050,7 +1151,10 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   endGuideVisit();
   resumeScanning();
   if(returning&&foreground){render(false);if(matchesTab)refreshGames();}
-  if(!stopped)reveal();
+  if(!stopped){
+   reveal();handler.removeCallbacks(recheck);
+   if(foreground)handler.postDelayed(recheck,60000);
+  }
  }
  @Override protected void onUserLeaveHint(){
   super.onUserLeaveHint();
@@ -1063,19 +1167,19 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(enabled){pauseScanning();controls.setVisibility(View.GONE);}else{resumeScanning();if(!stopped)reveal();}
  }
  @Override protected void onPause(){
-  resumed=false;
+  resumed=false;verifier.cancel();
   if(!visitingGuide||isFinishing())pauseScanning();
   super.onPause();
  }
  @Override protected void onStop(){
-  resumed=false;
+  resumed=false;verifier.cancel();
   if(!visitingGuide||isFinishing())pauseScanning();
   if(!stopped)stopVideo();
   frameSync.visible(false);super.onStop();
  }
  @Override protected void onDestroy(){
   resumed=false;pauseScanning();unregisterReceiver(screenState);handler.removeCallbacksAndMessages(null);
-  if(cast!=null)cast.close();frameSync.close();engine.removeListener(this);engine.stop();engine.clearVideoSurfaceView(surface);PlaybackService.detach();
+  if(cast!=null)cast.close();frameSync.close();engine.removeAnalyticsListener(stats);engine.removeListener(this);engine.stop();engine.clearVideoSurfaceView(surface);PlaybackService.detach();
   super.onDestroy();
  }
  static int sampleDecision(int required,int measured,byte[] previous,byte[] current,int retries){

@@ -12,6 +12,8 @@ final class SignalCheck {
   final long when=SystemClock.elapsedRealtime();
   final String host,reason;
   final int decoderTarget;
+  boolean decoderTried;
+  long retryAt;
   Signal(int h,int rate){this(h,rate,"");}
   Signal(int h,int rate,String host){this(h,rate,host,h>0?"":"Oynatma hatası");}
   Signal(int h,int rate,String host,String why){this(h,rate,host,why,0);}
@@ -52,6 +54,22 @@ final class SignalCheck {
  final Set<String> retried=new HashSet<>(),backoff=new HashSet<>();
  final Map<String,Boolean> preferred=new HashMap<>();
  final Map<String,Integer> lastHeight=new HashMap<>();
+ static final long RECHECK_MS=180000;
+ boolean stale(String u){
+  Signal s=results.get(u);
+  if(s==null||s.height<1080)return false;
+  long now=SystemClock.elapsedRealtime();
+  return now>=s.retryAt&&now-s.when>=RECHECK_MS;
+ }
+ boolean deferTransient(String url,Signal failure){
+  Signal s=valid(url);
+  if(s==null||s.height<1080||s.retryAt!=0||
+     !("Zaman aşımı".equals(failure.reason)||"Bağlantı hatası".equals(failure.reason)))return false;
+  // Keep a previously verified stream through one transient recheck only.
+  s.retryAt=SystemClock.elapsedRealtime()+5000;
+  main.postDelayed(this::notifySoon,5000);
+  return true;
+ }
  void refresh(){
   // Retain live measurements until their normal expiry and let pending checks finish.
   results.entrySet().removeIf(e->e.getValue().height<1080||valid(e.getKey())==null);
@@ -89,7 +107,7 @@ final class SignalCheck {
  void close(){closed=true;session++;backoff.clear();active.clear();pending.clear();libraryPending.clear();deadlines.close();requests.cancel();threads.shutdownNow();selectedThreads.shutdownNow();libraryThreads.shutdownNow();main.removeCallbacksAndMessages(null);}
  Signal valid(String url){
   Signal s=results.get(url);
-  return s!=null&&(s.height>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
+  return s!=null&&(s.height>=1080||s.decoderTarget>=1080||SystemClock.elapsedRealtime()-s.when<45000)&&!NetworkPolicy.expired(url,System.currentTimeMillis())?s:null;
  }
  int height(String url){Signal s=valid(url);return s==null||s.height<1080?0:s.height;}
  // Report only the selected tab. One URL may serve several aliases.
@@ -152,7 +170,7 @@ final class SignalCheck {
     String u=entry.getKey();
     if(pending.contains(u)){busy++;continue;}
     Signal measured=results.get(u);
-    if(measured!=null){attempted++;verified|=measured.height>=1080;continue;}
+    if(measured!=null&&!stale(u)){attempted++;verified|=measured.height>=1080;continue;}
     int hint=Math.max(entry.getValue(),lastHeight.getOrDefault(u,0));
     if(NetworkPolicy.expired(u,now))continue;
     if(next!=null&&retried.contains(u)!=retried.contains(next)){
@@ -175,7 +193,7 @@ final class SignalCheck {
       String url=e.getKey();
       if(results.containsKey(url)||retried.contains(url)||NetworkPolicy.expired(url,now))continue;
       int h=Math.max(e.getValue(),lastHeight.getOrDefault(url,0));
-      if(h>bestHint&&!hosts.contains(c.deliveryOrigins.getOrDefault(url,origin(url)))){
+      if(h>bestHint&&!hosts.contains(deliveryHost(c,url))){
        mirror=url;bestHint=h;
       }
      }
@@ -223,9 +241,9 @@ final class SignalCheck {
     paired.put(u,origins.getOrDefault(u,""));
    }
   Map<String,Integer> tasks=new LinkedHashMap<>();
-  // Only queue each library URL once per session. A channel retry is explicit.
+  // Revisit confirmed URLs after their freshness interval. Share work across aliases.
   for(BroadcastGuide.Channel c:channels)c.urls.forEach((url,h)->{
-   if(!pending.contains(url)&&(!library||!results.containsKey(url)))
+   if(!pending.contains(url)&&(!library||!results.containsKey(url)||stale(url)))
     tasks.merge(url,Math.max(h,lastHeight.getOrDefault(url,0)),Math::max);
   });
   List<String> sorted=new ArrayList<>(tasks.keySet());
@@ -243,7 +261,7 @@ final class SignalCheck {
    if(library&&libraryFull())break;
    Signal old=valid(url);
    if(pending.contains(url)||NetworkPolicy.expired(url,System.currentTimeMillis()))continue;
-   if(old!=null)continue;
+   if(old!=null&&!stale(url))continue;
    pending.add(url);
    int token=generation.getOrDefault(url,0);
    String approved=paired.get(url);
@@ -258,7 +276,7 @@ final class SignalCheck {
      if(probe.best!=null)return probe.best;
      int h=sample==null?0:VideoHeight.read(sample.data);
      String why=h>=1080?"":h>0?h+"p ölçüldü":sample==null?"Akış okunamadı":"Görüntü ölçülemedi";
-     result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost,why,sample!=null&&h==0?sample.decoderTarget:0);
+     result=new Signal(h>=1080?h:0,sample==null?0:sample.kbps,sample==null?"":sample.deliveryHost,why,sample!=null&&h<1080?sample.decoderTarget:0);
      if(h>=1080)result.fps=VideoHeight.fps(sample.data);
     }catch(Feeds.Denied denied){result=new Signal(0,0,"","Erişim reddedildi");}
      catch(java.net.SocketTimeoutException timeout){result=new Signal(0,0,"","Zaman aşımı");}
@@ -281,8 +299,9 @@ final class SignalCheck {
        retry.offer(url,tasks.get(url));retry.deliveryOrigins.put(url,latest);
        scan(Collections.singletonList(retry));notifySoon();return;
       }
+      if(value.height==0&&deferTransient(url,value)){notifySoon();return;}
       // Retry a transient transport error once, after fresh addresses.
-      if(library&&value.height==0&&("Zaman aşımı".equals(value.reason)||"Bağlantı hatası".equals(value.reason))&&retried.add(url)){
+      if(library&&value.height==0&&height(url)==0&&("Zaman aşımı".equals(value.reason)||"Bağlantı hatası".equals(value.reason))&&retried.add(url)){
        results.put(url,value);backoff.add(url);
        main.postDelayed(()->{
         if(closed||epoch!=session)return;
@@ -314,6 +333,10 @@ final class SignalCheck {
    if(s!=null&&s.height==0&&!s.reason.equals("Erişim reddedildi"))results.remove(url);
   }
   scan(Collections.singletonList(c));
+ }
+ static String deliveryHost(BroadcastGuide.Channel channel,String url){
+  String paired=origin(channel.deliveryOrigins.getOrDefault(url,""));
+  return paired.isEmpty()?origin(url):paired;
  }
  String host(String url){
   Signal s=results.get(url);
