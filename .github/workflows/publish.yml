@@ -1,0 +1,25 @@
+name: Publish signed Lydia Live 12.2
+on:
+  push:
+    branches: ['distribution/v12.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed Android package
+        run: |
+          set -euo pipefail
+          echo "6bea977c82438bfe6dfd00542a5c3c057c1a197dc00c206247f4f63660b29925  Lydia-Live-12.2.apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Lydia-Live-12.2.apk | grep -F '6356942fa39e59f50db3eae3b89756271b2e0bf944d28783fdaec8a7635de62d'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v12.2 Lydia-Live-12.2.apk SHA256SUMS --target 2cc47b0e83223e271f6b6949d095b585cf89002c --title 'Lydia Live 12.2' --notes-file RELEASE-12.2.md --latest
