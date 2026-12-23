@@ -425,7 +425,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  12.1").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  12.2").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
    if(i==4)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),12);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==5)xmlFile(null);

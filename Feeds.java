@@ -744,6 +744,18 @@ class Feeds {
    return addresses.length>0;
   }catch(Exception invalid){return false;}
  }
+ // ATV publishes a bandwidth-only master with a rotating HTTP rendition.
+ // Limit the exception to this exact pair, never redirects or other feeds.
+ static boolean atvMaster(URL root){
+  return "https".equals(root.getProtocol())&&"raw.githubusercontent.com".equals(root.getAuthority())
+    &&"/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8".equals(root.getPath())
+    &&root.getQuery()==null&&root.getRef()==null;
+ }
+ static boolean atvLayer(URL root,URL child){
+  return atvMaster(root)&&"http".equals(child.getProtocol())&&"31.43.191.202:8008".equals(child.getAuthority())
+    &&child.getPath().matches("/sunshine/[A-Za-z0-9_-]+/hls/index[.]m3u8")
+    &&child.getQuery()==null&&child.getRef()==null;
+ }
  static List<String> hdLayers(String base,String manifest)throws Exception{
   return hdLayers(base,manifest,null,new HashSet<>());
  }
@@ -754,7 +766,7 @@ class Feeds {
   if(root.getUserInfo()==null&&normalPort(root)){
    for(Level layer:variants(base,manifest,true)){
     URL child=new URL(layer.url);
-    if(layer.h>4320||(!delivery(root,child)&&!pairedLayer(root,child,approved))||layer.url.equals(base))continue;
+    if(layer.h>4320||(!delivery(root,child)&&!atvLayer(root,child)&&!pairedLayer(root,child,approved))||layer.url.equals(base))continue;
     // A high bitrate is only a sampling hint. Publish the measured size.
     if(layer.h>=1080)choices.add(layer.url);
     else if(layer.h==0&&layer.rate>=256000)unknown.add(layer.url);
@@ -831,7 +843,7 @@ class Feeds {
  private static Sample manifestSample(URL root,boolean master,java.util.function.ToIntFunction<byte[]> measure,int redirects,String approved,java.util.function.BiConsumer<Sample,Integer> progress)throws Exception{
   String media=root.toString();
   HttpURLConnection manifest=ScanScope.open(root);
-  manifest.setConnectTimeout(3500);manifest.setReadTimeout(4500);
+  manifest.setConnectTimeout(3500);manifest.setReadTimeout(atvMaster(root)?9000:4500);
   manifest.setInstanceFollowRedirects(false);manifest.setUseCaches(false);
   manifest.setRequestProperty("User-Agent",NetworkPolicy.AGENT);
   String body;
