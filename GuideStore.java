@@ -317,7 +317,14 @@ class GuideStore {
     sports.classify(part.pool.values());
    }else if(path.equals("bein.json"))BroadcastGuide.primary(part.pool,body);
    else if(path.equals("tools/bein_sources.json"))BroadcastGuide.primaryCandidates(part.pool,body);
-   else if(path.equals("channels.json"))BroadcastGuide.domestic(part.pool,body);
+   else if(path.equals("channels.json")){
+    try{BroadcastGuide.domestic(part.pool,body);}catch(Exception invalid){part.failed++;}
+    if(!part.hasAddresses()){
+     String mirror=NetworkPolicy.mirror(NetworkPolicy.ROOT+path);
+     if(!mirror.isEmpty()){body=get(mirror,240000,force);BroadcastGuide.domestic(part.pool,body);}
+    }
+    if(part.hasAddresses())app.getSharedPreferences("guide11",0).edit().putString("nationalCatalog",body).apply();
+   }
    else{
     BroadcastGuide.playlist(part.pool,body);
     part.guide.extend(part.pool,body,sports);
@@ -377,7 +384,7 @@ class GuideStore {
     try{sports.includeNational(read(app.getAssets().open("tr_national.json")));}
     catch(Exception unavailable){r.failed++;}
     long limit=System.nanoTime()+TimeUnit.SECONDS.toNanos(16);
-    String[] directories={"bein.json",SportsDirectory.FEED,"tools/bein_sources.json","channels.json","sports.m3u","tools/football_hd.m3u",
+    String[] directories={"channels.json","bein.json",SportsDirectory.FEED,"tools/bein_sources.json","sports.m3u","tools/football_hd.m3u",
      "https://iptv-org.github.io/iptv/categories/sports.m3u"};
     CompletionService<Result> queue=new ExecutorCompletionService<>(io);
     for(String path:directories)queue.submit(()->directory(path,force,sports));
@@ -388,6 +395,13 @@ class GuideStore {
     for(String url:guides.keySet())jobs.put(url,io.submit(()->get(url,600000,force)));
     if(force&&!closed){
      Result archive=new Result();
+     String cached=app.getSharedPreferences("guide11",0).getString("nationalCatalog","");
+     if(!cached.isEmpty())try{
+      Result previous=new Result();
+      BroadcastGuide.domestic(previous.pool,cached);
+      previous.pool.values().removeIf(c->!c.national());
+      if(previous.hasAddresses()&&!closed)early.accept(previous);
+     }catch(Exception invalid){app.getSharedPreferences("guide11",0).edit().remove("nationalCatalog").apply();}
      restore(archive.guide,sports);
      archive.guide.broadcasters.putAll(archive.guide.learned);
      if(!archive.guide.learned.isEmpty())early.accept(archive);

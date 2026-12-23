@@ -67,3 +67,9 @@ Canlı DASH yayınları için Media3 manifest okuyucusu kullanılır. Çözünü
 - Test ortamında `python3 -m pip install -r tools/quality-requirements.txt` ve `python3 -m tools.quality_audit` komutlarıyla RapidFuzz bölgesel isim çakışmalarını ve m3u8 ile FFmpeg kalite geçişini kontrol edin. Yakın isimler otomatik birleştirilmez.
 - Docker ve FFmpeg bulunan bir Linux makinede `bash tools/test_delivery.sh` yerel MediaMTX yayınında Toxiproxy üzerinden kopma, yedek ve geri gelme durumlarını ölçer. Bağlantı noktaları yalnızca yerel makineye açılır.
 - Android cihazda yüklü uygulama için `maestro test tests/maestro-lydia.yaml` sekmeler ile aramayı sınar. Canlı yayın hakları veya TV donanım performansı bu senaryoda ölçülmez.
+
+## 12.1 · TR ULUSAL
+
+25 ulusal kanalın kartı yayın aranırken de listede kalır. Doğrulanmış bir bağlantı varsa çözünürlük ve oynatma seçeneği görünür. Diğer durumlarda **Yayıncı ↗** veya **S Sport Plus ↗** etiketi görünür. Bu seçenekler yalnızca kullanıcı seçince yayıncının sayfasına veya uygulamasına geçer. S Sport Plus abonelik gerektirebilir. Yeşil işaret ve doğrulanan kanal sayısı yalnızca en az 1080p ölçülen bağlantılara aittir.
+
+Son alınan ulusal katalog yeni veriler gelene kadar taramayı başlatabilir. Önceki çözünürlük bilgisi doğrulama yerine geçmez. Birbirine karşılık gelen dört yayıncı sunucu çifti HTTPS üzerinden ayrı ayrı kontrol edilir.

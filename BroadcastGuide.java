@@ -48,6 +48,10 @@ final class BroadcastGuide {
   StationId id=StationId.parse(cleaned);
   if(id!=null&&!id.region.isEmpty()&&!id.region.equals(region))return "";
   String title=Directory.key(cleaned);
+  if(region.equals("tr")){
+   if(title.equals("ssport1"))title="ssport";
+   if(title.equals("nowtv"))title="now";
+  }
   if(region.equals("it")&&(title.equals("solocalcio")||title.equals("solocalcioitalia")))title="sportitaliasolocalcio";
   if(region.equals("il")){
    if(title.equals("sport5"))title="5sport";

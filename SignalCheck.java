@@ -208,6 +208,8 @@ final class SignalCheck {
    }
    int order=(busy>0?50000:0)+(retried.contains(next)?200000:0)+(verified?100000:0)+(live?(c.national()?-21000:-20000):c.inMenu(national)?0:10000)+Math.min(999,attempted)*10+rank*2+(fast?0:1);
    if(verified&&live)order+=20000;
+   if(national&&c.national()&&!verified&&busy==0&&attempted==0&&c.nationalOrder<30)
+    order-=3000-c.nationalOrder;
    selected.add(new Pick(c,next,order,quality));
   }
   selected.sort(Comparator.comparingInt((Pick p)->p.priority).thenComparingInt(p->-p.quality));

@@ -719,6 +719,11 @@ class Feeds {
   if(!"https".equals(root.getProtocol())||!"https".equals(child.getProtocol())
       ||!normalPort(root)||!normalPort(child)||root.getUserInfo()!=null||child.getUserInfo()!=null)return false;
   String src=root.getHost().toLowerCase(Locale.ROOT),dst=child.getHost().toLowerCase(Locale.ROOT);
+  // Only observed publisher pairs, never transfer to an arbitrary CDN tenant.
+  if(src.equals("demiroren.daioncdn.net")||src.equals("ciner.daioncdn.net")||
+     src.equals("tv8.daioncdn.net")||src.equals("dogus.daioncdn.net")){
+   return dst.equals(src.replace(".daioncdn.net","-live.daioncdn.net"));
+  }
   if(src.equals("trt.daioncdn.net"))return dst.endsWith(".medya.trt.com.tr");
   return src.endsWith(".il.cdn-redge.media")&&dst.endsWith(".il.cdn-redge.media");
  }

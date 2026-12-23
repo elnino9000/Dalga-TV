@@ -301,8 +301,37 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   if(searchField.length()>0)searchField.setText("");
   render(true);
  }
+ final Map<String,String> services=new LinkedHashMap<>();
+ void nationalServices(){
+  if(!services.isEmpty())return;
+  try{
+   org.json.JSONObject json=new org.json.JSONObject(GuideStore.read(getAssets().open("tr_services.json")));
+   for(Iterator<String> it=json.keys();it.hasNext();){
+    String name=it.next(),url=json.getString(name);
+    if(!url.startsWith("https://"))continue;
+    Channel c=channel(sessionChannels,name,"tr");
+    services.put(c.id,url);
+   }
+  }catch(Exception bad){android.util.Log.w("Lydia","Ulusal yayıncılar okunamadı");}
+ }
+ static boolean subscription(String url){return "https://app.ssportplus.com/".equals(url);}
+ void openService(String name,String url){
+  closePicker();
+  try{
+   Intent launch=null;
+   if(subscription(url)){
+    if(tv)launch=getPackageManager().getLeanbackLaunchIntentForPackage("com.ssportplus.dice");
+    if(launch==null)launch=getPackageManager().getLaunchIntentForPackage("com.ssportplus.dice");
+   }
+   if(launch==null)launch=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
+   startActivity(launch);
+  }catch(ActivityNotFoundException|SecurityException e){
+   dialog().setTitle(name).setMessage("Yayıncı uygulaması veya tarayıcı gerekli.\n"+url).setPositiveButton("Tamam",null).show();
+  }
+ }
  void load(boolean force){
   if(loading||!foreground||loaded&&!force)return;
+  nationalServices();
   loaded=false;
   if(force)freshEntry=true;
   boolean refreshSources=freshEntry;
@@ -396,7 +425,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   });
  }
  void settings(){
-  dialog().setTitle("Lydia Live  ·  12.0").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
+  dialog().setTitle("Lydia Live  ·  12.1").setItems(new String[]{"M3U listesi ekle","Kişisel listeleri kaldır","Kare hızı uyumu  ·  "+(matchFps()?"Açık":"Kapalı"),"Tarama durumu","XMLTV rehberi seç","XMLTV rehberini kaldır"},(d,i)->{
    if(i==4)try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),12);}
    catch(Exception e){note("Dosya seçici bulunamadı");}
    if(i==5)xmlFile(null);
@@ -485,7 +514,7 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
   }
   prefs.edit().remove("personal").putStringSet("playlists",docs).apply();
   if(selection==null){
-   sessionChannels.clear();menuRows.clear();searchIndex.clear();data=new GuideStore.Result();check.restart();render(false);
+   sessionChannels.clear();services.clear();menuRows.clear();searchIndex.clear();data=new GuideStore.Result();check.restart();render(false);
   }
   if(loading)freshEntry=true;
   else load(true);
@@ -702,8 +731,11 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
    List<String> links=check.allReady(c,Collections.emptySet());
    String tag=links.isEmpty()?(!Collections.disjoint(c.urls.keySet(),check.pending)?"Ölçülüyor":"Tekrar dene")
     :"▶ "+check.results.get(links.get(0)).height+"p"+(links.size()>1?"\n"+links.size()+" bağlantı":"");
+   String service=services.get(c.id);
+   if(links.isEmpty()&&service!=null)tag=subscription(service)?"S Sport Plus ↗":"Yayıncı ↗";
    searchIndex.computeIfAbsent(c.id,k->Feeds.norm(c.searchText()));
    String meta=c.territory();
+   if(links.isEmpty()&&service!=null)meta+=subscription(service)?" · Abonelik":" · Resmî site";
    int rank=football.rank(c,data.schedule,now);
    if(rank==FootballChannels.LIVE)meta="Rehberde canlı maç  ·  "+meta;
    else if(rank==FootballChannels.SOON)meta="Yakında maç  ·  "+meta;
@@ -753,7 +785,13 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      total+" canlı maç · "+(scanning?"Yayınlar aranıyor…":"1080p yayın doğrulanamadı"));
   }else{
   int count=visibleChannels.size();
-  sub.setText(count+" kanal"+(!items.isEmpty()&&!items.get(0).station.equals(items.get(0).id)?" · Kaynaklar için basılı tut":"")+(scanProgress.isEmpty()?(scanning?" · Taranıyor…":""):" · "+scanProgress)
+  String availability="";
+  if(national&&!services.isEmpty()){
+   int playable=0;
+   for(Channel station:visibleChannels.values())if(check.best(station)>=1080)playable++;
+   availability=" · "+playable+" doğrulandı";
+  }
+  sub.setText(count+" kanal"+availability+(!items.isEmpty()&&!items.get(0).station.equals(items.get(0).id)?" · Kaynaklar için basılı tut":"")+(scanProgress.isEmpty()?(scanning?" · Taranıyor…":""):" · "+scanProgress)
    +(error.isEmpty()?"":"  ·  "+error));
   empty.setText(!query.isEmpty()?"Aramayla eşleşen kanal yok":
    scanning?"1080p ve üzeri yayınlar aranıyor…":!error.isEmpty()?error:
@@ -888,6 +926,14 @@ public class Main extends androidx.fragment.app.FragmentActivity implements Play
      .setNegativeButton("Vazgeç",null).show();
    });
    vault.setTextSize(13);choices.addView(vault,-1,dp(48));
+  }
+  String service=services.get(c.id),serviceName=c.name;
+  if(stopped&&service!=null){
+   boolean paid=subscription(service);
+   TextView site=button(paid?"S Sport Plus’ı aç ↗":"Resmî yayın sayfası ↗",()->openService(serviceName,service));
+   choices.addView(site,-1,dp(54));
+   if(tv&&links.isEmpty())site.requestFocus();
+   if(paid)choices.addView(txt("S Sport Plus aboneliği gerekebilir. Açılan uygulamada kanalı seçin.",13,MUTED,false));
   }
   if(stopped&&!probes.isEmpty()){
    choices.addView(txt("Ön ölçüm alınamadı. Görüntü yalnızca 1080p ve üzerindeyse açılır.",13,MUTED,false));
