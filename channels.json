@@ -61,16 +61,16 @@
     "category": "Genel",
     "page": "https://www.atv.com.tr/canli-yayin",
     "urls": [
+      "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_480p.m3u8"
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 1,
     "heights": [
       1080,
-      1080,
-      720,
+      0,
+      0,
       0
     ],
     "order": 1
