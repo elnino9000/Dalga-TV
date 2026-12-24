@@ -9,12 +9,12 @@
       "https://tv-trt1.medya.trt.com.tr/master_1440.m3u8",
       "https://trt.daioncdn.net/trt-1/master.m3u8?app=tv"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1440,
       1440,
       1440,
-      1440
+      0
     ],
     "order": 4
   },
@@ -47,12 +47,12 @@
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8",
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_720p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 4,
     "heights": [
       1080,
       1080,
-      0,
-      0
+      1080,
+      720
     ],
     "order": 3
   },
@@ -61,16 +61,16 @@
     "category": "Genel",
     "page": "https://www.atv.com.tr/canli-yayin",
     "urls": [
-      "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8"
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
+      "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0,
+      1080,
+      1080,
+      720,
       0
     ],
     "order": 1
@@ -99,9 +99,9 @@
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3",
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0,
+      1080,
       0,
       0
     ],
@@ -174,10 +174,10 @@
       "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
       "https://tv-trtspor1.medya.trt.com.tr/master_1440.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
+      0,
+      0,
       0,
       0
     ],
@@ -282,12 +282,12 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 31
   },
@@ -339,12 +339,12 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 29
   },
@@ -377,11 +377,11 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 3,
     "heights": [
       720,
-      0,
-      0,
+      720,
+      720,
       0
     ],
     "order": 5
@@ -399,7 +399,7 @@
     "reachable": 3,
     "heights": [
       1080,
-      720,
+      1080,
       720,
       0
     ],
@@ -485,9 +485,9 @@
     "urls": [
       "https://mediaserver1.castpin.com/hls/kayitv/index.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      1080
     ],
     "order": 104
   },
@@ -515,17 +515,17 @@
     "category": "Haber",
     "page": "",
     "urls": [
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_720p.m3u8",
-      "https://trkvz-live.ercdn.net/ahaberhd/ahaberhd.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_1080p.m3u8"
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_1080p.m3u8",
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber_720p.m3u8",
+      "https://trkvz-live.ercdn.net/ahaberhd/ahaberhd.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 4,
     "heights": [
+      1080,
+      1080,
       720,
-      720,
-      0,
-      0
+      720
     ],
     "order": 19
   },
@@ -536,9 +536,9 @@
     "urls": [
       "https://ekoltv.com.tr/canli/index.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0
+      720
     ],
     "order": 101
   },
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0
+      720,
+      720,
+      720
     ],
     "order": 101
   },
@@ -685,11 +685,11 @@
       "https://ciner-live.ercdn.net/htspor/htspor.m3u8",
       "https://ciner-live.ercdn.net/htspor/htspor_1080p.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0
+      1080,
+      1080,
+      1080
     ],
     "order": 32
   },
@@ -2110,7 +2110,7 @@
       "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist_b900000_t64MzYwcA==.m3u8",
       "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8"
     ],
-    "reachable": 0
+    "reachable": 3
   },
   {
     "name": "5Plus",
@@ -2540,9 +2540,9 @@
       "https://tele1-live.ercdn.net/tele1/tele1.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 101
   },
   {
@@ -2607,9 +2607,9 @@
       "https://tv.ensonhaber.com/tv24/tv24.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 101
   },
   {
