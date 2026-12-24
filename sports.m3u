@@ -505,7 +505,7 @@ https://fonbet.mediacdn.ru/live/volleyball/playlist.m3u8
 https://dethich.pw/vtv6/index.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="WAPATV42.pr@HD",WAPA-TV 4.2 (720p) [Not 24/7]
 https://wapa.hostless.app/WAPA-TV-4-2.m3u8
-#EXTINF:-1 seen="1798070400" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network (1080p)
+#EXTINF:-1 seen="1798070400" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
 https://d39accvx65hq9o.cloudfront.net/Womens_Sports_Network.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="WorldofFreesports.de@SD",World of Freesports (1080p)
 https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8
@@ -859,20 +859,76 @@ https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
 https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="Nitro.de@SD",Nitro
 https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="TennisChannel2.us@SD",Tennis Channel 2 (1080p)
+#EXTINF:-1 seen="1798070400" tvg-id="TennisChannel2.us",Tennis Channel 2
 https://amg01444-tennischannel-amg01444c2-vizio-us-2327.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="WomensSportsNetwork.us",Women's Sports Network
+https://womensnetwork-vizio.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="WillowSports.us",Willow Sports
+https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="DDSports.in",DD Sports
+https://fta.ektv.in/live/280/master.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="RedBullTV.at",Red Bull TV
+https://76b17ec8b2424026b8e1523836cc90e7.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-641-WORBEUENFAST-WHALETVPLUS/641/whaletvplus/hls/master/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="HardKnocks.ca",Hard Knocks
+https://d3uyzhwvmemdyf.cloudfront.net/v1/master/9d062541f2ff39b5c0f48b743c6411d25f62fc25/HardKnocks-PLEX/121.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="HorseTV.it",Horse TV
+https://streams2.sofast.tv/vglive-sk-469239/index.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="NauticalChannel.it",Nautical Channel
+https://streams2.sofast.tv/vglive-sk-231198/index.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="Sportitalia.it",Sportitalia
+https://amg01370-italiansportcom-sportitalia-rakuten-3hmdb.amagi.tv/hls/amagi_hls_data_rakutenAA-sportitalia-rakuten/CDN/master.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="TalentTV.lk",Talent TV
+https://cast.talenttv.lk/hls/mcrlo1ygwpu8x4bj/index.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="FUELTV.pt",FUEL TV
+https://amg01074-fueltv-fueltvnz-samsungnz-i8ani.amagi.tv/playlist/amg01074-fueltv-fueltvnz-samsungnz/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="AntenaPlayEvents.ro",AntenaPlay Events (576i)
+https://live77cdn2.antenaplay.ro/live2_srt9/live2_srt9_3000k.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="TVRSport.ro",TVR Sport (1080i)
+https://hls01ns.antenaplay.ro/hls/tvr-sport-hd/index.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="FONTV.ru",FON TV
+https://fontvlive.mediacdn.ru/stream/fontv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="ACCDigitalNetwork.us",ACC Digital Network
+https://d53csymoczzde.cloudfront.net/ACC_Digital_Network.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="DraftKingsNetwork.us",DraftKings Network
+https://d2obyvq5go60aw.cloudfront.net/DraftKings_Network.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="PBRRidePass.us",PBR RidePass
+https://amg17573-pbr-amg17573c1-vizio-us-6909.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="RacerNetwork.us",Racer Network
+https://amg00378-mavtv-amg00378c2-samsung-nz-1791.playouts.now.amagi.tv/playlist/amg00378-mavtvfast-motorsportsnetwork-samsungnz/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="RacerSelect.us",Racer Select
+https://amg00378-maverickenterta-mavtv-vizious-y216k.amagi.tv/playlist/amg00378-maverickenterta-mavtv-vizious/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="SportsGrid.us",SportsGrid
+https://vizioaaaa-sportsgrid-vizio-ugub0.amagi.tv/playlist/vizioAAAA-sportsgrid-vizio/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="Strongman.us",Strongman
+https://rightsboosterltd-scl-1-gb.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="Unbeaten.us",Unbeaten
+https://lukentvlive.vgcdn.net/v1/master/cef183924f24adfa3d5d7601c3a17769082c0c2b/UnbeatenSports-v2/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="DongNaiTV2.vn",Dong Nai TV 2
+https://vtvgolive-ott3.vtvdigital.vn/live/dongnai2tv/chunklist_2.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="FightBox.nl@SD",FightBox
+https://webtvstream.bhtelecom.ba/hls7/fightbox.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="FUELTV.pt@SD",Fuel TV
+https://amg01074-fueltv-amg01074c1-stirr-us-4214.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="geFast.br@SD",ge Fast
+https://amg00716-globo-amg00716c1-tcl-br-9495.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="NBATV.us@SD",NBA TV
+https://amg00556-amg00556c3-firetv-us-6060.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="Sport.uz@SD",Sport
+https://stream8.cinerama.uz/1004/tracks-v1a1/mono.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="Stadium.us@SD",Stadium
+https://wurl120sports.global.transmit.live/hls/679a907dce42a042c23ace37/v1/stadium_gracenote/samsung_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="TeletrakTV.cl@SD",Teletrak
+https://unlimited6-cl.dps.live/sportinghd/sportinghd.smil/playlist.m3u8
+#EXTINF:-1 seen="1798070400" tvg-id="W14DKD145.us@SD",W14DK-D 14.5 All Sports Television Network
+https://2-fss-2.streamhoster.com/pl_118/204972-2205186-1/playlist.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ (United States)
 https://d2w9q46ikgrcwx.cloudfront.net/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="FTFSports.us@SD",FTF Sports
 https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
-https://womensnetwork-vizio.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
 https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
 https://alpha.tv.online.tm/legacyhls/ch004.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="WillowSports.us@SD",Willow Sports
-https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
 https://starsportshindiii.pages.dev/720p.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="RealMadridTVEnglish.es@SD",Real Madrid TV English
