@@ -62,15 +62,15 @@
     "page": "https://www.atv.com.tr/canli-yayin",
     "urls": [
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
       "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
-      1080,
-      1080,
       720,
+      720,
+      0,
       0
     ],
     "order": 1
@@ -339,12 +339,12 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 29
   },
@@ -372,16 +372,16 @@
     "category": "Genel",
     "page": "https://www.nowtv.com.tr",
     "urls": [
-      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://now-tv-m3u8.onrender.com/stream/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
+      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
       720,
       720,
-      720,
+      0,
       0
     ],
     "order": 5
@@ -445,10 +445,10 @@
       "https://vhxyrsly.rocketcdn.com/meltemtv/chunklist.m3u8",
       "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       720,
-      0
+      720
     ],
     "order": 104
   },
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0
+      720,
+      720,
+      720
     ],
     "order": 101
   },
@@ -798,10 +798,10 @@
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk_480p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk_360p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 1,
     "heights": [
       720,
-      720,
+      0,
       0,
       0
     ],
@@ -908,12 +908,12 @@
       "https://tv-trtgenc.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtgenc.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 40
   },
@@ -2313,9 +2313,9 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivets1.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 100
   },
   {
