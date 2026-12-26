@@ -9,12 +9,12 @@
       "https://tv-trt1.medya.trt.com.tr/master_1440.m3u8",
       "https://trt.daioncdn.net/trt-1/master.m3u8?app=tv"
     ],
-    "reachable": 4,
+    "reachable": 3,
     "heights": [
       1440,
       1440,
       1440,
-      1440
+      0
     ],
     "order": 4
   },
@@ -47,12 +47,12 @@
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8",
       "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_720p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 4,
     "heights": [
       1080,
-      720,
-      0,
-      0
+      1080,
+      1080,
+      720
     ],
     "order": 3
   },
@@ -69,7 +69,7 @@
     "reachable": 3,
     "heights": [
       1080,
-      720,
+      1080,
       720,
       0
     ],
@@ -99,9 +99,9 @@
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3",
       "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788"
     ],
-    "reachable": 0,
+    "reachable": 1,
     "heights": [
-      0,
+      1080,
       0,
       0
     ],
@@ -282,12 +282,12 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 31
   },
@@ -339,12 +339,12 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 29
   },
@@ -377,11 +377,11 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 3,
     "heights": [
       720,
       720,
-      0,
+      720,
       0
     ],
     "order": 5
@@ -445,9 +445,9 @@
       "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8",
       "https://vhxyrsly.rocketcdn.com/meltemtv/chunklist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 0,
     "heights": [
-      1080,
+      0,
       0
     ],
     "order": 104
@@ -2527,9 +2527,9 @@
       "https://canli.tgrthaber.com/tgrt.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 22
   },
   {
@@ -2607,9 +2607,9 @@
       "https://tv.ensonhaber.com/tv24/tv24.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 101
   },
   {
@@ -2765,7 +2765,7 @@
       "https://cdn-alanyatv.yayin.com.tr/alanyatv/alanyatv/playlist.m3u8"
     ],
     "heights": [
-      1080
+      720
     ],
     "reachable": 1,
     "order": 112
