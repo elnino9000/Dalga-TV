@@ -239,7 +239,7 @@ https://cdn.rabta.stream/M-Sports/index.m3u8
 https://srvx1.selftv.video/dmchannel/live/playlist.m3u8
 #EXTINF:-1 seen="1798243200" tvg-id="MarqueeSportsNetwork.us@SD",Marquee Sports Network (576p)
 https://tvsen6.aynaott.com/MarqueeSportsNetwork/index.m3u8
-#EXTINF:-1 seen="1798243200" tvg-id="MGGTV.fr@SD",MGG TV
+#EXTINF:-1 seen="1798243200" tvg-id="MGGTV.fr@SD",MGG TV (720p)
 https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mgg_tv/live.livx/playlist.m3u8
 #EXTINF:-1 seen="1798243200" tvg-id="MLB.us@SD",MLB (720p)
 https://jmp2.uk/plu-5e66968a70f34c0007d050be.m3u8
@@ -921,34 +921,44 @@ https://amg00378-mavtv-amg00378c3-sportstribal-emea-1325.playouts.now.amagi.tv/p
 https://5a1178b42cc03.streamlock.net/travel/travel/playlist.m3u8
 #EXTINF:-1 seen="1798243200" tvg-id="NHLAntenaPlay.ro@SD",NHL AntenaPlay (576p) [Not 24/7]
 https://stream1.antenaplay.ro/promo/nhl-19-2012/chunklist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="Stadium.us@SD",Stadium
+https://wurl120sports.global.transmit.live/hls/679a907dce42a042c23ace37/v1/stadium_gracenote/samsung_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="ElPuertoTV.do@SD",El PuertoTV
+https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="CBNTV.vg@SD",CBN TV
+https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="TuTV.ve@SD",Tu TV
+https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="MRVTVChannel44.us@SD",MRVTV Channel 44
+https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="Nitro.de@SD",Nitro
+https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ (United States)
+https://d2w9q46ikgrcwx.cloudfront.net/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="FTFSports.us@SD",FTF Sports
+https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
+https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
+https://alpha.tv.online.tm/legacyhls/ch004.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="RedBullTV.at@EUMENA",Red Bull TV
+https://dms.redbull.tv/v5/destination/rbtv/linear-borb/personal_computer/http/id/en/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="FuboSportsNetwork.us@SD",Fubo Sports Network
+https://wurlfubo.global.transmit.live/hls/67eb094ee3ed1615e41629ae/v1/fubotv_fubo_sports_network_1/vizio_us/latest/main/hls/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="nx-stingray-soccer-anthems.ca",Stingray Soccer Anthems
+https://lotus.stingray.com/manifest/ose-347ads-montreal/samsungtvplus/master.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="nx-cowboy-sports.us",Cowboy+ Sports
+https://a-cdn.klowdtv.com/live3/cowboy_720p/playlist.m3u8
+#EXTINF:-1 seen="1798243200" tvg-id="nx-retake-e-sport-live.dk",Retake E-sport Live
+https://jmp2.uk/plu-66fd1338ec9d6d00081e0443.m3u8
 #EXTINF:-1 seen="1798156800" tvg-id="GolfChannel.us@SD",Golf Channel (United States) (576p)
 https://tvsen6.aynaott.com/golfchannel/index.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="Stadium.us@SD",Stadium
-https://wurl120sports.global.transmit.live/hls/679a907dce42a042c23ace37/v1/stadium_gracenote/samsung_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="ElPuertoTV.do@SD",El PuertoTV
-https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="CBNTV.vg@SD",CBN TV
-https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="TuTV.ve@SD",Tu TV
-https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="MRVTVChannel44.us@SD",MRVTV Channel 44
-https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
-#EXTINF:-1 seen="1798156800" tvg-id="Nitro.de@SD",Nitro
-https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="CanaldoInter.br@SD",Canal do Inter (720p) [Not 24/7]
 https://video01.soultv.com.br/internacional/internacional/playlist.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="SportyTV.cz@SD",Sporty TV
 https://dash2.antik.sk/live/sporty_tv/index.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="FightBox.nl@SD",FightBox (720p)
 https://webtvstream.bhtelecom.ba/fightbox.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="FIFAPlus.uk@UnitedStates",FIFA+ (United States)
-https://d2w9q46ikgrcwx.cloudfront.net/v1/sysdata_s_p_a_fifa_7/samsungheadend_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="FTFSports.us@SD",FTF Sports
-https://a-cdn.klowdtv.com/live2/ftf_720p/playlist.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="TraceSportStars.fr@HD",Trace Sport Stars
-https://tracesportstars-klowdtv.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
-https://alpha.tv.online.tm/legacyhls/ch004.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
 https://starsportshindiii.pages.dev/720p.m3u8
 #EXTINF:-1 seen="1797984000" tvg-id="RealMadridTVEnglish.es@SD",Real Madrid TV English
@@ -971,9 +981,5 @@ https://streaming.sattvgo.com.br/BAND_SPORTS_HD/playlist.m3u8
 https://mvg-mv-xumo.otteravision.com/mvg/mv/mv.m3u8
 #EXTINF:-1 seen="1797811200" tvg-id="ASports.pk",A Sports
 https://playztv-apps.pages.dev/a-sports/index.m3u8
-#EXTINF:-1 seen="1797811200" tvg-id="RedBullTV.at@EUMENA",Red Bull TV
-https://dms.redbull.tv/v5/destination/rbtv/linear-borb/personal_computer/http/id/en/playlist.m3u8
-#EXTINF:-1 seen="1797811200" tvg-id="FuboSportsNetwork.us@SD",Fubo Sports Network
-https://wurlfubo.global.transmit.live/hls/67eb094ee3ed1615e41629ae/v1/fubotv_fubo_sports_network_1/vizio_us/latest/main/hls/playlist.m3u8
 #EXTINF:-1 seen="1797724800" tvg-id="beINSPORTSXTRA.us",beIN SPORTS XTRA
 https://d9ssxzmclhfo4.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t7en7ol3kq3sp/f881b29a-280a-4416-be20-40db0fcc0f07/3.m3u8

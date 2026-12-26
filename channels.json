@@ -9,12 +9,12 @@
       "https://tv-trt1.medya.trt.com.tr/master_1440.m3u8",
       "https://trt.daioncdn.net/trt-1/master.m3u8?app=tv"
     ],
-    "reachable": 3,
+    "reachable": 4,
     "heights": [
       1440,
       1440,
       1440,
-      0
+      1440
     ],
     "order": 4
   },
@@ -282,12 +282,12 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 31
   },
@@ -373,15 +373,15 @@
     "page": "https://www.nowtv.com.tr",
     "urls": [
       "https://now-tv-m3u8.onrender.com/stream/nowtv.m3u8",
-      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
+      "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
       720,
       720,
-      720,
+      0,
       0
     ],
     "order": 5
@@ -1903,7 +1903,7 @@
       "https://origin-001.streamup.eu/sportitalia/sihd_abr2/sportitalia/sihd_480p/chunks.m3u8",
       "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8"
     ],
-    "reachable": 4
+    "reachable": 3
   },
   {
     "name": "teledeporte",
@@ -2056,7 +2056,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 1
+    "reachable": 0
   },
   {
     "name": "Al Iraqia Sport",
@@ -2365,9 +2365,9 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivesm1.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
@@ -2765,7 +2765,7 @@
       "https://cdn-alanyatv.yayin.com.tr/alanyatv/alanyatv/playlist.m3u8"
     ],
     "heights": [
-      720
+      1080
     ],
     "reachable": 1,
     "order": 112
