@@ -19,7 +19,7 @@ https://30a-tv.com/feeds/vidaa/golf.m3u8
 https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="ACCDigitalNetwork.us@SD",ACC Digital Network (1080p)
 https://raycom-accdn-firetv.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="ACISportTV.it@SD",ACI Sport TV SD (1080p)
+#EXTINF:-1 seen="1798416000" tvg-id="ACISportTV.it@SD",ACI Sport TV (1080p)
 https://webstream.multistream.it/memfs/e2cb3629-c1a2-495b-b43a-9eb386f04ed8.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="ACLCornholeTV.us@SD",ACL Cornhole TV (1080p)
 https://bbb-aclco-victoryplus.otteravision.com/bbb/aclco/aclco.m3u8
