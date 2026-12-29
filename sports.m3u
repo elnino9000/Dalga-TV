@@ -253,7 +253,7 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1798502400" tvg-id="MRTVSports.mm@SD",MRTV Sports
+#EXTINF:-1 seen="1798502400" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="NauticalChannel.it@SD",Nautical Channel (720p)
 https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8
@@ -955,6 +955,12 @@ https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b
 https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
 https://starsportshindiii.pages.dev/720p.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="TraceSportStars.fr",Trace Sport Stars
+https://amg01131-tracetv-amg01131c2-stirr-us-4392.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="PGATour.us",PGA Tour
+https://pb-783hpus5r91wv.akamaized.net/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="SwerveCombat.us",Swerve Combat
+https://linear-253.frequency.stream/dist/xumo/253/hls/master/playlist.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="GolazoNetwork.us@SD",Golazo Network (720p)
 https://jmp2.uk/plu-63a0e33a45264d000850ed7e.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="BBC.Two.HD.uk",BBC Two HD (720p)
