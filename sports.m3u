@@ -253,7 +253,7 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1798502400" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
+#EXTINF:-1 seen="1798502400" tvg-id="MRTVSports.mm@SD",MRTV Sports
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="NauticalChannel.it@SD",Nautical Channel (720p)
 https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8
@@ -943,6 +943,18 @@ https://ncdn.telewebion.ir/tv3/live/playlist.m3u8
 https://live.msnetworks.net/a-sports/master.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="NHLAntenaPlay.ro@SD",NHL AntenaPlay (576p) [Not 24/7]
 https://stream1.antenaplay.ro/promo/nhl-02-0301/chunklist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="ElPuertoTV.do@SD",El PuertoTV
+https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="CBNTV.vg@SD",CBN TV
+https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="TuTV.ve@SD",Tu TV
+https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="MRVTVChannel44.us@SD",MRVTV Channel 44
+https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="Nitro.de@SD",Nitro
+https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
+#EXTINF:-1 seen="1798502400" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
+https://starsportshindiii.pages.dev/720p.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="GolazoNetwork.us@SD",Golazo Network (720p)
 https://jmp2.uk/plu-63a0e33a45264d000850ed7e.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="BBC.Two.HD.uk",BBC Two HD (720p)
@@ -965,16 +977,6 @@ https://alpha.tv.online.tm/legacyhls/ch004.m3u8
 https://jmp2.uk/plu-66fd1338ec9d6d00081e0443.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="Stadium.us@SD",Stadium
 https://wurl120sports.global.transmit.live/hls/679a907dce42a042c23ace37/v1/stadium_gracenote/samsung_us/latest/main/hls/playlist.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="ElPuertoTV.do@SD",El PuertoTV
-https://5bf8041cb3fed.streamlock.net/PuertoTV/PuertoTV/playlist.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="CBNTV.vg@SD",CBN TV
-https://5790d294af2dc.streamlock.net/CBNVI/CBNVI/playlist.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="TuTV.ve@SD",Tu TV
-https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="MRVTVChannel44.us@SD",MRVTV Channel 44
-https://livestream.telvue.com/madrivervalleytv1/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8
-#EXTINF:-1 seen="1798416000" tvg-id="Nitro.de@SD",Nitro
-https://dash4.antik.sk/live/test_rtl_nitro_tizen/playlist.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="RedBullTV.at@EUMENA",Red Bull TV
 https://dms.redbull.tv/v5/destination/rbtv/linear-borb/personal_computer/http/id/en/playlist.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="nx-realmadrid-tv.dk",Realmadrid TV
@@ -999,5 +1001,3 @@ https://stream1.antenaplay.ro/promo/nhl-19-2012/chunklist.m3u8
 https://video01.soultv.com.br/internacional/internacional/playlist.m3u8
 #EXTINF:-1 seen="1798070400" tvg-id="SportyTV.cz@SD",Sporty TV
 https://dash2.antik.sk/live/sporty_tv/index.m3u8
-#EXTINF:-1 seen="1797984000" tvg-id="starsports1hindi.in",Star Sports 1 Hindi
-https://starsportshindiii.pages.dev/720p.m3u8
