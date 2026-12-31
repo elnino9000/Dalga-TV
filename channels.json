@@ -66,11 +66,11 @@
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
       "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 3,
     "heights": [
       1080,
-      0,
-      0,
+      1080,
+      720,
       0
     ],
     "order": 1
@@ -339,12 +339,12 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 29
   },
@@ -377,11 +377,11 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 3,
     "heights": [
-      0,
-      0,
-      0,
+      720,
+      720,
+      720,
       0
     ],
     "order": 5
@@ -506,7 +506,7 @@
       1080,
       1080,
       1080,
-      720
+      1080
     ],
     "order": 18
   },
@@ -2056,7 +2056,7 @@
     "urls": [
       "https://dethich.pw/vtv6/index.m3u8"
     ],
-    "reachable": 1
+    "reachable": 0
   },
   {
     "name": "Al Iraqia Sport",
@@ -2065,7 +2065,7 @@
     "urls": [
       "https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8"
     ],
-    "reachable": 0
+    "reachable": 1
   },
   {
     "name": "beIN SPORTS XTRA",
@@ -2168,7 +2168,7 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivees2.m3u8"
     ],
     "heights": [
-      720
+      1080
     ],
     "reachable": 1,
     "order": 34
@@ -2182,7 +2182,7 @@
       "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3"
     ],
     "heights": [
-      720,
+      1080,
       0
     ],
     "reachable": 1,
@@ -2899,9 +2899,9 @@
       "https://stream1.antenaplay.ro/promo/nba-meci/playlist.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 109
   },
   {

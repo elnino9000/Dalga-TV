@@ -455,7 +455,7 @@ https://tv-trtspor1.medya.trt.com.tr/master.m3u8
 https://d3pnbvng3bx2nj.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-rds8g35qfqrnv/TSN_The_Ocho.m3u8
 #EXTINF:-1 seen="1798675200" tvg-id="TUDN.us@SD",TUDN (United States) (1080p) [Geo-blocked]
 https://streaming-live-fcdn.api.prd.univisionnow.com/tudn/tudn.isml/hls/tudn.m3u8
-#EXTINF:-1 seen="1798675200" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport (406p) [Not 24/7]
+#EXTINF:-1 seen="1798675200" tvg-id="TurkmenistanSport.tm@SD",Turkmenistan Sport
 https://alpha.tv.online.tm/hls/ch004.m3u8
 #EXTINF:-1 seen="1798675200" tvg-id="TVBRICSPortuguese.br@SD",TV BRICS Portuguese (1080p)
 https://porbrics.mediacdn.ru/cdn/brics/portuguese/playlist.m3u8
@@ -981,12 +981,12 @@ https://d7vulbd7rxo7j.cloudfront.net/Yahoo_Sports_Network.m3u8
 https://linear-1312.frequency.stream/dist/stirr/1312/hls/master/playlist.m3u8
 #EXTINF:-1 seen="1798675200" tvg-id="nx-leaderboard-sports-news.au",Leaderboard Sports News
 https://amg02703-amg02703c20-samsung-au-9093.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 seen="1798675200" tvg-id="FONTV.ru",FON TV
+https://fontvlive.mediacdn.ru/stream/fontv/playlist.m3u8
 #EXTINF:-1 seen="1798588800" tvg-id="SportFishingTV.tr",Sport Fishing TV HD
 https://streams.sofast.tv/ptnr-yupptv/title-SPORT-FISHING-TV-ENG_yupptv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/eea68b79-bfe2-451e-a227-d637a5b9548a/manifest.m3u8
 #EXTINF:-1 seen="1798502400" tvg-id="NHLAntenaPlay.ro@SD",NHL AntenaPlay (576p) [Not 24/7]
 https://stream1.antenaplay.ro/promo/nhl-27-2812/chunklist.m3u8
-#EXTINF:-1 seen="1798502400" tvg-id="FONTV.ru",FON TV
-https://fontvlive.mediacdn.ru/stream/fontv/playlist.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="GolazoNetwork.us@SD",Golazo Network (720p)
 https://jmp2.uk/plu-63a0e33a45264d000850ed7e.m3u8
 #EXTINF:-1 seen="1798416000" tvg-id="BBC.Two.HD.uk",BBC Two HD (720p)
