@@ -62,15 +62,15 @@
     "page": "https://www.atv.com.tr/canli-yayin",
     "urls": [
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
-      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
+      "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
       "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 2,
     "heights": [
       1080,
-      1080,
       720,
+      0,
       0
     ],
     "order": 1
@@ -339,12 +339,12 @@
       "https://tv-trtcocuk.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trtcocuk.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 0,
+    "reachable": 4,
     "heights": [
-      0,
-      0,
-      0,
-      0
+      1440,
+      1440,
+      1080,
+      720
     ],
     "order": 29
   },
@@ -445,10 +445,10 @@
       "https://vhxyrsly.rocketcdn.com/meltemtv/playlist.m3u8",
       "https://vhxyrsly.rocketcdn.com/meltemtv/chunklist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       720,
-      0
+      720
     ],
     "order": 104
   },
@@ -498,15 +498,15 @@
     "urls": [
       "https://ciner.daioncdn.net/haberturktv/haberturktv.m3u8?app=c98ab0b0-50cc-495b-bb37-778e91f5ff5b&ce=3",
       "https://tv.ensonhaber.com/haberturk/haberturk.m3u8",
-      "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/haberturktv/haberturktv.m3u8",
-      "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/haberturktv/haberturktv_1080p.m3u8"
+      "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/haberturktv/haberturktv_1080p.m3u8",
+      "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/haberturktv/haberturktv.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 4,
     "heights": [
       1080,
       1080,
       1080,
-      0
+      720
     ],
     "order": 18
   },
@@ -604,11 +604,11 @@
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w1353038945.m3u8",
       "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/chunklist_w257786240.m3u8"
     ],
-    "reachable": 3,
+    "reachable": 0,
     "heights": [
-      720,
-      720,
-      720
+      0,
+      0,
+      0
     ],
     "order": 101
   },
@@ -1008,15 +1008,15 @@
     "category": "İnanç",
     "page": "",
     "urls": [
-      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/playlist.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_source/chunks.m3u8",
+      "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/playlist.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 1,
     "heights": [
       1080,
-      1080,
+      0,
       0,
       0
     ],
@@ -2313,9 +2313,9 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivets1.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 100
   },
   {
@@ -2527,9 +2527,9 @@
       "https://canli.tgrthaber.com/tgrt.m3u8"
     ],
     "heights": [
-      0
+      720
     ],
-    "reachable": 0,
+    "reachable": 1,
     "order": 22
   },
   {
@@ -2594,9 +2594,9 @@
     ],
     "heights": [
       720,
-      0
+      720
     ],
-    "reachable": 1,
+    "reachable": 2,
     "order": 101
   },
   {
