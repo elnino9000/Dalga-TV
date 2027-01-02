@@ -239,7 +239,7 @@ https://h.jcp.live.opencaster.com/play_src/index.m3u8
 https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="MpiraTV.mw@SD",Mpira TV (1080p)
 https://dm5q5evajzvnz.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-svz5xbnmxjdsz/93a2b497-526d-4838-8e13-a059766eecb5/0.m3u8
-#EXTINF:-1 seen="1798848000" tvg-id="MRTVSports.mm@SD",MRTV Sports
+#EXTINF:-1 seen="1798848000" tvg-id="MRTVSports.mm@SD",MRTV Sports [Not 24/7]
 https://mrtvott.com/cache/MRTV-SPORT/master.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="NauticalChannel.it@SD",Nautical Channel (720p)
 https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8
@@ -805,7 +805,7 @@ https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/a
 https://barinaslive1.boldmss.com/ESPN_7/ESPN_7.isml/ESPN_7.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="TennisChannel2.us",Tennis Channel 2
 https://amg01444-tennischannel-amg01444c2-vizio-us-2327.playouts.now.amagi.tv/playlist.m3u8
-#EXTINF:-1 seen="1798848000" tvg-id="WomensSportsNetwork.us@SD",Women's Sports Network
+#EXTINF:-1 seen="1798848000" tvg-id="WomensSportsNetwork.us",Women's Sports Network
 https://womensnetwork-vizio.amagi.tv/playlist.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="WillowSports.us",Willow Sports
 https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8
@@ -825,7 +825,7 @@ https://amg01370-italiansportcom-sportitalia-rakuten-3hmdb.amagi.tv/hls/amagi_hl
 https://cast.talenttv.lk/hls/mcrlo1ygwpu8x4bj/index.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="FUELTV.pt",FUEL TV
 https://amg01074-fueltv-fueltvnz-samsungnz-i8ani.amagi.tv/playlist/amg01074-fueltv-fueltvnz-samsungnz/playlist.m3u8
-#EXTINF:-1 seen="1798848000" tvg-id="AntenaPlayEvents.ro@SD",AntenaPlay Events
+#EXTINF:-1 seen="1798848000" tvg-id="AntenaPlayEvents.ro",AntenaPlay Events (576i)
 https://live77cdn2.antenaplay.ro/live2_srt9/live2_srt9_3000k.m3u8
 #EXTINF:-1 seen="1798848000" tvg-id="TVRSport.ro",TVR Sport (1080i)
 https://hls01ns.antenaplay.ro/hls/tvr-sport-hd/index.m3u8

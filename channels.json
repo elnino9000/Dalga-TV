@@ -66,10 +66,10 @@
       "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
       "https://raw.githubusercontent.com/kadirsener1/livetv/refs/heads/main/vavoo/atv.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 0,
     "heights": [
-      1080,
-      720,
+      0,
+      0,
       0,
       0
     ],
@@ -282,12 +282,12 @@
       "https://tv-trt2.medya.trt.com.tr/master_1080.m3u8",
       "https://tv-trt2.medya.trt.com.tr/master_720.m3u8"
     ],
-    "reachable": 4,
+    "reachable": 0,
     "heights": [
-      1440,
-      1440,
-      1080,
-      720
+      0,
+      0,
+      0,
+      0
     ],
     "order": 31
   },
@@ -377,10 +377,10 @@
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8",
       "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_480p.m3u8"
     ],
-    "reachable": 2,
+    "reachable": 1,
     "heights": [
       720,
-      720,
+      0,
       0,
       0
     ],
@@ -506,7 +506,7 @@
       1080,
       1080,
       1080,
-      720
+      1080
     ],
     "order": 18
   },
@@ -1013,10 +1013,10 @@
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_360p/chunks.m3u8",
       "https://svs.itworkscdn.net/sat7turklive/sat7turk.smil/sat7turkpublish/sat7turk_240p/chunks.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 2,
     "heights": [
       1080,
-      0,
+      1080,
       0,
       0
     ],
@@ -1449,9 +1449,9 @@
     "urls": [
       "https://live.artidijitalmedya.com/artidijital_denizpostasi/denizpostasi/playlist.m3u8"
     ],
-    "reachable": 1,
+    "reachable": 0,
     "heights": [
-      720
+      0
     ],
     "order": 112
   },
@@ -2006,36 +2006,36 @@
     "category": "International",
     "page": "",
     "urls": [
-      "https://live-aburayhan1108.telewebion.ir/ek/taban/live/576p/index.m3u8",
-      "https://live-aburayhan1108.telewebion.ir/ek/taban/live/240p/index.m3u8",
-      "https://live-aburayhan1111.telewebion.ir/ek/taban/live/576p/index.m3u8",
-      "https://ncdn.telewebion.ir/taban/live/playlist.m3u8"
+      "https://ncdn.telewebion.ir/taban/live/playlist.m3u8",
+      "https://live-aburayhan1107.telewebion.ir/ek/taban/live/576p/index.m3u8",
+      "https://live-aburayhan1107.telewebion.ir/ek/taban/live/240p/index.m3u8",
+      "https://live-aburayhan1108.telewebion.ir/ek/taban/live/576p/index.m3u8"
     ],
-    "reachable": 4
+    "reachable": 3
   },
   {
     "name": "Baran TV",
     "category": "International",
     "page": "",
     "urls": [
+      "https://live-aburayhan1106.telewebion.ir/ek/baran/live/720p/index.m3u8",
       "https://live-aburayhan1106.telewebion.ir/ek/baran/live/1080p/index.m3u8",
       "https://live-aburayhan1106.telewebion.ir/ek/baran/live/480p/index.m3u8",
-      "https://ncdn.telewebion.ir/baran/live/playlist.m3u8",
-      "https://live-aburayhan1106.telewebion.ir/ek/baran/live/720p/index.m3u8"
+      "https://ncdn.telewebion.ir/baran/live/playlist.m3u8"
     ],
-    "reachable": 4
+    "reachable": 1
   },
   {
     "name": "Aflak TV",
     "category": "International",
     "page": "",
     "urls": [
-      "https://ncdn.telewebion.ir/aflak/live/playlist.m3u8",
-      "https://live-aburayhan1103.telewebion.ir/ek/aflak/live/240p/index.m3u8",
       "https://live-aburayhan1108.telewebion.ir/ek/aflak/live/576p/index.m3u8",
-      "https://live-aburayhan1108.telewebion.ir/ek/aflak/live/240p/index.m3u8"
+      "https://live-aburayhan1108.telewebion.ir/ek/aflak/live/240p/index.m3u8",
+      "https://ncdn.telewebion.ir/aflak/live/playlist.m3u8",
+      "https://live-aburayhan1103.telewebion.ir/ek/aflak/live/240p/index.m3u8"
     ],
-    "reachable": 4
+    "reachable": 2
   },
   {
     "name": "Khozestan TV",
@@ -2047,7 +2047,7 @@
       "https://live-aburayhan1107.telewebion.ir/ek/khoozestan/live/240p/index.m3u8",
       "https://live-aburayhan1113.telewebion.ir/ek/khoozestan/live/576p/index.m3u8"
     ],
-    "reachable": 4
+    "reachable": 0
   },
   {
     "name": "VTV6",
@@ -2326,9 +2326,9 @@
       "https://andro.evrenesoglu101.click/checklist/androstreamlivets2.m3u8"
     ],
     "heights": [
-      720
+      0
     ],
-    "reachable": 1,
+    "reachable": 0,
     "order": 100
   },
   {
